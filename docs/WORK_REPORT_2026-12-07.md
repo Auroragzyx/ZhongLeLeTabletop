@@ -45,3 +45,20 @@
 - ✅ **TEST 4**：注入自定义地表、公路、大楼贴图 #1 与广告牌布景贴图并实时渲染，贴图缩略图与 3D 渲染正常；
 - ✅ **TEST 5**：点击应用并进入试玩模式，在自定义贴图地图上顺利投掷骰子移动；
 - ✅ **TEST 6**：全流程控制台 **0 报错**，实机截图保存至 `assets/screenshot_cs2_editor_props.png`、`assets/screenshot_cs2_editor_textures.png`、`assets/screenshot_cs2_play_custom.png`。
+
+---
+
+### 阶段 B：自由格路铺设、分叉拓扑路径 & 实时 3D 光照与软阴影系统升级
+
+1. **突破固定格数限制的自由建格铺路（`自由建格铺路` & `连接/分叉路径` 标签页）**：
+   - 将棋盘数据结构升级为基于唯一 `id` 与 `nextIds` 有向邻接表的图拓扑架构（`rebuildRoadAndTilesOnly()` + `getNextIndicesForTile()` + `buildSegmentRibbon()` 路段丝带与发光方向箭头）；
+   - 新增【清空格子与路径】（`editorClearTilesAndRoads()`）、【自动连线上一格】、【网格吸附】（含 `2.5m 整齐网格` 等）、【格子高度 `Y`】滑块以及【尾格连回起点】（`editorCloseLoop()`），支持玩家从零开始自由摆格连路；
+   - 支持单格连接多条下游分支（`nextIds.length > 1`），游玩时真人玩家抵达分叉路口自动弹出 `#modal-tycoon-branch`（`TycoonApp.chooseBranch(nextIdx)` 选择前进分支并统一复用 `advanceToNextTile` 步进与路障/地雷判定，AI 自动择路）；同时保留 `48 / 64 / 128` 格预设一键切换（`editorLoadPresetCount()`）。
+2. **实时 3D 光照与 2K 软阴影系统（`光照与光影` 标签页）**：
+   - 新增 `正午晴空 / 黄金日落 / 赛博霓虹夜 / 晨雾都市` 4 套时辰光影预设（`editorApplyLightPreset()`）；
+   - 支持实时调节 **太阳方位角、太阳仰角、主光强度、环境光、曝光度、大气雾效**，开关 **2K 实时软阴影** 及 **路灯/喷泉点光源**（`editorUpdateAtmosphere()`），并在编辑期可见太阳方位球辅助定位；为路灯与喷泉摆件绑定实景动态点光源。
+3. **阶段 B 自动化实机验证（`verify_freehand_lighting.py`）**：
+   - ✅ 清空全部格路（`tilesCount=0`）并从零构建包含高架坡度、分叉路口与自定义摆件的 6 格自定义环道地图，生成截图 `assets/screenshot_editor_add_tile.png`；
+   - ✅ 切换 `sunset` 黄金日落光照预设并验证 `shadowsEnabled === true`（2K 实时软阴影），生成截图 `assets/screenshot_editor_freehand_lighting.png`；
+   - ✅ 应用试玩后掷骰抵达自定义分叉格，成功弹出 `#modal-tycoon-branch` 选路弹窗并捕获截图 `assets/screenshot_play_freehand_branch.png`，选定分支后角色顺畅跳步至 `pos=3`；
+   - ✅ 验证一键切回 `64` 格预设底稿正常，全流程控制台 **0 报错**。
