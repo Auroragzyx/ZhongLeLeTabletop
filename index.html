@@ -675,30 +675,83 @@
       border-color: #FDE047;
       box-shadow: 0 6px 16px rgba(253, 224, 71, 0.4);
     }
+    /* === 全息电子信息屏骰子终端样式 === */
+    .holo-dice-terminal {
+      padding: 12px;
+      border: 1.5px solid rgba(0, 229, 255, 0.72);
+      background:
+        repeating-linear-gradient(0deg, rgba(0, 229, 255, 0.03) 0px, rgba(0, 229, 255, 0.03) 1px, transparent 1px, transparent 4px),
+        linear-gradient(155deg, rgba(4, 12, 26, 0.96) 0%, rgba(10, 24, 46, 0.94) 100%);
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      box-shadow: 0 0 28px rgba(0, 229, 255, 0.24), inset 0 0 22px rgba(0, 229, 255, 0.09);
+      position: relative;
+      overflow: hidden;
+    }
+    .holo-dice-screen {
+      background:
+        repeating-linear-gradient(0deg, rgba(0, 229, 255, 0.045) 0px, rgba(0, 229, 255, 0.045) 1px, transparent 1px, transparent 3px),
+        radial-gradient(circle at 50% 45%, rgba(0, 229, 255, 0.14) 0%, rgba(2, 8, 20, 0.95) 85%);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 10px;
+      padding: 9px 10px;
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.85), inset 0 0 8px rgba(0, 229, 255, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
     .rm10-dual-dice-box {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
     }
     .rm10-die-face {
       width: 42px;
-      height: 42px;
-      border-radius: 10px;
-      background: linear-gradient(145deg, #FFFFFF 0%, #E2E8F0 100%);
-      border: 2px solid #94A3B8;
-      box-shadow: 0 4px 10px rgba(0,0,0,0.4), inset 0 2px 4px rgba(255,255,255,0.9);
+      height: 44px;
+      border-radius: 8px;
+      background: linear-gradient(180deg, rgba(6, 20, 42, 0.96) 0%, rgba(2, 10, 22, 0.98) 100%);
+      border: 1.5px solid #00E5FF;
+      box-shadow: 0 0 12px rgba(0, 229, 255, 0.35), inset 0 0 10px rgba(0, 229, 255, 0.18);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 20px;
+      font-size: 22px;
       font-weight: 900;
-      color: #0F172A;
-      font-family: monospace;
+      color: #00E5FF;
+      text-shadow: 0 0 10px rgba(0, 229, 255, 0.95);
+      font-family: 'Courier New', Consolas, monospace;
+      letter-spacing: 1px;
+      transition: all 0.15s ease;
     }
     .rm10-die-face.rolling {
-      animation: pulse 0.2s infinite;
-      border-color: #F59E0B;
-      color: #D97706;
+      animation: pulse 0.18s infinite;
+      border-color: #FDE047;
+      color: #FDE047;
+      text-shadow: 0 0 14px rgba(253, 224, 71, 0.98);
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.6), inset 0 0 12px rgba(250, 204, 21, 0.25);
+    }
+    .cyber-close-x {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid rgba(248, 113, 113, 0.55);
+      background: rgba(239, 68, 68, 0.16);
+      color: #FCA5A5;
+      font-size: 14px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .cyber-close-x:hover {
+      background: rgba(239, 68, 68, 0.36);
+      color: #FFFFFF;
+      transform: scale(1.06);
     }
 
     /* === 城市天际线2风格 地图与布景开发者编辑器样式 === */
@@ -1295,26 +1348,32 @@
           </div>
         </div>
 
-        <div style="display: flex; align-items: center; gap: 8px;">
-          <button onclick="TycoonApp.enterEditorMode()" id="btn-tycoon-open-editor" class="scenic-hud-btn" style="border-color: rgba(56, 189, 248, 0.8); color: #38BDF8; background: rgba(14, 165, 233, 0.18);">
+        <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+          <button onclick="TycoonApp.enterEditorMode()" id="btn-tycoon-open-editor" class="scenic-hud-btn" style="white-space: nowrap; border-color: rgba(56, 189, 248, 0.8); color: #38BDF8; background: rgba(14, 165, 233, 0.18);">
             🛠️ 地图编辑器
           </button>
-          <button onclick="TycoonApp.openGarageModal()" id="btn-tycoon-garage" class="scenic-hud-btn" style="border-color: rgba(245, 158, 11, 0.7); color: #FDE047; background: rgba(245, 158, 11, 0.16);">
+          <button onclick="TycoonApp.openGarageModal()" id="btn-tycoon-garage" class="scenic-hud-btn" style="white-space: nowrap; border-color: rgba(245, 158, 11, 0.7); color: #FDE047; background: rgba(245, 158, 11, 0.16);">
             🚘 坐骑车行
           </button>
-          <button onclick="TycoonApp.toggleCamera()" id="btn-tycoon-cam" class="scenic-hud-btn" style="border-color: rgba(0, 229, 255, 0.6); color: #E0F2FE;">
-            🎥 视角: 跟踪追焦
+          <button onclick="TycoonApp.toggleCamera()" id="btn-tycoon-cam" class="scenic-hud-btn" style="white-space: nowrap; border-color: rgba(0, 229, 255, 0.6); color: #E0F2FE;">
+            🎥 视角: 追随棋子
           </button>
-          <button onclick="openModal('modal-settings')" class="bronze-gear-btn" id="btn-tycoon-settings" title="系统设置">
+          <button onclick="openModal('modal-settings')" class="bronze-gear-btn" id="btn-tycoon-settings" title="系统设置" style="white-space: nowrap; flex-shrink: 0;">
             <div class="bronze-gear-spin">⚙️</div>
             <span style="font-size: 11px; font-weight: 900; color: #FDE68A;">设置</span>
           </button>
-          <span id="lbl-tycoon-turn" style="padding: 5px 14px; border-radius: 999px; font-size: 12px; font-weight: 900; background: #00E5FF; color: #090D16;">
+          <span id="lbl-tycoon-turn" style="white-space: nowrap; padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 900; background: #00E5FF; color: #090D16;">
             1P 极速跑车 (你)
           </span>
         </div>
       </div>
     </header>
+
+    <!-- 道具俯视选格战术提示横幅（地雷 / 路障等直接点击地图格子放置） -->
+    <div id="tycoon-targeting-bar" class="hidden" style="position: fixed; top: 62px; left: 50%; transform: translateX(-50%); z-index: 30; display: flex; align-items: center; gap: 12px; padding: 7px 16px; border-radius: 12px; background: rgba(15, 23, 42, 0.94); border: 2px solid #EF4444; box-shadow: 0 8px 32px rgba(239, 68, 68, 0.35); backdrop-filter: blur(10px); pointer-events: auto; max-width: 92vw;">
+      <span id="tycoon-targeting-msg" style="font-size: 12px; font-weight: 900; color: #FDE047; white-space: nowrap;">💣 已切换地图俯视视角！请直接点击地图上高亮的【前 3 格 / 后 3 格】放置！</span>
+      <button onclick="TycoonApp.cancelCardTargeting()" class="scenic-hud-btn" style="white-space: nowrap; flex-shrink: 0; padding: 5px 12px; border-color: #EF4444; background: rgba(239, 68, 68, 0.25); color: #FCA5A5; font-weight: 900;">✕ 取消放置</button>
+    </div>
 
     <!-- 中间主体区域：左侧玩家栏 + 右侧地契终端 & 双骰子操作台 -->
     <div id="tycoon-play-body" style="position: relative; z-index: 20; flex: 1; display: flex; justify-content: space-between; align-items: flex-start; padding: 12px 20px; pointer-events: none;">
@@ -1348,24 +1407,34 @@
           </div>
         </div>
 
-        <!-- 大富翁10 双骰子操作台 -->
-        <div class="scenic-hud-card" style="padding: 12px; border: 2px solid #F59E0B; background: rgba(15, 23, 42, 0.92); border-radius: 16px; display: flex; flex-direction: column; gap: 9px; box-shadow: 0 0 24px rgba(245, 158, 11, 0.3);">
-          <div style="display: flex; align-items: center; justify-content: space-between;">
+        <!-- 赛博全息电子信息屏骰子终端 -->
+        <div class="scenic-hud-card holo-dice-terminal">
+          <div style="display: flex; align-items: center; justify-content: space-between; font-size: 10px; font-family: monospace; letter-spacing: 0.8px;">
+            <span style="color: #38BDF8; font-weight: 900; display:flex; align-items:center; gap:5px;">
+              <span style="width:7px; height:7px; border-radius:50%; background:#10B981; box-shadow:0 0 8px #10B981;" class="animate-pulse"></span>
+              HOLO-DICE // LED.MATRIX
+            </span>
+            <span id="rm10-dice-status" style="color: #10B981; font-weight: 900; background: rgba(16,185,129,0.14); padding: 1px 6px; border-radius: 4px; border: 1px solid rgba(16,185,129,0.4);">READY</span>
+          </div>
+          <div class="holo-dice-screen">
             <div class="rm10-dual-dice-box">
               <div id="rm10-die-1" class="rm10-die-face">6</div>
               <div id="rm10-die-2" class="rm10-die-face hidden">6</div>
               <div id="rm10-die-3" class="rm10-die-face hidden">6</div>
             </div>
-            <div style="text-align: right;">
-              <div id="rm10-dice-label" style="font-size: 10px; color: #94A3B8; font-weight: 800;">当前 1 颗骰子</div>
-              <div id="rm10-dice-total" style="font-size: 20px; font-weight: 900; color: #FDE047; font-family: monospace;">6 步</div>
+            <div style="text-align: right; min-width: 72px;">
+              <div id="rm10-dice-label" style="font-size: 10px; color: #38BDF8; font-weight: 800;">当前 1 颗骰子</div>
+              <div id="rm10-dice-total" style="font-size: 21px; font-weight: 900; color: #00E5FF; text-shadow: 0 0 10px rgba(0,229,255,0.8); font-family: 'Courier New', monospace;">6 步</div>
             </div>
+          </div>
+          <div style="height: 3px; width: 100%; background: rgba(15, 23, 42, 0.9); border-radius: 99px; overflow: hidden;">
+            <div id="rm10-dice-energy-fill" style="height: 100%; width: 100%; background: linear-gradient(90deg, #00E5FF, #FDE047); transition: width 0.2s ease;"></div>
           </div>
           <div style="display: flex; gap: 6px;">
             <button onclick="TycoonApp.rollDice()" id="btn-tycoon-roll" class="primary-gold-btn" style="flex: 1; padding: 10px; font-size: 13px; font-weight: 900; justify-content: center; box-shadow: 0 4px 16px rgba(245, 158, 11, 0.5);">
-              🎲 掷骰前进 (SPACE)
+              🎲 启动电子骰屏 (SPACE)
             </button>
-            <button onclick="TycoonApp.focusSelectedTile()" class="scenic-hud-btn" style="padding: 8px 10px; font-size: 11px;" title="聚焦地格">
+            <button onclick="TycoonApp.focusSelectedTile()" class="scenic-hud-btn" style="padding: 8px 10px; font-size: 11px;" title="自由聚焦当前选中地格">
               🔍
             </button>
           </div>
@@ -2380,8 +2449,11 @@
 
   <!-- 14. 机械大亨：遥控骰子选点弹窗 -->
   <div id="modal-tycoon-remote-dice" class="modal-backdrop hidden">
-    <div class="cyber-modal-card" style="max-width: 380px; gap: 12px; text-align: center;">
-      <div style="font-size: 16px; font-weight: 900; color: #38BDF8;">🎲 遥控骰子卡 • 指定前进点数</div>
+    <div class="cyber-modal-card" style="max-width: 390px; gap: 12px; text-align: center;">
+      <div style="display: flex; align-items: center; justify-content: space-between;">
+        <span style="font-size: 16px; font-weight: 900; color: #38BDF8;">🎲 遥控骰子卡 • 指定前进点数</span>
+        <button onclick="TycoonApp.cancelRemoteDice()" class="cyber-close-x" title="关闭取消使用">✕</button>
+      </div>
       <div style="font-size: 12px; color: #CBD5E1;">请选择本回合要精确行进的步数：</div>
       <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;">
         <button onclick="TycoonApp.executeRemoteRoll(1)" class="primary-gold-btn" style="justify-content:center; font-size:16px;">1 步</button>
@@ -2391,6 +2463,7 @@
         <button onclick="TycoonApp.executeRemoteRoll(5)" class="primary-gold-btn" style="justify-content:center; font-size:16px;">5 步</button>
         <button onclick="TycoonApp.executeRemoteRoll(6)" class="primary-gold-btn" style="justify-content:center; font-size:16px;">6 步</button>
       </div>
+      <button onclick="TycoonApp.cancelRemoteDice()" class="glass-btn" style="width: 100%; justify-content: center; border-color: #64748B; color: #CBD5E1;">✕ 暂不使用 (关闭)</button>
     </div>
   </div>
 
@@ -2409,21 +2482,32 @@
     </div>
   </div>
 
-  <!-- 16. 机械大亨：埋设【力压地雷】选格弹窗 -->
-  <div id="modal-tycoon-mine" class="modal-backdrop hidden">
-    <div class="cyber-modal-card" style="max-width: 400px; gap: 12px; text-align: center; border-color: #EF4444 !important;">
-      <div style="font-size: 16px; font-weight: 900; color: #F87171;">💣 埋设【力压地雷】 • 选择前方格数</div>
-      <div style="font-size: 12px; color: #CBD5E1;">选择埋在前方第几格（走到该格子的人将被炸进赛博医院住院3天）：</div>
-      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;">
-        <button onclick="TycoonApp.placeLandmineAt(1)" class="primary-gold-btn" style="justify-content:center;">前方 1 格</button>
-        <button onclick="TycoonApp.placeLandmineAt(2)" class="primary-gold-btn" style="justify-content:center;">前方 2 格</button>
-        <button onclick="TycoonApp.placeLandmineAt(3)" class="primary-gold-btn" style="justify-content:center;">前方 3 格</button>
-        <button onclick="TycoonApp.placeLandmineAt(4)" class="primary-gold-btn" style="justify-content:center;">前方 4 格</button>
-        <button onclick="TycoonApp.placeLandmineAt(5)" class="primary-gold-btn" style="justify-content:center;">前方 5 格</button>
-        <button onclick="TycoonApp.placeLandmineAt(6)" class="primary-gold-btn" style="justify-content:center;">前方 6 格</button>
+  <!-- 16. 机械大亨：道具使用通用确认交互弹窗 (含取消关闭与效果说明) -->
+  <div id="modal-tycoon-card-confirm" class="modal-backdrop hidden">
+    <div class="cyber-modal-card" style="max-width: 420px; gap: 12px; border-color: #00E5FF !important;">
+      <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px dashed rgba(56, 189, 248, 0.35); padding-bottom: 8px;">
+        <span style="font-size: 14px; font-weight: 900; color: #38BDF8;">🃏 使用战术道具卡确认</span>
+        <button onclick="TycoonApp.cancelCardConfirm()" class="cyber-close-x" title="关闭不使用">✕</button>
+      </div>
+      <div style="display: flex; align-items: center; gap: 12px; background: rgba(7, 13, 26, 0.7); padding: 12px; border-radius: 12px; border: 1px solid rgba(56, 189, 248, 0.3);">
+        <div id="tycoon-card-confirm-icon" style="font-size: 40px; line-height: 1;">💣</div>
+        <div style="min-width: 0; flex: 1;">
+          <div id="tycoon-card-confirm-name" style="font-size: 16px; font-weight: 900; color: #FDE047;">力压地雷</div>
+          <div id="tycoon-card-confirm-desc" style="font-size: 12px; color: #CBD5E1; margin-top: 4px; line-height: 1.45;">可在格子埋下地雷，走到该格子的人会被炸进赛博医院住院3天！</div>
+        </div>
+      </div>
+      <div id="tycoon-card-confirm-hint" style="font-size: 11px; color: #38BDF8; background: rgba(0, 229, 255, 0.1); padding: 7px 10px; border-radius: 8px; line-height: 1.45;">
+        确认使用后将切换为俯视地图视角，请直接点击前后 3 格内任意高亮地块完成布置。
+      </div>
+      <div style="display: flex; gap: 10px; width: 100%;">
+        <button onclick="TycoonApp.cancelCardConfirm()" class="glass-btn" style="flex: 1; justify-content: center; border-color: #64748B; color: #CBD5E1;">✕ 取消使用</button>
+        <button onclick="TycoonApp.confirmUseCard()" id="btn-tycoon-card-confirm-ok" class="primary-gold-btn" style="flex: 1.3; justify-content: center;">⚡ 确认使用</button>
       </div>
     </div>
   </div>
+
+  <!-- (保留隐藏备用节点避免旧索引报错；实际地雷已升级为俯视点击地图前后3格) -->
+  <div id="modal-tycoon-mine" class="modal-backdrop hidden"></div>
 
   <!-- 17. 机械大亨：自定义分叉路口选择前进方向弹窗 -->
   <div id="modal-tycoon-branch" class="modal-backdrop hidden">
@@ -7268,6 +7352,27 @@
       let pendingPropertyAction = null;
       let pendingEventCallback = null;
       let pendingBranchState = null;
+      let pendingConfirmCardIdx = -1;
+      let pendingRemoteDiceCardIdx = -1;
+      let itemTargetingState = null;
+      let targetHighlightMeshes = [];
+      let gameSessionEpoch = 0;
+      let activeGameplayTimers = [];
+      let activeRollInterval = null;
+      function clearAllGameplayTimers() {
+        gameSessionEpoch++;
+        activeGameplayTimers.forEach(id => clearTimeout(id));
+        activeGameplayTimers = [];
+        if (activeRollInterval) { clearInterval(activeRollInterval); activeRollInterval = null; }
+      }
+      function scheduleGameplayTimeout(fn, delay) {
+        const myEpoch = gameSessionEpoch;
+        const id = setTimeout(() => {
+          if (myEpoch === gameSessionEpoch && !isEditorMode) fn();
+        }, delay);
+        activeGameplayTimers.push(id);
+        return id;
+      }
 
       // 编辑器状态
       let isEditorMode = false;
@@ -7293,14 +7398,14 @@
       let cameraMode = 'follow';
       let scene, camera, renderer, raycaster;
       let hemiLight, dirLight, sunOrbMesh, pointLightsGroup;
-      let boardGroup, roadGroup, editorCtrlGroup, cityGroup, pawnsGroup, markersGroup, trapsGroup;
+      let boardGroup, roadGroup, editorCtrlGroup, cityGroup, pawnsGroup, markersGroup, trapsGroup, targetHighlightsGroup;
       let selectionBoxMesh;
 
       let camYaw = 0.65, camPitch = 0.62, camDist = 23.0;
       let targetYaw = 0.65, targetPitch = 0.62, targetDist = 23.0;
       let curLookAt = new THREE.Vector3(0, 0, 0);
       let targetLookAt = new THREE.Vector3(0, 0, 0);
-      let isDragging = false, ptrDownX = 0, ptrDownY = 0, lastPtrX = 0, lastPtrY = 0, movedDist = 0;
+      let isDragging = false, ptrDownBtn = 0, ptrDownX = 0, ptrDownY = 0, lastPtrX = 0, lastPtrY = 0, movedDist = 0;
 
       // =========================================================================
       // 3. 贴图缓存与程序纹理生成
@@ -7670,7 +7775,8 @@
         markersGroup = new THREE.Group();
         trapsGroup = new THREE.Group();
         pawnsGroup = new THREE.Group();
-        scene.add(pointLightsGroup, roadGroup, editorCtrlGroup, boardGroup, cityGroup, markersGroup, trapsGroup, pawnsGroup);
+        targetHighlightsGroup = new THREE.Group();
+        scene.add(pointLightsGroup, roadGroup, editorCtrlGroup, boardGroup, cityGroup, markersGroup, trapsGroup, pawnsGroup, targetHighlightsGroup);
 
         selectionBoxMesh = new THREE.Mesh(
           new THREE.BoxGeometry(2.48, 0.46, 2.48),
@@ -7978,19 +8084,36 @@
         rebuildScenePointLights();
       }
 
+      function closeAllGameplayModals() {
+        [
+          'modal-tycoon-property', 'modal-tycoon-shop', 'modal-tycoon-bank',
+          'modal-tycoon-hospital', 'modal-tycoon-event', 'modal-tycoon-branch',
+          'modal-tycoon-garage', 'modal-tycoon-card-confirm', 'modal-tycoon-remote-dice', 'modal-tycoon-mine'
+        ].forEach(id => {
+          const el = document.getElementById(id); if (el) el.classList.add('hidden');
+        });
+        pendingConfirmCardIdx = -1; pendingRemoteDiceCardIdx = -1;
+        pendingBranchState = null; pendingPropertyAction = null; pendingEventCallback = null;
+      }
+
       function rebuildBoardScene() {
+        clearAllGameplayTimers();
         cfg.mapSize = (mapProject.tiles || []).length || mapProject.mapSize || 64;
         while (pawnsGroup.children.length > 0) pawnsGroup.remove(pawnsGroup.children[0]);
         roundCount = 1; lotteryPool = 3500;
+        isMoving = false; isRollingDice = false;
 
         applyBackgroundAndLights();
         rebuildRoadAndTilesOnly();
         rebuildPropsAndGroundOnly();
 
         if (!isEditorMode && tiles.length > 0) {
+          cancelCardTargeting(true); closeAllGameplayModals();
           setupPlayers(); selectTile(0); updateTopMetaUI();
           cameraMode = 'follow';
-          const btn = document.getElementById('btn-tycoon-cam'); if (btn) btn.innerText = '🎥 视角: 跟踪追焦';
+          targetDist = cfg.mapSize >= 120 ? 25.0 : 21.0;
+          targetPitch = 0.62;
+          const btn = document.getElementById('btn-tycoon-cam'); if (btn) btn.innerText = '🎥 视角: 追随棋子';
         } else {
           cameraMode = 'orbit'; targetLookAt.set(0, 0, 0);
           targetDist = cfg.mapSize >= 120 ? 80.0 : (cfg.mapSize <= 48 ? 42.0 : 54.0);
@@ -8002,6 +8125,9 @@
       // 7. 自由建格、连路、属性编辑与光照调节 API
       // =========================================================================
       function enterEditorMode() {
+        clearAllGameplayTimers();
+        cancelCardTargeting(true);
+        closeAllGameplayModals();
         isEditorMode = true; isMoving = false; isRollingDice = false;
         ['tycoon-play-header', 'tycoon-play-body', 'tycoon-play-footer'].forEach(id => {
           const el = document.getElementById(id); if (el) el.classList.add('hidden');
@@ -8683,7 +8809,11 @@
           players.push(p);
         }
         activePlayerIdx = 0;
+        const initCnt = players[0]?.diceCount || 1;
         updatePawnsPlacement(); renderPlayerCards(); renderCardHand(); updateTurnBadge(); syncDiceBoxCount();
+        updateMultiDiceUI(Array(initCnt).fill(6), initCnt * 6, 'READY');
+        const rollBtn = document.getElementById('btn-tycoon-roll');
+        if (rollBtn) { rollBtn.disabled = false; rollBtn.innerText = '🎲 启动电子骰屏 (SPACE)'; }
       }
 
       function syncDiceBoxCount() {
@@ -8766,9 +8896,26 @@
         if (!camera) return;
         if (!isEditorMode) {
           const cur = players[activePlayerIdx];
-          if (cameraMode === 'follow' && cur && tiles[cur.pos]) {
-            const t = tiles[cur.pos]; targetLookAt.set(t.x, t.y + 0.5, t.z);
-            targetDist = tiles.length >= 120 ? 25.0 : 21.0; targetPitch = 0.62;
+          if (cameraMode === 'follow' && cur) {
+            // 追随视角：平滑跟踪当前行动玩家棋子坐标，同时完整保留用户手动调整的俯仰/旋转/缩放
+            if (cur.pawnMesh) {
+              targetLookAt.set(
+                cur.pawnMesh.position.x,
+                Math.max(0, cur.pawnMesh.position.y - (cur.hopOffsetY || 0) * 0.65) + 0.35,
+                cur.pawnMesh.position.z
+              );
+            } else if (tiles[cur.pos]) {
+              const t = tiles[cur.pos]; targetLookAt.set(t.x, t.y + 0.5, t.z);
+            }
+          } else if (cameraMode === 'orbit') {
+            // 自由视角下支持 WASD / 方向键自由平移漫游全图
+            const panSpd = Math.max(0.28, targetDist * 0.016);
+            const fwd = new THREE.Vector3(-Math.sin(camYaw), 0, -Math.cos(camYaw));
+            const right = new THREE.Vector3(Math.cos(camYaw), 0, -Math.sin(camYaw));
+            if (keysHeld['KeyW'] || keysHeld['ArrowUp']) targetLookAt.addScaledVector(fwd, panSpd);
+            if (keysHeld['KeyS'] || keysHeld['ArrowDown']) targetLookAt.addScaledVector(fwd, -panSpd);
+            if (keysHeld['KeyA'] || keysHeld['ArrowLeft']) targetLookAt.addScaledVector(right, -panSpd);
+            if (keysHeld['KeyD'] || keysHeld['ArrowRight']) targetLookAt.addScaledVector(right, panSpd);
           }
         } else {
           const panSpd = Math.max(0.25, targetDist * 0.015);
@@ -8779,8 +8926,8 @@
           if (keysHeld['KeyA'] || keysHeld['ArrowLeft']) targetLookAt.addScaledVector(right, -panSpd);
           if (keysHeld['KeyD'] || keysHeld['ArrowRight']) targetLookAt.addScaledVector(right, panSpd);
         }
-        camYaw += (targetYaw - camYaw) * 0.1; camPitch += (targetPitch - camPitch) * 0.1; camDist += (targetDist - camDist) * 0.1;
-        curLookAt.lerp(targetLookAt, 0.14);
+        camYaw += (targetYaw - camYaw) * 0.12; camPitch += (targetPitch - camPitch) * 0.12; camDist += (targetDist - camDist) * 0.12;
+        curLookAt.lerp(targetLookAt, cameraMode === 'follow' ? 0.22 : 0.16);
         camera.position.set(
           curLookAt.x + camDist * Math.cos(camPitch) * Math.sin(camYaw),
           curLookAt.y + camDist * Math.sin(camPitch),
@@ -8790,10 +8937,19 @@
       }
 
       function toggleCamera() {
+        if (itemTargetingState) return;
         playSound('click'); const btn = document.getElementById('btn-tycoon-cam');
-        if (cameraMode === 'follow') { cameraMode = 'isometric'; targetLookAt.set(0, 0, 0); targetDist = tiles.length >= 120 ? 84.0 : 54.0; targetPitch = 0.72; if (btn) btn.innerText = '🏙️ 视角: 全景俯瞰'; }
-        else if (cameraMode === 'isometric') { cameraMode = 'orbit'; targetLookAt.set(0, 0, 0); if (btn) btn.innerText = '📐 视角: 自由拖拽'; }
-        else { cameraMode = 'follow'; if (btn) btn.innerText = '🎥 视角: 跟踪追焦'; }
+        if (cameraMode === 'follow') {
+          cameraMode = 'orbit';
+          if (btn) btn.innerText = '📐 视角: 自由视角';
+          setLog('📐【自由视角】已开启！左键拖拽旋转、右键拖拽或 WASD 漫游全图。');
+        } else {
+          cameraMode = 'follow';
+          targetDist = tiles.length >= 120 ? 25.0 : 21.0;
+          targetPitch = 0.62;
+          if (btn) btn.innerText = '🎥 视角: 追随棋子';
+          setLog('🎥【追随视角】已锁定，掷骰后自动跟随当前行动棋子！');
+        }
       }
 
       function selectTile(index) {
@@ -8814,7 +8970,12 @@
           : (t.type === 'normal' ? `<span>普通过渡格</span><span>无功能事件</span>` : `<span>特殊机制格</span><span>齿轮币体系</span>`);
       }
 
-      function focusSelectedTile() { const t = tiles[selectedTileIdx]; if (!t) return; cameraMode = 'orbit'; targetLookAt.set(t.x, t.y + 0.5, t.z); targetDist = 18.0; document.getElementById('btn-tycoon-cam').innerText = '📐 视角: 自由拖拽'; }
+      function focusSelectedTile() {
+        if (itemTargetingState) return;
+        const t = tiles[selectedTileIdx]; if (!t) return;
+        cameraMode = 'orbit'; targetLookAt.set(t.x, t.y + 0.5, t.z); targetDist = 18.0;
+        const btn = document.getElementById('btn-tycoon-cam'); if (btn) btn.innerText = '📐 视角: 自由视角';
+      }
       function setLog(txt) { const el = document.getElementById('tycoon-event-log'); if (el) el.innerText = txt; }
 
       // 沿图结构拓扑步进 (支持单路径、闭环及分叉路口选择!)
@@ -8831,19 +8992,103 @@
         return cur;
       }
 
+      // 基于有向图 BFS 计算当前格前方 N 格与后方 N 格（自动适配自定义分叉与环形路径）
+      function getNearbyTileOffsets(startIdx, maxSteps = 3) {
+        const fwdDist = new Map();
+        const bwdDist = new Map();
+        const n = tiles.length;
+        if (n === 0) return { fwdDist, bwdDist, validSet: new Set() };
+        const prevMap = Array.from({ length: n }, () => []);
+        for (let i = 0; i < n; i++) {
+          getNextIndicesForTile(i).forEach(ni => {
+            if (!prevMap[ni].includes(i)) prevMap[ni].push(i);
+          });
+        }
+        let fFront = [startIdx];
+        const fSeen = new Set([startIdx]);
+        for (let d = 1; d <= maxSteps; d++) {
+          const nextF = [];
+          fFront.forEach(u => {
+            getNextIndicesForTile(u).forEach(v => {
+              if (!fSeen.has(v)) { fSeen.add(v); fwdDist.set(v, d); nextF.push(v); }
+            });
+          });
+          fFront = nextF;
+        }
+        let bFront = [startIdx];
+        const bSeen = new Set([startIdx]);
+        for (let d = 1; d <= maxSteps; d++) {
+          const nextB = [];
+          bFront.forEach(u => {
+            prevMap[u].forEach(v => {
+              if (!bSeen.has(v)) { bSeen.add(v); bwdDist.set(v, d); nextB.push(v); }
+            });
+          });
+          bFront = nextB;
+        }
+        const validSet = new Set([...fwdDist.keys(), ...bwdDist.keys()]);
+        return { fwdDist, bwdDist, validSet };
+      }
+
       let pendingMineCardIdx = -1;
       function useCard(idx) {
-        if (isMoving || isRollingDice || isEditorMode) return;
+        if (isMoving || isRollingDice || isEditorMode || itemTargetingState) return;
         const p = players[activePlayerIdx]; if (!p || p.isAI || !p.cards[idx]) return;
         const card = p.cards[idx];
         if ((p.hospitalDays > 0 || p.cageDays > 0) && card.id !== 'bail') { setLog('⚠️ 住院或囚笼中仅可使用【🕊️ 免罪特赦卡】！'); return; }
-        if (card.id === 'landmine') { pendingMineCardIdx = idx; document.getElementById('modal-tycoon-mine').classList.remove('hidden'); playSound('open'); return; }
-        p.cards.splice(idx, 1); playSound('upgrade'); renderCardHand(); renderPlayerCards();
+        pendingConfirmCardIdx = idx;
+        document.getElementById('tycoon-card-confirm-icon').innerText = card.icon;
+        document.getElementById('tycoon-card-confirm-name').innerText = card.name;
+        document.getElementById('tycoon-card-confirm-desc').innerText = card.desc;
+        let hintText = '点击「⚡ 确认使用」立即激活道具效果；点击右上角 ✕ 可取消使用并保留卡牌。';
+        if (card.id === 'landmine' || card.id === 'roadblock') {
+          hintText = '确认使用后将自动切换为【地图俯视视角】，可直接在地图上点击前方 3 格或后方 3 格的任意高亮地块放置！';
+        } else if (card.id === 'remote_dice') {
+          hintText = '确认后将打开遥控骰子终端，指定本回合精确前进的 1~6 步点数。';
+        } else if (card.id === 'bail' && p.hospitalDays === 0 && p.cageDays === 0) {
+          hintText = '提示：当前你处于自由行动状态（未住院或进囚笼），确定要现在使用吗？点击 ✕ 可取消保留。';
+        }
+        document.getElementById('tycoon-card-confirm-hint').innerText = hintText;
+        document.getElementById('modal-tycoon-card-confirm').classList.remove('hidden');
+        playSound('open');
+      }
 
-        if (card.id === 'remote_dice') document.getElementById('modal-tycoon-remote-dice').classList.remove('hidden');
-        else if (card.id === 'turtle') { setLog(`🐢【乌龟卡】${p.name} 稳步前移 1 步！`); startPawnHopMovement(p, 1, false); }
-        else if (card.id === 'boost') { const r1 = Math.floor(Math.random() * 6) + 1; updateMultiDiceUI([r1], r1 + 4); setLog(`🚀【超级加速卡】共前进 ${r1 + 4} 步！`); startPawnHopMovement(p, r1 + 4, false); }
-        else if (card.id === 'roadblock') { const ti = getTargetTileOffset(p.pos, 3); tiles[ti].trap = 'roadblock'; updateTileTrapMesh(tiles[ti]); setLog(`🚧【路障卡】已在 #${ti} 放置路障！`); }
+      function cancelCardConfirm() {
+        pendingConfirmCardIdx = -1;
+        const m = document.getElementById('modal-tycoon-card-confirm');
+        if (m) m.classList.add('hidden');
+      }
+
+      function cancelRemoteDice() {
+        pendingRemoteDiceCardIdx = -1;
+        const m = document.getElementById('modal-tycoon-remote-dice');
+        if (m) m.classList.add('hidden');
+      }
+
+      function confirmUseCard() {
+        const m = document.getElementById('modal-tycoon-card-confirm');
+        if (m) m.classList.add('hidden');
+        const idx = pendingConfirmCardIdx;
+        pendingConfirmCardIdx = -1;
+        const p = players[activePlayerIdx];
+        if (!p || p.isAI || idx < 0 || !p.cards[idx]) return;
+        const card = p.cards[idx];
+
+        if (card.id === 'landmine' || card.id === 'roadblock') {
+          enterCardTargeting(idx, card);
+          return;
+        }
+        if (card.id === 'remote_dice') {
+          pendingRemoteDiceCardIdx = idx;
+          document.getElementById('modal-tycoon-remote-dice').classList.remove('hidden');
+          playSound('open');
+          return;
+        }
+
+        // 即时触发类道具在确认后消耗并执行
+        p.cards.splice(idx, 1); playSound('upgrade'); renderCardHand(); renderPlayerCards();
+        if (card.id === 'turtle') { setLog(`🐢【乌龟卡】${p.name} 稳步前移 1 步！`); updateMultiDiceUI([1], 1, 'LOCKED'); startPawnHopMovement(p, 1, false); }
+        else if (card.id === 'boost') { const r1 = Math.floor(Math.random() * 6) + 1; updateMultiDiceUI([r1], r1 + 4, 'BOOST'); setLog(`🚀【超级加速卡】共前进 ${r1 + 4} 步！`); startPawnHopMovement(p, r1 + 4, false); }
         else if (card.id === 'swap') {
           const rivals = players.filter(x => x.id !== p.id && !x.isBankrupt);
           if (rivals.length > 0) { const tg = rivals[Math.floor(Math.random() * rivals.length)]; const tmp = p.pos; p.pos = tg.pos; tg.pos = tmp; updatePawnsPlacement(); setLog(`🛸【量子换位】${p.name} 与 ${tg.name} 互换位置！`); }
@@ -8861,10 +9106,135 @@
         }
       }
 
+      function enterCardTargeting(cardIdx, card) {
+        const p = players[activePlayerIdx];
+        if (!p || !tiles[p.pos]) return;
+        const { fwdDist, bwdDist, validSet } = getNearbyTileOffsets(p.pos, 3);
+        if (validSet.size === 0) { setLog('⚠️ 附近没有可供放置的关联格子！'); return; }
+
+        if (targetHighlightsGroup) {
+          while (targetHighlightsGroup.children.length > 0) targetHighlightsGroup.remove(targetHighlightsGroup.children[0]);
+        }
+        targetHighlightMeshes = [];
+
+        const prevCam = {
+          cameraMode,
+          targetLookAt: targetLookAt.clone(),
+          targetDist,
+          targetPitch,
+          targetYaw
+        };
+
+        const curT = tiles[p.pos];
+        let minX = curT.x, maxX = curT.x, minZ = curT.z, maxZ = curT.z, sumY = curT.y || 0, ptCnt = 1;
+
+        // 自身格标出青色定位圈，便于分辨前后 3 格方向
+        const selfRing = new THREE.Mesh(
+          new THREE.RingGeometry(0.85, 1.15, 24),
+          new THREE.MeshBasicMaterial({ color: 0x00E5FF, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+        );
+        selfRing.rotation.x = -Math.PI / 2;
+        selfRing.position.set(curT.x, (curT.y || 0) + 0.36, curT.z);
+        if (targetHighlightsGroup) targetHighlightsGroup.add(selfRing);
+
+        const highlightHex = card.id === 'landmine' ? 0xEF4444 : 0xF59E0B;
+        validSet.forEach(ti => {
+          const tt = tiles[ti]; if (!tt) return;
+          minX = Math.min(minX, tt.x); maxX = Math.max(maxX, tt.x);
+          minZ = Math.min(minZ, tt.z); maxZ = Math.max(maxZ, tt.z);
+          sumY += (tt.y || 0); ptCnt++;
+
+          const hitPad = new THREE.Mesh(
+            new THREE.BoxGeometry(tt.tileW * 1.02, 0.55, tt.tileD * 1.02),
+            new THREE.MeshBasicMaterial({ color: highlightHex, transparent: true, opacity: 0.38 })
+          );
+          hitPad.position.set(tt.x, (tt.y || 0) + 0.36, tt.z);
+          hitPad.rotation.y = tt.yaw || 0;
+          hitPad.userData = { targetTileIndex: ti, baseY: (tt.y || 0) + 0.36 };
+
+          const edge = new THREE.LineSegments(
+            new THREE.EdgesGeometry(new THREE.BoxGeometry(tt.tileW * 1.06, 0.58, tt.tileD * 1.06)),
+            new THREE.LineBasicMaterial({ color: 0xFDE047 })
+          );
+          hitPad.add(edge);
+
+          if (targetHighlightsGroup) targetHighlightsGroup.add(hitPad);
+          targetHighlightMeshes.push(hitPad);
+        });
+
+        itemTargetingState = {
+          cardIdx, card, trapType: card.id,
+          fwdDist, bwdDist, validSet, prevCam
+        };
+
+        const span = Math.max(maxX - minX, maxZ - minZ, 12);
+        cameraMode = 'topdown';
+        targetLookAt.set((minX + maxX) / 2, sumY / ptCnt, (minZ + maxZ) / 2);
+        targetPitch = 1.46;
+        targetDist = Math.min(75, Math.max(24, span * 1.48));
+        const camBtn = document.getElementById('btn-tycoon-cam');
+        if (camBtn) camBtn.innerText = '🗺️ 视角: 俯视布置';
+
+        const bar = document.getElementById('tycoon-targeting-bar');
+        const msgEl = document.getElementById('tycoon-targeting-msg');
+        if (msgEl) {
+          msgEl.innerText = `${card.icon}【${card.name}】已切换俯视地图视角！请直接点击地图上闪烁高亮的【前方 3 格 / 后方 3 格】任意一格放置：`;
+        }
+        if (bar) bar.classList.remove('hidden');
+        setLog(`🗺️ 已进入俯视布置模式！请点击高亮的【前 3 格 / 后 3 格】安置【${card.name}】，或点顶部「✕ 取消放置」。`);
+      }
+
+      function cancelCardTargeting(silent = false) {
+        if (targetHighlightsGroup) {
+          while (targetHighlightsGroup.children.length > 0) targetHighlightsGroup.remove(targetHighlightsGroup.children[0]);
+        }
+        targetHighlightMeshes = [];
+        const bar = document.getElementById('tycoon-targeting-bar');
+        if (bar) bar.classList.add('hidden');
+        if (!itemTargetingState) return;
+        const prev = itemTargetingState.prevCam;
+        itemTargetingState = null;
+        if (prev) {
+          cameraMode = prev.cameraMode === 'topdown' ? 'follow' : prev.cameraMode;
+          targetLookAt.copy(prev.targetLookAt);
+          targetDist = prev.targetDist;
+          targetPitch = prev.targetPitch;
+          targetYaw = prev.targetYaw;
+          const camBtn = document.getElementById('btn-tycoon-cam');
+          if (camBtn) camBtn.innerText = cameraMode === 'follow' ? '🎥 视角: 追随棋子' : '📐 视角: 自由视角';
+        }
+        if (!silent) {
+          playSound('click');
+          setLog('已取消使用道具，卡牌已保留在手牌中。');
+        }
+      }
+
+      function executeTargetTilePlacement(tileIdx) {
+        if (!itemTargetingState || !itemTargetingState.validSet.has(tileIdx)) return false;
+        const p = players[activePlayerIdx];
+        if (!p || !tiles[tileIdx]) return false;
+        const { cardIdx, card, trapType, fwdDist, bwdDist } = itemTargetingState;
+        const distLabel = fwdDist.has(tileIdx) ? `前方第 ${fwdDist.get(tileIdx)} 格` : `后方第 ${bwdDist.get(tileIdx)} 格`;
+
+        if (cardIdx >= 0 && p.cards[cardIdx]) p.cards.splice(cardIdx, 1);
+        tiles[tileIdx].trap = trapType;
+        updateTileTrapMesh(tiles[tileIdx]);
+        cancelCardTargeting(true);
+
+        playSound('upgrade');
+        renderCardHand();
+        renderPlayerCards();
+        selectTile(tileIdx);
+        setLog(`${card.icon}【${card.name}】已成功布置在 ${distLabel} #${tileIdx}【${tiles[tileIdx].name}】！`);
+        return true;
+      }
+
       function placeLandmineAt(offset) {
         document.getElementById('modal-tycoon-mine').classList.add('hidden');
-        const p = players[activePlayerIdx]; if (!p || pendingMineCardIdx < 0) return;
-        p.cards.splice(pendingMineCardIdx, 1); pendingMineCardIdx = -1;
+        const p = players[activePlayerIdx]; if (!p) return;
+        const cardIdx = pendingMineCardIdx >= 0 ? pendingMineCardIdx : p.cards.findIndex(c => c.id === 'landmine');
+        if (cardIdx >= 0) p.cards.splice(cardIdx, 1);
+        pendingMineCardIdx = -1;
         const ti = getTargetTileOffset(p.pos, offset);
         tiles[ti].trap = 'landmine'; updateTileTrapMesh(tiles[ti]);
         playSound('upgrade'); renderCardHand(); renderPlayerCards();
@@ -8873,46 +9243,76 @@
 
       function executeRemoteRoll(num) {
         document.getElementById('modal-tycoon-remote-dice').classList.add('hidden');
-        const p = players[activePlayerIdx]; updateMultiDiceUI([num], num);
+        const p = players[activePlayerIdx];
+        if (pendingRemoteDiceCardIdx >= 0 && p && p.cards[pendingRemoteDiceCardIdx]) {
+          p.cards.splice(pendingRemoteDiceCardIdx, 1);
+          pendingRemoteDiceCardIdx = -1;
+          renderCardHand(); renderPlayerCards();
+        }
+        updateMultiDiceUI([num], num, 'LOCKED');
         setLog(`🎲【遥控骰子】${p.name} 精准遥控行进 ${num} 步！`);
         startPawnHopMovement(p, num, false);
       }
 
-      function updateMultiDiceUI(rolls, total) {
-        ['rm10-die-1', 'rm10-die-2', 'rm10-die-3'].forEach((id, i) => { const el = document.getElementById(id); if (el) el.innerText = rolls[i] || '-'; });
-        document.getElementById('rm10-dice-total').innerText = `${total} 步`;
+      function updateMultiDiceUI(rolls, total, statusText = null) {
+        ['rm10-die-1', 'rm10-die-2', 'rm10-die-3'].forEach((id, i) => {
+          const el = document.getElementById(id);
+          if (el) el.innerText = rolls[i] || '-';
+        });
+        const totEl = document.getElementById('rm10-dice-total');
+        if (totEl) totEl.innerText = `${total} 步`;
+        const stEl = document.getElementById('rm10-dice-status');
+        if (stEl && statusText) {
+          stEl.innerText = statusText;
+          const isRoll = statusText === 'ROLLING';
+          stEl.style.color = isRoll ? '#FDE047' : '#10B981';
+          stEl.style.borderColor = isRoll ? 'rgba(250,204,21,0.55)' : 'rgba(16,185,129,0.4)';
+          stEl.style.background = isRoll ? 'rgba(250,204,21,0.16)' : 'rgba(16,185,129,0.14)';
+        }
+        const barEl = document.getElementById('rm10-dice-energy-fill');
+        if (barEl) {
+          const pct = Math.min(100, Math.max(12, Math.round((total / 18) * 100)));
+          barEl.style.width = `${pct}%`;
+        }
       }
 
       function rollDice() {
-        if (isMoving || isRollingDice || isEditorMode || players.length === 0) return;
+        if (isMoving || isRollingDice || isEditorMode || itemTargetingState || players.length === 0) return;
+        const blockingModals = ['modal-tycoon-card-confirm', 'modal-tycoon-remote-dice', 'modal-tycoon-branch'];
+        if (blockingModals.some(id => !document.getElementById(id)?.classList.contains('hidden'))) return;
         const p = players[activePlayerIdx];
         if (p.isBankrupt) { advanceTurn(); return; }
         if (p.hospitalDays > 0) {
           p.hospitalDays--; renderPlayerCards(); playSound('click');
           setLog(p.hospitalDays === 0 ? `🏥【赛博医院】${p.name} 出院！` : `🏥【赛博医院】${p.name} 住院休养中，剩余 ${p.hospitalDays} 天！`);
-          setTimeout(advanceTurn, 850); return;
+          scheduleGameplayTimeout(advanceTurn, 850); return;
         }
         if (p.cageDays > 0) {
           const r1 = Math.floor(Math.random() * 6) + 1, r2 = Math.floor(Math.random() * 6) + 1;
-          updateMultiDiceUI([r1, r2], r1 + r2);
+          updateMultiDiceUI([r1, r2], r1 + r2, 'LOCKED');
           if (r1 === r2) { p.cageDays = 0; playSound('upgrade'); renderPlayerCards(); setLog(`🔒【越狱成功】${p.name} 挣脱机械囚笼！`); startPawnHopMovement(p, r1 + r2, false); return; }
           if (p.isAI && p.cash >= 2500) { p.cash -= 800; p.cageDays = 0; playSound('cash'); renderPlayerCards(); setLog(`🔒【保释脱困】${p.name} 支付 ⚙️800 脱离机械囚笼！`); startPawnHopMovement(p, r1 + r2, false); return; }
-          p.cageDays--; playSound('bump'); renderPlayerCards(); setLog(`🔒【机械囚笼】${p.name} 未能脱困（剩余 ${p.cageDays} 回合）！`); setTimeout(advanceTurn, 850); return;
+          p.cageDays--; playSound('bump'); renderPlayerCards(); setLog(`🔒【机械囚笼】${p.name} 未能脱困（剩余 ${p.cageDays} 回合）！`); scheduleGameplayTimeout(advanceTurn, 850); return;
         }
         const cnt = p.diceCount || 1;
         isRollingDice = true; playSound('dice');
         ['rm10-die-1', 'rm10-die-2', 'rm10-die-3'].forEach(id => document.getElementById(id).classList.add('rolling'));
         const finalRolls = Array.from({ length: cnt }, () => Math.floor(Math.random() * 6) + 1);
         const totalSteps = finalRolls.reduce((a, b) => a + b, 0);
+        const rollEpoch = gameSessionEpoch;
         let timer = 0;
-        const anim = setInterval(() => {
+        if (activeRollInterval) clearInterval(activeRollInterval);
+        activeRollInterval = setInterval(() => {
+          if (rollEpoch !== gameSessionEpoch || isEditorMode) {
+            clearInterval(activeRollInterval); activeRollInterval = null; isRollingDice = false; return;
+          }
           timer += 60;
           const tmp = Array.from({ length: cnt }, () => Math.floor(Math.random() * 6) + 1);
-          updateMultiDiceUI(tmp, tmp.reduce((a, b) => a + b, 0));
+          updateMultiDiceUI(tmp, tmp.reduce((a, b) => a + b, 0), 'ROLLING');
           if (timer >= 540) {
-            clearInterval(anim);
+            clearInterval(activeRollInterval); activeRollInterval = null;
             ['rm10-die-1', 'rm10-die-2', 'rm10-die-3'].forEach(id => document.getElementById(id).classList.remove('rolling'));
-            updateMultiDiceUI(finalRolls, totalSteps);
+            updateMultiDiceUI(finalRolls, totalSteps, 'LOCKED');
             isRollingDice = false;
             startPawnHopMovement(p, totalSteps, cnt >= 2 && finalRolls[0] === finalRolls[1]);
           }
@@ -8951,7 +9351,7 @@
           remainingSteps--;
           p.pos = nextIdx;
           playSound('hop');
-          p.hopOffsetY = 0.65; setTimeout(() => { p.hopOffsetY = 0; updatePawnsPlacement(); }, 100);
+          p.hopOffsetY = 0.65; scheduleGameplayTimeout(() => { p.hopOffsetY = 0; updatePawnsPlacement(); }, 100);
           if (p.pos === 0) { p.cash += 2000; roundCount++; playSound('cash'); setLog(`🏁【经过起点】${p.name} 领取工资 +⚙️2,000！`); triggerLotteryDraw(); }
 
           const curTile = tiles[p.pos];
@@ -8959,7 +9359,7 @@
             curTile.trap = null; updateTileTrapMesh(curTile);
             updatePawnsPlacement(); renderPlayerCards(); selectTile(p.pos);
             setLog(`🚧【路障拦截】${p.name} 撞上路障停在【${curTile.name}】！`);
-            setTimeout(() => onPlayerLanded(p, p.pos, false), 300);
+            scheduleGameplayTimeout(() => onPlayerLanded(p, p.pos, false), 300);
             return;
           }
           if (curTile && curTile.trap === 'landmine') {
@@ -8969,7 +9369,7 @@
               p.mountShieldMine--; playSound('shield'); renderPlayerCards();
               const msg = `🚛【幻工重卡硬抗】${p.name} 成功抵挡了 1 次【力压地雷】爆炸！`;
               setLog(msg);
-              if (!p.isAI) showEventModal('🚛', '重卡抵挡地雷！', msg, () => finishTurn(false)); else setTimeout(() => finishTurn(false), 1000);
+              if (!p.isAI) showEventModal('🚛', '重卡抵挡地雷！', msg, () => finishTurn(false)); else scheduleGameplayTimeout(() => finishTurn(false), 1000);
             } else {
               sendToHospital(p, `💣【力压地雷引爆】${p.name} 被炸进【赛博医院】住院 3 天！`);
             }
@@ -8978,9 +9378,9 @@
 
           updatePawnsPlacement(); renderPlayerCards(); selectTile(p.pos);
           if (remainingSteps <= 0) {
-            setTimeout(() => onPlayerLanded(p, p.pos, bonusTurn), 300);
+            scheduleGameplayTimeout(() => onPlayerLanded(p, p.pos, bonusTurn), 300);
           } else {
-            setTimeout(stepOnce, 200);
+            scheduleGameplayTimeout(stepOnce, 200);
           }
         };
 
@@ -9012,7 +9412,7 @@
         p.pos = hospIdx >= 0 ? hospIdx : 0; p.hospitalDays = 3; playSound('bump');
         updatePawnsPlacement(); renderPlayerCards(); selectTile(p.pos);
         if (!p.isAI) showEventModal('🏥', '强制住院隔离 3 天！', reasonText, () => finishTurn(false));
-        else { setLog(reasonText); setTimeout(() => finishTurn(false), 1100); }
+        else { setLog(reasonText); scheduleGameplayTimeout(() => finishTurn(false), 1100); }
       }
 
       function onPlayerLanded(p, tileIdx, bonusTurn) {
@@ -9022,62 +9422,62 @@
             p.mountShieldEmp--; playSound('shield'); renderPlayerCards();
             const msg = `🛡️【坐骑绝缘护盾】${p.name} 的【${p.mountName}】抵挡了 1 次【电子笼网】电击！`;
             if (!p.isAI) showEventModal(p.mountIcon, '坐骑抵挡电子笼网！', msg, () => finishTurn(bonusTurn));
-            else { setLog(msg); setTimeout(() => finishTurn(bonusTurn), 1000); }
+            else { setLog(msg); scheduleGameplayTimeout(() => finishTurn(bonusTurn), 1000); }
           } else sendToHospital(p, `⚡【电子笼网电击】${p.name} 直接被电进【赛博医院】住院 3 天！`);
         } else if (t.type === 'hospital') {
           if (!p.isAI) { document.getElementById('tycoon-hosp-cash').innerText = `⚙️ ${p.cash.toLocaleString()}`; document.getElementById('modal-tycoon-hospital').classList.remove('hidden'); playSound('open'); }
-          else { setLog(`🏥【赛博医院】${p.name} 体检正常。`); setTimeout(() => finishTurn(bonusTurn), 800); }
+          else { setLog(`🏥【赛博医院】${p.name} 体检正常。`); scheduleGameplayTimeout(() => finishTurn(bonusTurn), 800); }
         } else if (t.type === 'cage') {
           p.cageDays = 2; playSound('bump'); renderPlayerCards();
           const msg = `🔒【机械囚笼】${p.name} 被困机械囚笼 2 天！`;
-          if (!p.isAI) showEventModal('🔒', '进入机械囚笼！', msg, () => finishTurn(false)); else { setLog(msg); setTimeout(() => finishTurn(false), 900); }
+          if (!p.isAI) showEventModal('🔒', '进入机械囚笼！', msg, () => finishTurn(false)); else { setLog(msg); scheduleGameplayTimeout(() => finishTurn(false), 900); }
         } else if (t.type === 'bank') {
           p.cash += 1000; playSound('cash'); renderPlayerCards();
           if (!p.isAI) openBankModal(p);
-          else { if (p.cash > 6000) { p.cash -= 2000; p.bankDeposit += 2000; } setLog(`🏦【中央银行】${p.name} 领红利 +⚙️1,000！`); setTimeout(() => finishTurn(bonusTurn), 900); }
+          else { if (p.cash > 6000) { p.cash -= 2000; p.bankDeposit += 2000; } setLog(`🏦【中央银行】${p.name} 领红利 +⚙️1,000！`); scheduleGameplayTimeout(() => finishTurn(bonusTurn), 900); }
         } else if (t.type === 'shop') {
           if (!p.isAI) openShopModal(p);
-          else { if (p.cash >= 1500 && p.cards.length < 5) { const c = CARD_CATALOG[Math.floor(Math.random() * CARD_CATALOG.length)]; p.cash -= c.price; p.cards.push({ ...c }); playSound('cash'); } renderPlayerCards(); setTimeout(() => finishTurn(bonusTurn), 900); }
+          else { if (p.cash >= 1500 && p.cards.length < 5) { const c = CARD_CATALOG[Math.floor(Math.random() * CARD_CATALOG.length)]; p.cash -= c.price; p.cards.push({ ...c }); playSound('cash'); } renderPlayerCards(); scheduleGameplayTimeout(() => finishTurn(bonusTurn), 900); }
         } else if (t.type === 'lottery') {
           if (p.cash >= 200) {
             p.cash -= 200; lotteryPool += 500; p.lotteryTicket = (10 + Math.floor(Math.random() * 89)).toString();
             playSound('cash'); updateTopMetaUI(); renderPlayerCards();
             const msg = `🎰 ${p.name} 花费 ⚙️200 购得幸运彩票 #${p.lotteryTicket}！`;
-            if (!p.isAI) showEventModal('🎰', '购入幸运彩票！', msg, () => finishTurn(bonusTurn)); else { setLog(msg); setTimeout(() => finishTurn(bonusTurn), 900); }
-          } else setTimeout(() => finishTurn(bonusTurn), 600);
+            if (!p.isAI) showEventModal('🎰', '购入幸运彩票！', msg, () => finishTurn(bonusTurn)); else { setLog(msg); scheduleGameplayTimeout(() => finishTurn(bonusTurn), 900); }
+          } else scheduleGameplayTimeout(() => finishTurn(bonusTurn), 600);
         } else if (t.type === 'portal') {
           const portals = tiles.filter(x => x.type === 'portal' && x.index !== t.index);
           const dest = portals.length > 0 ? portals[Math.floor(Math.random() * portals.length)] : tiles[(t.index + Math.floor(tiles.length / 2)) % tiles.length];
           p.pos = dest.index; playSound('resonance'); updatePawnsPlacement(); selectTile(p.pos);
           const msg = `🌀【量子折跃】${p.name} 瞬移至 #${dest.index}【${dest.name}】！`;
-          if (!p.isAI) showEventModal('🌀', '量子传送门激活！', msg, () => finishTurn(bonusTurn)); else { setLog(msg); setTimeout(() => finishTurn(bonusTurn), 900); }
+          if (!p.isAI) showEventModal('🌀', '量子传送门激活！', msg, () => finishTurn(bonusTurn)); else { setLog(msg); scheduleGameplayTimeout(() => finishTurn(bonusTurn), 900); }
         } else if (t.type === 'reward') {
           let msg = '';
           if (Math.random() < 0.5) { p.cash += 2000; playSound('cash'); msg = `🎁【幸运奖励】获政府补贴 +⚙️2,000！`; }
           else { const c = CARD_CATALOG[Math.floor(Math.random() * CARD_CATALOG.length)]; if (p.cards.length < 6) p.cards.push({ ...c }); playSound('upgrade'); msg = `🎁【幸运盲盒】获赠【${c.icon} ${c.name}】！`; }
           renderPlayerCards(); renderCardHand();
-          if (!p.isAI) showEventModal('🎁', '幸运机会奖励！', msg, () => finishTurn(bonusTurn)); else { setLog(msg); setTimeout(() => finishTurn(bonusTurn), 900); }
+          if (!p.isAI) showEventModal('🎁', '幸运机会奖励！', msg, () => finishTurn(bonusTurn)); else { setLog(msg); scheduleGameplayTimeout(() => finishTurn(bonusTurn), 900); }
         } else if (t.type === 'penalty') {
           const fine = 1000 + p.propertiesCount * 200; playSound('bump');
           deductCashOrBankrupt(p, fine, null, `⚠️【厄运惩罚】排热查税扣除 ⚙️${fine.toLocaleString()}！`, () => finishTurn(bonusTurn));
         } else if (t.type === 'property') {
           if (!t.owner) {
             if (!p.isAI) showPropertyModal(t, 'buy');
-            else { if (p.cash >= t.price * 1.2) { p.cash -= t.price; t.owner = p; t.level = 1; p.propertiesCount++; updateTileBuildingMesh(t); refreshTileTexture(t); playSound('cash'); } renderPlayerCards(); setTimeout(() => finishTurn(bonusTurn), 850); }
+            else { if (p.cash >= t.price * 1.2) { p.cash -= t.price; t.owner = p; t.level = 1; p.propertiesCount++; updateTileBuildingMesh(t); refreshTileTexture(t); playSound('cash'); } renderPlayerCards(); scheduleGameplayTimeout(() => finishTurn(bonusTurn), 850); }
           } else if (t.owner.id === p.id) {
             if (t.level < 3) {
               if (!p.isAI) showPropertyModal(t, 'upgrade');
-              else { const uc = calculateUpgradeCost(t); if (p.cash >= uc * 1.35) { p.cash -= uc; t.level++; updateTileBuildingMesh(t); refreshTileTexture(t); playSound('upgrade'); } renderPlayerCards(); setTimeout(() => finishTurn(bonusTurn), 850); }
-            } else setTimeout(() => finishTurn(bonusTurn), 700);
+              else { const uc = calculateUpgradeCost(t); if (p.cash >= uc * 1.35) { p.cash -= uc; t.level++; updateTileBuildingMesh(t); refreshTileTexture(t); playSound('upgrade'); } renderPlayerCards(); scheduleGameplayTimeout(() => finishTurn(bonusTurn), 850); }
+            } else scheduleGameplayTimeout(() => finishTurn(bonusTurn), 700);
           } else {
             const rent = calculateRent(t);
-            if (rent === 0) { setLog(`🛑【停业免租】${t.owner.name} 的【${t.name}】免收租金！`); setTimeout(() => finishTurn(bonusTurn), 850); }
+            if (rent === 0) { setLog(`🛑【停业免租】${t.owner.name} 的【${t.name}】免收租金！`); scheduleGameplayTimeout(() => finishTurn(bonusTurn), 850); }
             else deductCashOrBankrupt(p, rent, t.owner, `💸【缴纳过路费】${p.name} 向 ${t.owner.name} 支付 ⚙️${rent.toLocaleString()}！`, () => finishTurn(bonusTurn));
           }
         } else if (t.type === 'normal') {
           setLog(`🛣️【途经路段】${p.name} 抵达【${t.name}】，路径过渡顺畅。`);
-          setTimeout(() => finishTurn(bonusTurn), 450);
-        } else setTimeout(() => finishTurn(bonusTurn), 600);
+          scheduleGameplayTimeout(() => finishTurn(bonusTurn), 450);
+        } else scheduleGameplayTimeout(() => finishTurn(bonusTurn), 600);
       }
 
       function deductCashOrBankrupt(p, amount, creditor, msg, doneCb) {
@@ -9090,7 +9490,7 @@
           msg = `💀【破产清退】${p.name} 宣告破产！`;
         }
         renderPlayerCards(); setLog(msg);
-        if (!p.isAI && !p.isBankrupt && amount >= 500) showEventModal('💸', '齿轮币结算', msg, doneCb); else setTimeout(doneCb, 950);
+        if (!p.isAI && !p.isBankrupt && amount >= 500) showEventModal('💸', '齿轮币结算', msg, doneCb); else scheduleGameplayTimeout(doneCb, 950);
       }
 
       function finishTurn(bonusTurn) {
@@ -9099,7 +9499,7 @@
         if (players.length > 1 && alive.length <= 1) { triggerTycoonVictory(alive[0] || players[0]); return; }
         if (bonusTurn && !players[activePlayerIdx].isBankrupt && players[activePlayerIdx].hospitalDays === 0 && players[activePlayerIdx].cageDays === 0) {
           setLog(`🎲【双数奖励】${players[activePlayerIdx].name} 奖励再投一次！`);
-          if (players[activePlayerIdx].isAI) setTimeout(rollDice, 800); return;
+          if (players[activePlayerIdx].isAI) scheduleGameplayTimeout(rollDice, 800); return;
         }
         advanceTurn();
       }
@@ -9115,15 +9515,16 @@
         const cur = players[activePlayerIdx]; const btn = document.getElementById('btn-tycoon-roll');
         if (cur.isAI) {
           if (btn) { btn.disabled = true; btn.innerText = '🤖 AI 思考操作中...'; }
-          setTimeout(() => {
+          scheduleGameplayTimeout(() => {
             const viewEl = document.getElementById('view-game-tycoon');
             if (!viewEl || viewEl.classList.contains('hidden') || isEditorMode) return;
             if (cur.mountId === 'none' && cur.cash >= 4000) { cur.cash -= 3500; equipMountToPlayer(cur, 'truck'); renderPlayerCards(); syncDiceBoxCount(); setLog(`🚛【AI提车】${cur.name} 购置了【幻工重卡】！`); }
             rollDice();
           }, 850);
         } else {
-          if (btn) { btn.disabled = false; btn.innerText = '🎲 掷骰前进 (SPACE)'; }
-          setLog(`【你的回合】可使用手牌道具、逛坐骑车行，或按 SPACE 掷骰前进！`);
+          if (btn) { btn.disabled = false; btn.innerText = '🎲 启动电子骰屏 (SPACE)'; }
+          updateMultiDiceUI(Array(cur.diceCount || 1).fill('-'), 0, 'READY');
+          setLog(`【你的回合】可使用手牌道具、逛坐骑车行，或按 SPACE 启动电子骰屏前进！`);
         }
       }
 
@@ -9252,10 +9653,22 @@
 
       function onEditorKeyDown(e) {
         const v = document.getElementById('view-game-tycoon');
-        if (!v || v.classList.contains('hidden') || !isEditorMode) return;
+        if (!v || v.classList.contains('hidden')) return;
         const tag = document.activeElement ? document.activeElement.tagName : '';
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        if (e.code === 'Escape') {
+          if (itemTargetingState) { e.preventDefault(); cancelCardTargeting(); return; }
+          if (pendingConfirmCardIdx >= 0) { e.preventDefault(); cancelCardConfirm(); return; }
+          if (pendingRemoteDiceCardIdx >= 0) { e.preventDefault(); cancelRemoteDice(); return; }
+        }
         keysHeld[e.code] = true;
+        if (!isEditorMode) {
+          if (['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code) && cameraMode === 'follow' && !itemTargetingState) {
+            cameraMode = 'orbit';
+            const cb = document.getElementById('btn-tycoon-cam'); if (cb) cb.innerText = '📐 视角: 自由视角';
+          }
+          return;
+        }
         if (e.code === 'KeyR' && editorTab === 'prop') { e.preventDefault(); editorRotateGhost(); }
         if (e.code === 'Delete' || e.code === 'Backspace') { e.preventDefault(); editorDeleteSelected(); }
       }
@@ -9263,7 +9676,7 @@
       function bindPointerEvents(domEl) {
         domEl.addEventListener('contextmenu', (e) => e.preventDefault());
         domEl.addEventListener('pointerdown', (e) => {
-          isDragging = true; ptrDownX = e.clientX; ptrDownY = e.clientY; lastPtrX = e.clientX; lastPtrY = e.clientY; movedDist = 0;
+          isDragging = true; ptrDownBtn = e.button; ptrDownX = e.clientX; ptrDownY = e.clientY; lastPtrX = e.clientX; lastPtrY = e.clientY; movedDist = 0;
           editorDragTarget = null;
 
           if (isEditorMode && e.button === 0 && (editorTab === 'select' || editorTab === 'connect_path') && !e.shiftKey) {
@@ -9375,8 +9788,20 @@
             const dx = e.clientX - lastPtrX, dy = e.clientY - lastPtrY;
             movedDist += Math.hypot(dx, dy); lastPtrX = e.clientX; lastPtrY = e.clientY;
             if (movedDist > 5) {
-              if (!isEditorMode && cameraMode !== 'orbit') { cameraMode = 'orbit'; const cb = document.getElementById('btn-tycoon-cam'); if (cb) cb.innerText = '📐 视角: 自由拖拽'; }
-              targetYaw -= dx * 0.0055; targetPitch = Math.max(0.22, Math.min(1.48, targetPitch + dy * 0.005));
+              if (!isEditorMode && ptrDownBtn === 2 && !itemTargetingState) {
+                // 游戏内右键拖拽地图平移 -> 自动切入自由视角漫游，左键拖拽旋转角度则始终保持追随！
+                if (cameraMode !== 'orbit') {
+                  cameraMode = 'orbit';
+                  const cb = document.getElementById('btn-tycoon-cam'); if (cb) cb.innerText = '📐 视角: 自由视角';
+                }
+                const panSpd = Math.max(0.03, targetDist * 0.0022);
+                const fwd = new THREE.Vector3(-Math.sin(camYaw), 0, -Math.cos(camYaw));
+                const right = new THREE.Vector3(Math.cos(camYaw), 0, -Math.sin(camYaw));
+                targetLookAt.addScaledVector(right, -dx * panSpd);
+                targetLookAt.addScaledVector(fwd, dy * panSpd);
+              } else {
+                targetYaw -= dx * 0.0055; targetPitch = Math.max(0.22, Math.min(1.50, targetPitch + dy * 0.005));
+              }
             }
           }
         });
@@ -9533,6 +9958,21 @@
                 }
               }
             } else {
+              if (itemTargetingState) {
+                const padHits = raycaster.intersectObjects(targetHighlightMeshes);
+                const tHits = padHits.length > 0 ? padHits : raycaster.intersectObjects(tileMeshes);
+                if (tHits.length > 0) {
+                  const ud = tHits[0].object.userData || {};
+                  const clickedIdx = ud.targetTileIndex !== undefined ? ud.targetTileIndex : ud.tileIndex;
+                  if (clickedIdx !== undefined && itemTargetingState.validSet.has(clickedIdx)) {
+                    executeTargetTilePlacement(clickedIdx);
+                    return;
+                  }
+                }
+                playSound('bump');
+                setLog('⚠️ 超出可放范围！请点击地图上闪烁高亮的【前方 3 格 / 后方 3 格】，或点顶部「✕ 取消放置」。');
+                return;
+              }
               const hits = raycaster.intersectObjects(tileMeshes);
               if (hits.length > 0 && hits[0].object.userData.tileIndex !== undefined) {
                 playSound('click'); selectTile(hits[0].object.userData.tileIndex);
@@ -9553,6 +9993,13 @@
           animFrameId = requestAnimationFrame(tick);
           const v = document.getElementById('view-game-tycoon');
           if (!v || v.classList.contains('hidden')) return;
+          if (itemTargetingState && targetHighlightMeshes.length > 0) {
+            const pulse = 0.5 + 0.5 * Math.sin(performance.now() * 0.007);
+            targetHighlightMeshes.forEach(m => {
+              if (m.material) m.material.opacity = 0.22 + pulse * 0.34;
+              if (m.userData && m.userData.baseY !== undefined) m.position.y = m.userData.baseY + pulse * 0.14;
+            });
+          }
           updateCameraPosition();
           renderer.render(scene, camera);
         }
@@ -9560,7 +10007,8 @@
       }
 
       function exitToMenu() {
-        playSound('click'); isEditorMode = false; clearGhostMesh();
+        playSound('click'); clearAllGameplayTimers(); cancelCardTargeting(true); closeAllGameplayModals();
+        isEditorMode = false; clearGhostMesh();
         document.getElementById('tycoon-editor-overlay').classList.add('hidden');
         ['tycoon-play-header', 'tycoon-play-body', 'tycoon-play-footer'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.remove('hidden'); });
         document.getElementById('view-game-tycoon').classList.add('hidden');
@@ -9603,7 +10051,14 @@
         restart: () => { ensureStageInitialized(); rebuildBoardScene(); },
         launchFromWizard, exitToMenu, toggleCamera, focusSelectedTile, selectTile,
         rollDice, testRollAndMove: rollDice, chooseBranch,
-        useCard, placeLandmineAt, executeRemoteRoll,
+        useCard, confirmUseCard, cancelCardConfirm, cancelRemoteDice, cancelCardTargeting,
+        placeTrapAtTile: executeTargetTilePlacement, placeLandmineAt, executeRemoteRoll,
+        getTargetingInfo: () => itemTargetingState ? {
+          cardId: itemTargetingState.card.id,
+          validIndices: [...itemTargetingState.validSet],
+          fwd: [...itemTargetingState.fwdDist.entries()],
+          bwd: [...itemTargetingState.bwdDist.entries()]
+        } : null,
         openGarageModal, buyMount, closeGarageModal,
         confirmPropertyAction, cancelPropertyAction,
         buyCard, closeShopModal, bankAction, closeBankModal,
@@ -9630,6 +10085,9 @@
         getProject: () => mapProject,
         getState: () => ({
           mapSize: tiles.length, roundCount, lotteryPool, activePlayerIdx, cameraMode, isEditorMode,
+          targetingActive: !!itemTargetingState,
+          cameraPitch: Number(targetPitch.toFixed(3)),
+          cameraTarget: { x: Number(targetLookAt.x.toFixed(2)), y: Number(targetLookAt.y.toFixed(2)), z: Number(targetLookAt.z.toFixed(2)) },
           propsCount: (mapProject.props || []).length,
           tilesCount: (mapProject.tiles || []).length,
           atmosphere: mapProject.atmosphere,

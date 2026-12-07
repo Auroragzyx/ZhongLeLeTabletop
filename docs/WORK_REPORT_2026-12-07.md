@@ -58,13 +58,17 @@
    - **默认关闭自动连线 + 手动连接与任意曲线扭曲形状系统（`linkCurves` + `CatmullRomCurve3`）**：
      - 取消【放置时自动连线上一格】（`#ed-chk-auto-link`）默认勾选，摆格彻底保持独立不乱连，新增【✂️ 清空全部连线】（`editorClearLinksOnly()`）一键清线留格；
      - 升级 `buildSegmentRibbon()` 与 `rebuildRoadMeshesOnly()` 支持任意多控制点平滑弯曲道路丝带、抗重叠防闪烁（`polygonOffset`）与沿弯曲切线方向的 3D 发光箭头；
-     - 在编辑模式（`select` / `connect_path`）为每条连线渲染可拖拽菱形控制球（无弯折时默认中点虚位抓手一拖即弯；已弯折时显示完整控柄引导线），支持直接拖拽控制球弯曲、**`Shift+点击路面` 快速插点**，并在右侧检查器提供 **➕ 增加拐点 / 📏 拉直此线 / 〰️ 弯成大弧 / 🌀 扭成S弯 / ✂️ 断开此连线 / 单点 `X/Y/Z` 微调** 面板。
+     - 在编辑模式（`select` / `connect_path`）为每条连线渲染可拖拽菱形控制球（无弯折时默认中点虚位抓手一拖即弯；已弯折时显示完整控柄引导线），支持直接拖拽控制球弯曲、**`Shift+点击路面` 快速插点**，并在右侧检查器提供 **➕ 增加拐点 / 📏 拉直此线 / 〰️ 弯成大弧 / 🌀 扭成S弯 / ✂️ 断开此连线 / 单点 `X/Y/Z` 微调** 面板；
+   - **升级局内全息电子骰屏、追随/自由双视角及道具俯视选格交互（阶段 C 交互全面重构）**：
+     - **赛博全息电子信息屏骰子（`.holo-dice-terminal`）**：改造成深空 scanline 全息屏与霓虹 LED 数码管显示，含 `READY / ROLLING / LOCKED` 实时指示灯与充能能量条；
+     - **【追随棋子】与【自由视角】双视角稳定跟踪 + `gameSessionEpoch` 定时器治理**：移除左键旋转擅自破坏追随模式的逻辑，保留用户自定义旋转倾角与缩放同时实现摇骰后实时跟焦移动（实测误差 `distErr=0.00`）；保留并完善 `WASD / 右键平移` 自由漫游模式与顶栏双态一键切换；新增 `clearAllGameplayTimers()` 杜绝跨局/切换编辑模式时的延时回调泄漏；
+     - **统一道具确认弹窗 + 俯视点击前后 3 格埋雷**：所有道具点击先弹出带 `✕` 取消关闭的 `#modal-tycoon-card-confirm` 交互框（遥控骰子亦增设 `✕` 取消）；确认【力压地雷】或【路障卡】后自动切为高空俯视地图视角并用 3D 发光靶框脉冲高亮当前格 **前方 3 格与后方 3 格**（通过图 BFS `getNearbyTileOffsets()` 兼容分叉/环道），直接点击 3D 地格安置并恢复原视角，或点击顶部 `#tycoon-targeting-bar` / 按 `Esc` 随时 `✕ 取消放置`。
 2. **实时 3D 光照与 2K 软阴影系统（`光照与光影` 标签页）**：
    - 新增 `正午晴空 / 黄金日落 / 赛博霓虹夜 / 晨雾都市` 4 套时辰光影预设（`editorApplyLightPreset()`）；
    - 支持实时调节 **太阳方位角、太阳仰角、主光强度、环境光、曝光度、大气雾效**，开关 **2K 实时软阴影** 及 **路灯/喷泉点光源**（`editorUpdateAtmosphere()`），并在编辑期可见太阳方位球辅助定位；为路灯与喷泉摆件绑定实景动态点光源。
-3. **阶段 B 自动化实机验证（`verify_freehand_lighting.py`）**：
+3. **阶段 B/C 自动化实机验证（`verify_freehand_lighting.py`）**：
    - ✅ 校验 `#ed-chk-auto-link` 默认未勾选，实际在画布连续点击放置两格时 `nextIds` 均为空，绝不自动连线；验证 `editorClearLinksOnly()` 可清空连线同时完整保留格子；
    - ✅ 从零构建含高架坡度、普通格子与分叉路口的 6 格自定义地图，分别为分叉支路设置 **S 型双弯（`scurve`）与右弧弯曲（`arc_right`）** 及自定义控制点（`c1 -> c3`），验证弯曲路面丝带、菱形控制球与曲线检查器渲染并捕获截图 `assets/screenshot_editor_curved_links.png`、`assets/screenshot_editor_add_tile.png`；
    - ✅ 切换 `sunset` 黄金日落光照预设并验证 `shadowsEnabled === true`（2K 实时软阴影），生成截图 `assets/screenshot_editor_freehand_lighting.png`；
    - ✅ 应用试玩后掷骰抵达自定义分叉格，成功弹出 `#modal-tycoon-branch` 选路弹窗并捕获截图 `assets/screenshot_play_freehand_branch.png`；另通过遥控骰子 `executeRemoteRoll(1)` 验证踩中自定义命名普通格子（`和平林荫道`）时 **0 弹窗、0 现金变动**并正常记录 `途经路段` 日志；
-   - ✅ 验证一键切回 `64` 格预设底稿正常，全流程控制台 **0 报错**。
+   - ✅ 实机验证 **Holo-Dice LED 电子信息屏**、左键旋转保持 `follow` 追随模式与 `orbit` 自由视角双向切换、摇骰后自动跟焦（`distErr=0.00`，截图 `assets/screenshot_play_holo_and_cam.png`）、道具确认框 `✕` 取消保留手牌、以及 **【力压地雷】俯视前后 3 格高亮选格 + 越界拒绝 + 取消退回 + 有效后方第 2 格埋雷**（截图 `assets/screenshot_play_mine_topdown.png`）；全流程控制台 **0 报错**。
