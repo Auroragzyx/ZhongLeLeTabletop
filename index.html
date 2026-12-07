@@ -1469,6 +1469,7 @@
           <div id="ed-panel-add_tile" class="hidden" style="display: flex; flex-direction: column; gap: 7px;">
             <div style="display: flex; align-items: center; gap: 6px; overflow-x: auto; padding-bottom: 2px;">
               <button class="cs2-tool-chip active" data-tile-brush="property" onclick="TycoonApp.editorSetTileBrush('property', this)"><span>🏠</span><span>街区地产</span></button>
+              <button class="cs2-tool-chip" data-tile-brush="normal" onclick="TycoonApp.editorSetTileBrush('normal', this)"><span>🛣️</span><span>普通格子</span></button>
               <button class="cs2-tool-chip" data-tile-brush="start" onclick="TycoonApp.editorSetTileBrush('start', this)"><span>🏁</span><span>起点GO</span></button>
               <button class="cs2-tool-chip" data-tile-brush="hospital" onclick="TycoonApp.editorSetTileBrush('hospital', this)"><span>🏥</span><span>赛博医院</span></button>
               <button class="cs2-tool-chip" data-tile-brush="bank" onclick="TycoonApp.editorSetTileBrush('bank', this)"><span>🏦</span><span>中央银行</span></button>
@@ -7072,7 +7073,8 @@
         portal:   { name: '传送门', subType: '量子空间折跃', icon: '🌀', color: '#A855F7', desc: '空间虫洞传送门！踩中瞬间量子折跃至其他传送门！' },
         lottery:  { name: '彩票店', subType: '投注开大奖', icon: '🎰', color: '#EC4899', desc: '大都会彩票投注站！花费 ⚙️200 购买幸运号码，开奖独得巨额齿轮币奖池！' },
         penalty:  { name: '惩罚事件', subType: '厄运罚款 • 查税', icon: '⚠️', color: '#EF4444', desc: '厄运惩罚格！可能遭遇反应堆过载罚款、城市房产维护税等扣款！' },
-        property: { name: '街区地产', subType: '可购置升级地产', icon: '🏠', color: '#06B6D4', desc: '集齐同色街区全部地皮后，过路租金直接翻倍！' }
+        property: { name: '街区地产', subType: '可购置升级地产', icon: '🏠', color: '#06B6D4', desc: '集齐同色街区全部地皮后，过路租金直接翻倍！' },
+        normal:   { name: '普通格子', subType: '路径过渡 • 无功能', icon: '🛣️', color: '#94A3B8', desc: '纯路径过渡的普通格子，支持自定义名称，踩上去不会触发任何功能或奖惩事件。' }
       };
 
       const PROP_CATALOG = {
@@ -7500,8 +7502,11 @@
           ctx.font = 'bold 48px monospace'; ctx.textAlign = 'right';
           ctx.fillText(tile.owner ? `Lv.${tile.level} #${tile.index}` : `#${tile.index}`, 484, 98);
 
-          ctx.fillStyle = '#FFFFFF'; ctx.font = 'bold 52px "PingFang SC", "Microsoft YaHei", sans-serif'; ctx.textAlign = 'center';
-          ctx.fillText(tile.name.replace(' (GO)', ''), 256, 255);
+          const displayName = (tile.name || '').replace(' (GO)', '');
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = `bold ${displayName.length > 6 ? 38 : 52}px "PingFang SC", "Microsoft YaHei", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.fillText(displayName, 256, 255);
 
           if (tile.owner) {
             ctx.fillStyle = tile.owner.color; ctx.font = 'bold 38px "Microsoft YaHei", sans-serif';
@@ -7510,6 +7515,9 @@
             ctx.fillText(tile.frozenTurns > 0 ? '🛑 查封免租' : `租: ⚙️${calculateRent(tile)}`, 256, 430);
           } else if (tile.type === 'property') {
             ctx.fillStyle = '#FDE047'; ctx.font = 'bold 46px monospace'; ctx.fillText(`⚙️ ${tile.price.toLocaleString()}`, 256, 415);
+          } else if (tile.type === 'normal') {
+            ctx.fillStyle = '#94A3B8'; ctx.font = 'bold 34px "Microsoft YaHei", sans-serif';
+            ctx.fillText('路径过渡', 256, 415);
           } else {
             ctx.fillStyle = tile.color; ctx.font = 'bold 40px "Microsoft YaHei", sans-serif';
             ctx.fillText(tile.subType.split('•')[0].trim(), 256, 415);
@@ -8110,9 +8118,10 @@
             </div>`;
           }).join('') || '<span style="color:#64748B;">暂无连出路径</span>';
 
+          const safeName = String(raw.name || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;');
           bodyEl.innerHTML = `
             <label>格子功能类型<select class="cs2-input" onchange="TycoonApp.edUpdateTile('type', this.value)">${typeOpts}</select></label>
-            <label>显示名称<input type="text" value="${raw.name}" class="cs2-input" onchange="TycoonApp.edUpdateTile('name', this.value)"></label>
+            <label>显示名称<input type="text" value="${safeName}" placeholder="输入自定义格子名称..." class="cs2-input" onchange="TycoonApp.edUpdateTile('name', this.value)"></label>
             <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:4px;">
               <label>X <input type="number" step="0.5" value="${raw.x}" class="cs2-input" onchange="TycoonApp.edUpdateTile('x', this.value)"></label>
               <label>高度Y <input type="number" step="0.5" value="${raw.y || 0}" class="cs2-input" onchange="TycoonApp.edUpdateTile('y', this.value)"></label>
@@ -8124,7 +8133,7 @@
                 <label>地价 <input type="number" step="100" value="${t.price}" class="cs2-input" onchange="TycoonApp.edUpdateTile('price', this.value)"></label>
                 <label>基础租金 <input type="number" step="50" value="${t.rent}" class="cs2-input" onchange="TycoonApp.edUpdateTile('rent', this.value)"></label>
               </div>
-            ` : ''}
+            ` : (raw.type === 'normal' ? `<div style="font-size:11px; color:#94A3B8; background:rgba(148,163,184,0.12); padding:4px 8px; border-radius:6px;">🛣️ 纯路径过渡格：无任何功能或事件，可在上方自定义名称</div>` : '')}
             <div style="margin-top:4px;">
               <div style="font-weight:800; color:#38BDF8; margin-bottom:3px;">连出路径 (支持分叉路口):</div>
               <div style="display:flex; flex-direction:column; gap:3px;">${linksHtml}</div>
@@ -8198,10 +8207,14 @@
         const newX = nextT ? Number(((cur.x + nextT.x) / 2).toFixed(2)) : Number((cur.x + 3.0).toFixed(2));
         const newY = nextT ? Number((((cur.y || 0) + (nextT.y || 0)) / 2).toFixed(2)) : (cur.y || 0);
         const newZ = nextT ? Number(((cur.z + nextT.z) / 2).toFixed(2)) : cur.z;
+        const insertAsNormal = (cur.type === 'normal');
         const newTile = {
           id: `t_${++uidCounter}`, x: newX, y: newY, z: newZ, yaw: cur.yaw || 0,
-          type: 'property', name: '新插入街区', price: 1500, rent: 380,
-          groupId: STREET_GROUPS[mapProject.tiles.length % STREET_GROUPS.length].id,
+          type: insertAsNormal ? 'normal' : 'property',
+          name: insertAsNormal ? '普通格子' : '新插入街区',
+          price: insertAsNormal ? 0 : 1500,
+          rent: insertAsNormal ? 0 : 380,
+          groupId: insertAsNormal ? null : STREET_GROUPS[mapProject.tiles.length % STREET_GROUPS.length].id,
           nextIds: nextId ? [nextId] : []
         };
         if (nextId) cur.nextIds[0] = newTile.id; else cur.nextIds.push(newTile.id);
@@ -8493,7 +8506,7 @@
         document.getElementById('inspector-tile-desc').innerText = t.desc;
         document.getElementById('inspector-tile-props').innerHTML = t.type === 'property'
           ? `<span>归属: ${t.owner ? t.owner.name.split(' ')[0] + ' Lv.' + t.level : '无主'}</span><span>租金: ⚙️${calculateRent(t) || t.rent}</span>`
-          : `<span>特殊机制格</span><span>齿轮币体系</span>`;
+          : (t.type === 'normal' ? `<span>普通过渡格</span><span>无功能事件</span>` : `<span>特殊机制格</span><span>齿轮币体系</span>`);
       }
 
       function focusSelectedTile() { const t = tiles[selectedTileIdx]; if (!t) return; cameraMode = 'orbit'; targetLookAt.set(t.x, t.y + 0.5, t.z); targetDist = 18.0; document.getElementById('btn-tycoon-cam').innerText = '📐 视角: 自由拖拽'; }
@@ -8756,6 +8769,9 @@
             if (rent === 0) { setLog(`🛑【停业免租】${t.owner.name} 的【${t.name}】免收租金！`); setTimeout(() => finishTurn(bonusTurn), 850); }
             else deductCashOrBankrupt(p, rent, t.owner, `💸【缴纳过路费】${p.name} 向 ${t.owner.name} 支付 ⚙️${rent.toLocaleString()}！`, () => finishTurn(bonusTurn));
           }
+        } else if (t.type === 'normal') {
+          setLog(`🛣️【途经路段】${p.name} 抵达【${t.name}】，路径过渡顺畅。`);
+          setTimeout(() => finishTurn(bonusTurn), 450);
         } else setTimeout(() => finishTurn(bonusTurn), 600);
       }
 
@@ -9082,8 +9098,10 @@
                     const prev = mapProject.tiles.find(t => t.id === editorLastTileId);
                     if (prev && !prev.nextIds.includes(clickedT.id)) prev.nextIds.push(clickedT.id);
                   }
-                  clickedT.type = editorTileBrush;
-                  clickedT.name = TILE_TYPE_META[editorTileBrush]?.name || clickedT.name;
+                  if (clickedT.type !== editorTileBrush) {
+                    clickedT.type = editorTileBrush;
+                    clickedT.name = TILE_TYPE_META[editorTileBrush]?.name || clickedT.name;
+                  }
                   editorLastTileId = clickedT.id;
                   editorSelected = { kind: 'tile', index: ti };
                   rebuildRoadAndTilesOnly(); selectTile(ti); renderEditorInspector(); playSound('click');
