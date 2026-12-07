@@ -1483,8 +1483,8 @@
             </div>
             <div style="display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: #CBD5E1; flex-wrap: wrap; gap: 8px;">
               <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                <label style="display:flex; align-items:center; gap:4px; color:#FDE047; font-weight:800; cursor:pointer;">
-                  <input type="checkbox" id="ed-chk-auto-link" checked> 放置时自动连线上一格
+                <label style="display:flex; align-items:center; gap:4px; color:#94A3B8; font-weight:800; cursor:pointer;" title="默认关闭，推荐摆好格子后切到「连接/分叉路径」手动连线并弯折形状">
+                  <input type="checkbox" id="ed-chk-auto-link"> 放置时自动连线上一格 (默认关闭・推荐手动连线)
                 </label>
                 <span>网格吸附:
                   <select id="ed-grid-snap" onchange="TycoonApp.editorSetGridSnap(this.value)" class="cs2-input" style="width:auto;">
@@ -1503,15 +1503,16 @@
           </div>
 
           <!-- Tab 3: 连接/分叉路径 (connect_path) -->
-          <div id="ed-panel-connect_path" class="hidden" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
-            <div style="font-size: 12px; color: #E2E8F0; display:flex; align-items:center; gap:8px;">
-              <span>🔗 <b>自由连路与分叉工具</b>：先点击【出发格子 A】，再点击【目标格子 B】，即可建立/取消 <code>A ➔ B</code> 道路！</span>
+          <div id="ed-panel-connect_path" class="hidden" style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+            <div style="font-size: 11px; color: #E2E8F0; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span>🔗 <b>手动连线与道路扭曲</b>：点【出发格 A】➔ 点【目标格 B】建立/取消分叉；<b>直接拖拽线上菱形控制球</b>（或<b>Shift+点击路面</b>插点）自由扭曲道路形状！</span>
               <span id="ed-link-status" style="padding:3px 9px; border-radius:6px; background:rgba(0,229,255,0.18); border:1px solid #00E5FF; color:#00E5FF; font-weight:900;">请点击起点格子</span>
             </div>
-            <div style="display: flex; gap: 8px; align-items:center;">
+            <div style="display: flex; gap: 6px; align-items:center; flex-wrap:wrap;">
               <span style="font-size:11px; color:#94A3B8;">路宽:</span>
-              <input type="range" id="ed-road-width" min="0.8" max="2.6" step="0.1" value="1.35" oninput="TycoonApp.editorSetRoadWidth(this.value)" style="width:85px;">
-              <button onclick="TycoonApp.editorCloseLoop()" class="scenic-hud-btn" style="border-color:#38BDF8; color:#38BDF8;">🔗 末格自动连回#0起点</button>
+              <input type="range" id="ed-road-width" min="0.8" max="2.6" step="0.1" value="1.35" oninput="TycoonApp.editorSetRoadWidth(this.value)" style="width:72px;">
+              <button onclick="TycoonApp.editorClearLinksOnly()" class="scenic-hud-btn" style="border-color:#F59E0B; color:#FDE047;">✂️ 清空全部连线</button>
+              <button onclick="TycoonApp.editorCloseLoop()" class="scenic-hud-btn" style="border-color:#38BDF8; color:#38BDF8;">🔗 末格连回#0起点</button>
             </div>
           </div>
 
@@ -7276,12 +7277,14 @@
       let editorPropRot = 0;
       let editorPropScale = 1.0;
       let editorPropTexSlot = -1;
-      let editorSelected = null; // { kind: 'tile' | 'prop', index }
+      let editorSelected = null; // { kind: 'tile' | 'prop' | 'link' | 'linkCtrl', ... }
       let editorConnectSourceId = null;
       let editorLastTileId = null;
       let editorGhostMesh = null;
       let editorGhostLine = null;
       let editorPropMeshes = [];
+      let editorRoadMeshes = [];
+      let editorLinkCtrlMeshes = [];
       let editorDragTarget = null;
       let pendingTexUpload = null;
       let texCache = new Map();
@@ -7290,7 +7293,7 @@
       let cameraMode = 'follow';
       let scene, camera, renderer, raycaster;
       let hemiLight, dirLight, sunOrbMesh, pointLightsGroup;
-      let boardGroup, roadGroup, cityGroup, pawnsGroup, markersGroup, trapsGroup;
+      let boardGroup, roadGroup, editorCtrlGroup, cityGroup, pawnsGroup, markersGroup, trapsGroup;
       let selectionBoxMesh;
 
       let camYaw = 0.65, camPitch = 0.62, camDist = 23.0;
@@ -7355,29 +7358,64 @@
       // =========================================================================
       // 4. 自由图结构道路渲染 (支持任意增删格子、斜坡连接、分叉路径与方向箭头)
       // =========================================================================
-      function buildSegmentRibbon(ptA, ptB, width, mat) {
+      function getLinkCurvePts(rawA, nid) {
+        if (!rawA || !rawA.linkCurves) return [];
+        const arr = rawA.linkCurves[nid];
+        return Array.isArray(arr) ? arr : [];
+      }
+
+      function buildSegmentRibbon(ptA, ptB, width, mat, ctrlPts = []) {
         const a = new THREE.Vector3(ptA.x, ptA.y || 0, ptA.z);
         const b = new THREE.Vector3(ptB.x, ptB.y || 0, ptB.z);
-        const dir = b.clone().sub(a);
-        const len = dir.length();
-        if (len < 0.05) return null;
-        dir.normalize();
-        const side = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize();
-        const p1 = a.clone().addScaledVector(side, -width);
-        const p2 = a.clone().addScaledVector(side, width);
-        const p3 = b.clone().addScaledVector(side, -width);
-        const p4 = b.clone().addScaledVector(side, width);
+        if (a.distanceTo(b) < 0.05 && (!ctrlPts || ctrlPts.length === 0)) return null;
+
+        let curve = null;
+        let samples = 1;
+        if (ctrlPts && ctrlPts.length > 0) {
+          const pts = [a, ...ctrlPts.map(c => new THREE.Vector3(c.x, c.y || 0, c.z)), b];
+          curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.5);
+          samples = Math.max(20, Math.min(64, Math.ceil(curve.getLength() * 2.2)));
+        } else {
+          curve = new THREE.LineCurve3(a, b);
+          samples = 1;
+        }
+
+        const positions = [];
+        const uvs = [];
+        const indices = [];
+        const up = new THREE.Vector3(0, 1, 0);
+        const totalLen = Math.max(0.1, curve.getLength());
+        let prevSide = new THREE.Vector3(1, 0, 0);
+
+        for (let i = 0; i <= samples; i++) {
+          const u = i / samples;
+          const pt = curve.getPointAt(u);
+          const tan = curve.getTangentAt(u).normalize();
+          let side = new THREE.Vector3().crossVectors(tan, up);
+          if (side.lengthSq() < 1e-4) side.copy(prevSide);
+          else { side.normalize(); prevSide.copy(side); }
+
+          const left = pt.clone().addScaledVector(side, -width);
+          const right = pt.clone().addScaledVector(side, width);
+          positions.push(left.x, left.y - 0.025, left.z, right.x, right.y - 0.025, right.z);
+
+          const uvDist = u * Math.max(1, totalLen / 4);
+          uvs.push(uvDist, 0, uvDist, 1);
+
+          if (i < samples) {
+            const base = i * 2;
+            indices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+          }
+        }
+
         const geo = new THREE.BufferGeometry();
-        geo.setAttribute('position', new THREE.Float32BufferAttribute([
-          p1.x, p1.y - 0.03, p1.z,  p2.x, p2.y - 0.03, p2.z,
-          p3.x, p3.y - 0.03, p3.z,  p4.x, p4.y - 0.03, p4.z
-        ], 3));
-        geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 0, 1, 1, 0, 1, 1], 2));
-        geo.setIndex([0, 1, 2, 1, 3, 2]);
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+        geo.setIndex(indices);
         geo.computeVertexNormals();
         const mesh = new THREE.Mesh(geo, mat);
         mesh.receiveShadow = true;
-        return mesh;
+        return { mesh, curve };
       }
 
       function enableShadowsOnGroup(obj) {
@@ -7626,12 +7664,13 @@
 
         pointLightsGroup = new THREE.Group();
         roadGroup = new THREE.Group();
+        editorCtrlGroup = new THREE.Group();
         boardGroup = new THREE.Group();
         cityGroup = new THREE.Group();
         markersGroup = new THREE.Group();
         trapsGroup = new THREE.Group();
         pawnsGroup = new THREE.Group();
-        scene.add(pointLightsGroup, roadGroup, boardGroup, cityGroup, markersGroup, trapsGroup, pawnsGroup);
+        scene.add(pointLightsGroup, roadGroup, editorCtrlGroup, boardGroup, cityGroup, markersGroup, trapsGroup, pawnsGroup);
 
         selectionBoxMesh = new THREE.Mesh(
           new THREE.BoxGeometry(2.48, 0.46, 2.48),
@@ -7750,34 +7789,6 @@
           tileIndexById.set(t.id, idx);
         });
 
-        // 根据 tile.nextIds 渲染自由连接路径线段 & 方向箭头
-        const roadTexCfg = mapProject.textures.road || {};
-        const roadMap = roadTexCfg.dataUrl
-          ? getCachedTexture(roadTexCfg.dataUrl, roadTexCfg.repeatX || 4, 1)
-          : createProceduralRoadTexture(mapProject.atmosphere.roadColor, mapProject.atmosphere.roadLineColor, roadTexCfg.repeatX || 4);
-        const roadMat = new THREE.MeshStandardMaterial({ map: roadMap, roughness: 0.6, metalness: 0.25, side: THREE.DoubleSide });
-        const arrowMat = new THREE.MeshStandardMaterial({ color: mapProject.atmosphere.roadLineColor || 0x00E5FF, emissive: mapProject.atmosphere.roadLineColor || 0x00E5FF, emissiveIntensity: 0.7 });
-
-        tiles.forEach(tA => {
-          (tA.nextIds || []).forEach(nid => {
-            const bIdx = tileIndexById.get(nid);
-            if (bIdx === undefined) return;
-            const tB = tiles[bIdx];
-            const segMesh = buildSegmentRibbon(tA, tB, mapProject.roadWidth || 1.35, roadMat);
-            if (segMesh) roadGroup.add(segMesh);
-
-            // 在路径中点放置清晰发光方向箭头
-            const mid = new THREE.Vector3((tA.x + tB.x) / 2, ((tA.y + tB.y) / 2) + 0.08, (tA.z + tB.z) / 2);
-            const dir = new THREE.Vector3(tB.x - tA.x, tB.y - tA.y, tB.z - tA.z);
-            if (dir.length() > 0.2) {
-              const cone = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.65, 6), arrowMat);
-              cone.position.copy(mid);
-              cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
-              roadGroup.add(cone);
-            }
-          });
-        });
-
         // 渲染所有格子 3D 模型 (带投射与接收阴影)
         const sideMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.4, roughness: 0.5 });
         tiles.forEach(t => {
@@ -7795,7 +7806,107 @@
 
         const cntBadge = document.getElementById('ed-tile-count-badge');
         if (cntBadge) cntBadge.innerText = `共 ${tiles.length} 格`;
+        rebuildRoadMeshesOnly();
         if (!isEditorMode && players.length > 0) updatePawnsPlacement();
+      }
+
+      function syncEditorCtrlVisibility() {
+        if (editorCtrlGroup) {
+          editorCtrlGroup.visible = isEditorMode && (editorTab === 'select' || editorTab === 'connect_path');
+        }
+      }
+
+      function rebuildRoadMeshesOnly() {
+        if (!roadGroup || !editorCtrlGroup) return;
+        while (roadGroup.children.length > 0) roadGroup.remove(roadGroup.children[0]);
+        while (editorCtrlGroup.children.length > 0) editorCtrlGroup.remove(editorCtrlGroup.children[0]);
+        editorRoadMeshes = [];
+        editorLinkCtrlMeshes = [];
+
+        const roadTexCfg = mapProject.textures.road || {};
+        const roadMap = roadTexCfg.dataUrl
+          ? getCachedTexture(roadTexCfg.dataUrl, roadTexCfg.repeatX || 4, 1)
+          : createProceduralRoadTexture(mapProject.atmosphere.roadColor, mapProject.atmosphere.roadLineColor, roadTexCfg.repeatX || 4);
+        const roadMat = new THREE.MeshStandardMaterial({
+          map: roadMap, roughness: 0.6, metalness: 0.25, side: THREE.DoubleSide,
+          polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1
+        });
+        const arrowMat = new THREE.MeshStandardMaterial({
+          color: mapProject.atmosphere.roadLineColor || 0x00E5FF,
+          emissive: mapProject.atmosphere.roadLineColor || 0x00E5FF, emissiveIntensity: 0.7
+        });
+        const ctrlDefaultMat = new THREE.MeshStandardMaterial({ color: 0x38BDF8, emissive: 0x0284C7, emissiveIntensity: 0.6, transparent: true, opacity: 0.86 });
+        const ctrlBentMat = new THREE.MeshStandardMaterial({ color: 0xF59E0B, emissive: 0xD97706, emissiveIntensity: 0.75 });
+        const ctrlSelMat = new THREE.MeshStandardMaterial({ color: 0xFDE047, emissive: 0xEAB308, emissiveIntensity: 0.95 });
+        const guideMat = new THREE.LineBasicMaterial({ color: 0x38BDF8, transparent: true, opacity: 0.55 });
+        const guideSelMat = new THREE.LineBasicMaterial({ color: 0xFDE047, transparent: true, opacity: 0.95 });
+
+        (mapProject.tiles || []).forEach((rawA, aIdx) => {
+          const tA = tiles[aIdx];
+          if (!tA) return;
+          (rawA.nextIds || []).forEach(nid => {
+            const bIdx = tileIndexById.get(nid);
+            if (bIdx === undefined) return;
+            const tB = tiles[bIdx];
+            const ctrlPts = getLinkCurvePts(rawA, nid);
+            const built = buildSegmentRibbon(tA, tB, mapProject.roadWidth || 1.35, roadMat, ctrlPts);
+            if (!built) return;
+
+            built.mesh.userData = { linkSeg: { fromId: rawA.id, toId: nid } };
+            roadGroup.add(built.mesh);
+            editorRoadMeshes.push(built.mesh);
+
+            // 在曲面路径中点处沿切线方向放置发光箭头
+            const mid = built.curve.getPointAt(0.5);
+            const tan = built.curve.getTangentAt(0.5);
+            if (tan.lengthSq() > 1e-4) {
+              const cone = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.65, 6), arrowMat);
+              cone.position.set(mid.x, mid.y + 0.09, mid.z);
+              cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tan.normalize());
+              roadGroup.add(cone);
+            }
+
+            if (isEditorMode) {
+              const isLinkSel = editorSelected && (editorSelected.kind === 'link' || editorSelected.kind === 'linkCtrl') &&
+                editorSelected.fromId === rawA.id && editorSelected.toId === nid;
+
+              if (ctrlPts.length > 0 || isLinkSel) {
+                const guidePts = [
+                  new THREE.Vector3(tA.x, (tA.y || 0) + 0.28, tA.z),
+                  ...ctrlPts.map(c => new THREE.Vector3(c.x, (c.y || 0) + 0.28, c.z)),
+                  new THREE.Vector3(tB.x, (tB.y || 0) + 0.28, tB.z)
+                ];
+                const guideLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(guidePts), isLinkSel ? guideSelMat : guideMat);
+                editorCtrlGroup.add(guideLine);
+              }
+
+              if (ctrlPts.length === 0) {
+                const handle = new THREE.Mesh(
+                  new THREE.OctahedronGeometry(isLinkSel ? 0.36 : 0.28, 0),
+                  isLinkSel ? ctrlSelMat : ctrlDefaultMat
+                );
+                handle.position.set(mid.x, mid.y + 0.34, mid.z);
+                handle.userData = { linkCtrl: { fromId: rawA.id, toId: nid, ctrlIdx: -1 } };
+                editorCtrlGroup.add(handle);
+                editorLinkCtrlMeshes.push(handle);
+              } else {
+                ctrlPts.forEach((c, ci) => {
+                  const isThisPtSel = isLinkSel && editorSelected.kind === 'linkCtrl' && editorSelected.ctrlIdx === ci;
+                  const handle = new THREE.Mesh(
+                    new THREE.OctahedronGeometry(isThisPtSel ? 0.44 : 0.36, 0),
+                    isThisPtSel ? ctrlSelMat : (isLinkSel ? ctrlSelMat : ctrlBentMat)
+                  );
+                  handle.position.set(c.x, (c.y || 0) + 0.34, c.z);
+                  handle.userData = { linkCtrl: { fromId: rawA.id, toId: nid, ctrlIdx: ci } };
+                  editorCtrlGroup.add(handle);
+                  editorLinkCtrlMeshes.push(handle);
+                });
+              }
+            }
+          });
+        });
+
+        syncEditorCtrlVisibility();
       }
 
       function generateDefaultPropsForProject(proj, tileList) {
@@ -7899,7 +8010,7 @@
         cameraMode = 'orbit'; targetLookAt.set(0, 0, 0);
         targetDist = tiles.length >= 120 ? 82.0 : 55.0; targetPitch = 0.72;
         if (sunOrbMesh) sunOrbMesh.visible = true;
-        refreshEditorTexThumbs(); syncLightingSliders(); editorSetTab(editorTab); renderEditorInspector();
+        refreshEditorTexThumbs(); syncLightingSliders(); rebuildRoadMeshesOnly(); editorSetTab(editorTab); renderEditorInspector();
       }
 
       function exitEditorAndPlay() {
@@ -7972,6 +8083,7 @@
           const p = document.getElementById(`ed-panel-${t}`); if (p) p.classList.toggle('hidden', t !== tab);
         });
         refreshGhostMesh();
+        syncEditorCtrlVisibility();
         if (tab === 'texture') refreshEditorTexThumbs();
         if (tab === 'lighting') syncLightingSliders();
       }
@@ -7992,6 +8104,22 @@
         editorLastTileId = null;
         editorConnectSourceId = null;
         if (selectionBoxMesh) selectionBoxMesh.visible = false;
+        rebuildRoadAndTilesOnly();
+        renderEditorInspector();
+      }
+
+      function editorClearLinksOnly() {
+        hasUserEditedProject = true;
+        (mapProject.tiles || []).forEach(t => {
+          t.nextIds = [];
+          t.linkCurves = {};
+        });
+        editorConnectSourceId = null;
+        if (editorSelected && (editorSelected.kind === 'link' || editorSelected.kind === 'linkCtrl')) {
+          editorSelected = null;
+        }
+        const st = document.getElementById('ed-link-status');
+        if (st) st.innerText = '已清空全部连线，请手动点击起点格子开始连线';
         rebuildRoadAndTilesOnly();
         renderEditorInspector();
       }
@@ -8112,8 +8240,10 @@
           const linksHtml = (raw.nextIds || []).map(nid => {
             const ni = tileIndexById.get(nid);
             const nt = ni !== undefined ? tiles[ni] : null;
-            return `<div style="display:flex; justify-content:space-between; align-items:center; background:rgba(0,229,255,0.12); padding:3px 6px; border-radius:6px;">
-              <span>➔ #${ni !== undefined ? ni : '?'} ${nt ? nt.name : nid}</span>
+            const cCnt = getLinkCurvePts(raw, nid).length;
+            return `<div style="display:flex; justify-content:space-between; align-items:center; gap:4px; background:rgba(0,229,255,0.12); padding:3px 6px; border-radius:6px;">
+              <span style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">➔ #${ni !== undefined ? ni : '?'} ${nt ? nt.name : nid}</span>
+              <button onclick="TycoonApp.edSelectLink('${raw.id}','${nid}')" title="编辑/扭曲连线形状" style="background:rgba(245,158,11,0.22); border:1px solid #F59E0B; border-radius:4px; color:#FDE047; cursor:pointer; font-size:10px; padding:1px 5px; font-weight:800;">〰️${cCnt > 0 ? `(${cCnt})` : '弯'}</button>
               <button onclick="TycoonApp.edRemoveLink('${raw.id}','${nid}')" style="background:none; border:none; color:#F87171; cursor:pointer; font-weight:900;">✕</button>
             </div>`;
           }).join('') || '<span style="color:#64748B;">暂无连出路径</span>';
@@ -8135,12 +8265,52 @@
               </div>
             ` : (raw.type === 'normal' ? `<div style="font-size:11px; color:#94A3B8; background:rgba(148,163,184,0.12); padding:4px 8px; border-radius:6px;">🛣️ 纯路径过渡格：无任何功能或事件，可在上方自定义名称</div>` : '')}
             <div style="margin-top:4px;">
-              <div style="font-weight:800; color:#38BDF8; margin-bottom:3px;">连出路径 (支持分叉路口):</div>
+              <div style="font-weight:800; color:#38BDF8; margin-bottom:3px;">连出路径 (支持分叉路口与弯曲):</div>
               <div style="display:flex; flex-direction:column; gap:3px;">${linksHtml}</div>
             </div>
             <div style="display:flex; gap:6px; margin-top:4px;">
               <button onclick="TycoonApp.edInsertTileAfter()" class="scenic-hud-btn" style="flex:1; justify-content:center;">➕ 后方插格</button>
               <button onclick="TycoonApp.editorDeleteSelected()" class="scenic-hud-btn" style="flex:1; justify-content:center; border-color:#EF4444; color:#FCA5A5;">🗑️ 删除格子</button>
+            </div>
+          `;
+        } else if (editorSelected.kind === 'link' || editorSelected.kind === 'linkCtrl') {
+          const { fromId, toId } = editorSelected;
+          const aIdx = tileIndexById.get(fromId);
+          const bIdx = tileIndexById.get(toId);
+          const rawA = mapProject.tiles[aIdx];
+          const rawB = mapProject.tiles[bIdx];
+          if (!rawA || !rawB) { editorSelected = null; renderEditorInspector(); return; }
+          const ctrlPts = getLinkCurvePts(rawA, toId);
+          titleEl.innerText = `〰️ 连线曲线`;
+          badgeEl.innerText = `#${aIdx} ➔ #${bIdx}`;
+          const ptsHtml = ctrlPts.map((c, ci) => {
+            const isSelPt = editorSelected.kind === 'linkCtrl' && editorSelected.ctrlIdx === ci;
+            return `<div style="background:${isSelPt ? 'rgba(253,224,71,0.16)' : 'rgba(15,23,42,0.55)'}; border:1px solid ${isSelPt ? '#FDE047' : 'rgba(56,189,248,0.28)'}; border-radius:6px; padding:4px 6px; display:flex; flex-direction:column; gap:3px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; font-size:10px; font-weight:800; color:${isSelPt ? '#FDE047' : '#38BDF8'};">
+                <span>💎 弯曲拐点 #${ci + 1}</span>
+                <button onclick="TycoonApp.edRemoveCurveCtrlPoint('${fromId}','${toId}',${ci})" style="background:none; border:none; color:#F87171; cursor:pointer; font-weight:900;">✕ 删点</button>
+              </div>
+              <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:3px;">
+                <label style="font-size:10px;">X <input type="number" step="0.5" value="${c.x}" class="cs2-input" onchange="TycoonApp.edUpdateCurveCtrl('${fromId}','${toId}',${ci},'x',this.value)"></label>
+                <label style="font-size:10px;">Y <input type="number" step="0.5" value="${c.y || 0}" class="cs2-input" onchange="TycoonApp.edUpdateCurveCtrl('${fromId}','${toId}',${ci},'y',this.value)"></label>
+                <label style="font-size:10px;">Z <input type="number" step="0.5" value="${c.z}" class="cs2-input" onchange="TycoonApp.edUpdateCurveCtrl('${fromId}','${toId}',${ci},'z',this.value)"></label>
+              </div>
+            </div>`;
+          }).join('') || '<div style="font-size:11px; color:#94A3B8;">当前为直线。直接拖动路面上的青色💎控制球，或点击下方按钮立即弯曲！</div>';
+
+          bodyEl.innerHTML = `
+            <div style="font-size:11px; color:#E2E8F0; background:rgba(0,229,255,0.1); padding:5px 7px; border-radius:6px;">
+              <b>#${aIdx} ${rawA.name}</b> ➔ <b>#${bIdx} ${rawB.name}</b>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px;">
+              <button onclick="TycoonApp.edAddCurveCtrlPoint('${fromId}','${toId}')" class="scenic-hud-btn" style="justify-content:center; border-color:#00E5FF; color:#38BDF8;">➕ 增加拐点</button>
+              <button onclick="TycoonApp.edFlattenLink('${fromId}','${toId}')" class="scenic-hud-btn" style="justify-content:center;">📏 拉直此线</button>
+              <button onclick="TycoonApp.edApplyPresetCurve('${fromId}','${toId}','arc')" class="scenic-hud-btn" style="justify-content:center; border-color:#F59E0B; color:#FDE047;">〰️ 弯成大弧</button>
+              <button onclick="TycoonApp.edApplyPresetCurve('${fromId}','${toId}','scurve')" class="scenic-hud-btn" style="justify-content:center; border-color:#A855F7; color:#E9D5FF;">🌀 扭成S弯</button>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:4px; max-height:190px; overflow-y:auto;">${ptsHtml}</div>
+            <div style="display:flex; gap:6px; margin-top:4px;">
+              <button onclick="TycoonApp.edRemoveLink('${fromId}','${toId}')" class="scenic-hud-btn" style="flex:1; justify-content:center; border-color:#EF4444; color:#FCA5A5;">✂️ 断开此连线</button>
             </div>
           `;
         } else if (editorSelected.kind === 'prop') {
@@ -8189,12 +8359,137 @@
         renderEditorInspector();
       }
 
+      function edSelectLink(fromId, toId) {
+        editorSelected = { kind: 'link', fromId, toId };
+        rebuildRoadMeshesOnly();
+        renderEditorInspector();
+      }
+
+      function edAddCurveCtrlPoint(fromId, toId, customPos = null) {
+        const rawA = mapProject.tiles.find(t => t.id === fromId);
+        const rawB = mapProject.tiles.find(t => t.id === toId);
+        if (!rawA || !rawB) return;
+        if (!rawA.linkCurves) rawA.linkCurves = {};
+        if (!Array.isArray(rawA.linkCurves[toId])) rawA.linkCurves[toId] = [];
+        const arr = rawA.linkCurves[toId];
+
+        let insertAt = arr.length;
+        let newPt = null;
+        if (customPos) {
+          newPt = { x: Number(customPos.x.toFixed(2)), y: Number((customPos.y || 0).toFixed(2)), z: Number(customPos.z.toFixed(2)) };
+          const chain = [rawA, ...arr, rawB];
+          let bestDist = Infinity;
+          for (let i = 0; i < chain.length - 1; i++) {
+            const mx = (chain[i].x + chain[i + 1].x) / 2;
+            const mz = (chain[i].z + chain[i + 1].z) / 2;
+            const d = Math.hypot(newPt.x - mx, newPt.z - mz);
+            if (d < bestDist) { bestDist = d; insertAt = i; }
+          }
+        } else {
+          const chain = [rawA, ...arr, rawB];
+          let maxD = -1;
+          for (let i = 0; i < chain.length - 1; i++) {
+            const d = Math.hypot(chain[i + 1].x - chain[i].x, chain[i + 1].z - chain[i].z);
+            if (d > maxD) {
+              maxD = d; insertAt = i;
+              newPt = {
+                x: Number(((chain[i].x + chain[i + 1].x) / 2).toFixed(2)),
+                y: Number((((chain[i].y || 0) + (chain[i + 1].y || 0)) / 2).toFixed(2)),
+                z: Number(((chain[i].z + chain[i + 1].z) / 2).toFixed(2))
+              };
+            }
+          }
+        }
+        if (!newPt) return;
+        arr.splice(insertAt, 0, newPt);
+        hasUserEditedProject = true;
+        editorSelected = { kind: 'linkCtrl', fromId, toId, ctrlIdx: insertAt };
+        rebuildRoadMeshesOnly();
+        renderEditorInspector();
+      }
+
+      function edRemoveCurveCtrlPoint(fromId, toId, ctrlIdx) {
+        const rawA = mapProject.tiles.find(t => t.id === fromId);
+        if (!rawA || !rawA.linkCurves || !Array.isArray(rawA.linkCurves[toId])) return;
+        rawA.linkCurves[toId].splice(ctrlIdx, 1);
+        if (rawA.linkCurves[toId].length === 0) delete rawA.linkCurves[toId];
+        hasUserEditedProject = true;
+        editorSelected = { kind: 'link', fromId, toId };
+        rebuildRoadMeshesOnly();
+        renderEditorInspector();
+      }
+
+      function edFlattenLink(fromId, toId) {
+        const rawA = mapProject.tiles.find(t => t.id === fromId);
+        if (!rawA) return;
+        if (rawA.linkCurves) delete rawA.linkCurves[toId];
+        hasUserEditedProject = true;
+        editorSelected = { kind: 'link', fromId, toId };
+        rebuildRoadMeshesOnly();
+        renderEditorInspector();
+      }
+
+      function edUpdateCurveCtrl(fromId, toId, ctrlIdx, axis, val) {
+        const rawA = mapProject.tiles.find(t => t.id === fromId);
+        const arr = rawA?.linkCurves?.[toId];
+        if (!arr || !arr[ctrlIdx]) return;
+        arr[ctrlIdx][axis] = Number((parseFloat(val) || 0).toFixed(2));
+        hasUserEditedProject = true;
+        rebuildRoadMeshesOnly();
+        renderEditorInspector();
+      }
+
+      function edApplyPresetCurve(fromId, toId, mode) {
+        const rawA = mapProject.tiles.find(t => t.id === fromId);
+        const rawB = mapProject.tiles.find(t => t.id === toId);
+        if (!rawA || !rawB) return;
+        const dx = rawB.x - rawA.x, dz = rawB.z - rawA.z;
+        const len = Math.hypot(dx, dz);
+        if (len < 0.2) return;
+        const px = -dz / len, pz = dx / len;
+        const amp = Math.max(2.6, Math.min(8.5, len * 0.38));
+        const yA = rawA.y || 0, yB = rawB.y || 0;
+        if (!rawA.linkCurves) rawA.linkCurves = {};
+
+        if (mode === 'scurve') {
+          rawA.linkCurves[toId] = [
+            { x: Number((rawA.x + dx * 0.33 + px * amp).toFixed(2)), y: Number((yA + (yB - yA) * 0.33).toFixed(2)), z: Number((rawA.z + dz * 0.33 + pz * amp).toFixed(2)) },
+            { x: Number((rawA.x + dx * 0.67 - px * amp).toFixed(2)), y: Number((yA + (yB - yA) * 0.67).toFixed(2)), z: Number((rawA.z + dz * 0.67 - pz * amp).toFixed(2)) }
+          ];
+        } else {
+          const sign = (mode === 'arc_right') ? -1 : 1;
+          rawA.linkCurves[toId] = [
+            { x: Number(((rawA.x + rawB.x) / 2 + px * amp * sign).toFixed(2)), y: Number(((yA + yB) / 2).toFixed(2)), z: Number(((rawA.z + rawB.z) / 2 + pz * amp * sign).toFixed(2)) }
+          ];
+        }
+        hasUserEditedProject = true;
+        editorSelected = { kind: 'link', fromId, toId };
+        rebuildRoadMeshesOnly();
+        renderEditorInspector();
+      }
+
+      function edSetLinkCurve(fromId, toId, ptsArray) {
+        const rawA = mapProject.tiles.find(t => t.id === fromId);
+        if (!rawA) return;
+        if (!rawA.linkCurves) rawA.linkCurves = {};
+        if (!Array.isArray(ptsArray) || ptsArray.length === 0) delete rawA.linkCurves[toId];
+        else rawA.linkCurves[toId] = ptsArray.map(p => ({ x: Number(p.x), y: Number(p.y || 0), z: Number(p.z) }));
+        hasUserEditedProject = true;
+        rebuildRoadMeshesOnly();
+        renderEditorInspector();
+      }
+
       function edRemoveLink(fromId, toId) {
         const raw = mapProject.tiles.find(t => t.id === fromId);
         if (!raw) return;
         raw.nextIds = raw.nextIds.filter(id => id !== toId);
+        if (raw.linkCurves) delete raw.linkCurves[toId];
+        if (editorSelected && (editorSelected.kind === 'link' || editorSelected.kind === 'linkCtrl') &&
+          editorSelected.fromId === fromId && editorSelected.toId === toId) {
+          editorSelected = null;
+        }
         hasUserEditedProject = true;
-        rebuildRoadAndTilesOnly();
+        rebuildRoadMeshesOnly();
         renderEditorInspector();
       }
 
@@ -8217,6 +8512,7 @@
           groupId: insertAsNormal ? null : STREET_GROUPS[mapProject.tiles.length % STREET_GROUPS.length].id,
           nextIds: nextId ? [nextId] : []
         };
+        if (nextId && cur.linkCurves) delete cur.linkCurves[nextId];
         if (nextId) cur.nextIds[0] = newTile.id; else cur.nextIds.push(newTile.id);
         mapProject.tiles.splice(idx + 1, 0, newTile);
         editorSelected = { kind: 'tile', index: idx + 1 };
@@ -8226,11 +8522,20 @@
 
       function editorDeleteSelected() {
         if (!editorSelected) return;
+        if (editorSelected.kind === 'link') {
+          edRemoveLink(editorSelected.fromId, editorSelected.toId);
+          return;
+        }
+        if (editorSelected.kind === 'linkCtrl') {
+          edRemoveCurveCtrlPoint(editorSelected.fromId, editorSelected.toId, editorSelected.ctrlIdx);
+          return;
+        }
         if (editorSelected.kind === 'tile') {
           const idx = editorSelected.index;
           const target = mapProject.tiles[idx]; if (!target) return;
           // 将指向它的前驱重连到它的后继，保证路径不断裂
           mapProject.tiles.forEach(t => {
+            if (t.linkCurves) delete t.linkCurves[target.id];
             if (t.nextIds.includes(target.id)) {
               t.nextIds = t.nextIds.filter(id => id !== target.id);
               target.nextIds.forEach(nid => { if (nid !== t.id && !t.nextIds.includes(nid)) t.nextIds.push(nid); });
@@ -8961,26 +9266,46 @@
           isDragging = true; ptrDownX = e.clientX; ptrDownY = e.clientY; lastPtrX = e.clientX; lastPtrY = e.clientY; movedDist = 0;
           editorDragTarget = null;
 
-          if (isEditorMode && e.button === 0 && editorTab === 'select') {
+          if (isEditorMode && e.button === 0 && (editorTab === 'select' || editorTab === 'connect_path') && !e.shiftKey) {
             const rect = domEl.getBoundingClientRect();
             const ndc = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
             raycaster.setFromCamera(ndc, camera);
-            const tileHits = raycaster.intersectObjects(tileMeshes);
-            if (tileHits.length > 0 && tileHits[0].object.userData.tileIndex !== undefined) {
-              const ti = tileHits[0].object.userData.tileIndex;
-              editorSelected = { kind: 'tile', index: ti };
-              editorDragTarget = { kind: 'tile', index: ti, y: mapProject.tiles[ti].y || 0 };
-              selectTile(ti); renderEditorInspector(); return;
+
+            // 优先检测连线弯曲控制球：无论在「选择/拖拽」还是「连接/分叉路径」模式都能直接拖动扭曲道路！
+            const ctrlHits = raycaster.intersectObjects(editorLinkCtrlMeshes);
+            if (ctrlHits.length > 0 && ctrlHits[0].object.userData.linkCtrl) {
+              const lc = ctrlHits[0].object.userData.linkCtrl;
+              editorSelected = lc.ctrlIdx >= 0
+                ? { kind: 'linkCtrl', fromId: lc.fromId, toId: lc.toId, ctrlIdx: lc.ctrlIdx }
+                : { kind: 'link', fromId: lc.fromId, toId: lc.toId };
+              editorDragTarget = {
+                kind: 'linkCtrl',
+                fromId: lc.fromId,
+                toId: lc.toId,
+                ctrlIdx: lc.ctrlIdx,
+                y: ctrlHits[0].object.position.y - 0.34
+              };
+              rebuildRoadMeshesOnly(); renderEditorInspector(); playSound('click'); return;
             }
-            const propHits = raycaster.intersectObjects(editorPropMeshes, true);
-            if (propHits.length > 0) {
-              let obj = propHits[0].object;
-              while (obj && obj.userData.propIndex === undefined) obj = obj.parent;
-              if (obj && obj.userData.propIndex !== undefined) {
-                const pi = obj.userData.propIndex;
-                editorSelected = { kind: 'prop', index: pi };
-                editorDragTarget = { kind: 'prop', index: pi, y: mapProject.props[pi].y || 0 };
-                renderEditorInspector(); return;
+
+            if (editorTab === 'select') {
+              const tileHits = raycaster.intersectObjects(tileMeshes);
+              if (tileHits.length > 0 && tileHits[0].object.userData.tileIndex !== undefined) {
+                const ti = tileHits[0].object.userData.tileIndex;
+                editorSelected = { kind: 'tile', index: ti };
+                editorDragTarget = { kind: 'tile', index: ti, y: mapProject.tiles[ti].y || 0 };
+                selectTile(ti); rebuildRoadMeshesOnly(); renderEditorInspector(); return;
+              }
+              const propHits = raycaster.intersectObjects(editorPropMeshes, true);
+              if (propHits.length > 0) {
+                let obj = propHits[0].object;
+                while (obj && obj.userData.propIndex === undefined) obj = obj.parent;
+                if (obj && obj.userData.propIndex !== undefined) {
+                  const pi = obj.userData.propIndex;
+                  editorSelected = { kind: 'prop', index: pi };
+                  editorDragTarget = { kind: 'prop', index: pi, y: mapProject.props[pi].y || 0 };
+                  rebuildRoadMeshesOnly(); renderEditorInspector(); return;
+                }
               }
             }
           }
@@ -8997,8 +9322,34 @@
               if (editorDragTarget.kind === 'tile') {
                 const raw = mapProject.tiles[editorDragTarget.index];
                 raw.x = snapCoord(hit.x); raw.z = snapCoord(hit.z);
-                rebuildRoadAndTilesOnly();
+                if (tiles[editorDragTarget.index]) {
+                  tiles[editorDragTarget.index].x = raw.x;
+                  tiles[editorDragTarget.index].z = raw.z;
+                }
+                if (tileMeshes[editorDragTarget.index]) {
+                  tileMeshes[editorDragTarget.index].position.set(raw.x, (raw.y || 0) + 0.14, raw.z);
+                }
+                rebuildRoadMeshesOnly();
                 selectTile(editorDragTarget.index);
+              } else if (editorDragTarget.kind === 'linkCtrl') {
+                const rawA = mapProject.tiles.find(t => t.id === editorDragTarget.fromId);
+                const rawB = mapProject.tiles.find(t => t.id === editorDragTarget.toId);
+                if (rawA) {
+                  const nx = Number(hit.x.toFixed(2)), nz = Number(hit.z.toFixed(2));
+                  if (!rawA.linkCurves) rawA.linkCurves = {};
+                  if (!Array.isArray(rawA.linkCurves[editorDragTarget.toId])) rawA.linkCurves[editorDragTarget.toId] = [];
+                  const arr = rawA.linkCurves[editorDragTarget.toId];
+                  if (editorDragTarget.ctrlIdx < 0 || !arr[editorDragTarget.ctrlIdx]) {
+                    const avgY = Number((((rawA.y || 0) + (rawB ? (rawB.y || 0) : 0)) / 2).toFixed(2));
+                    arr.push({ x: nx, y: avgY, z: nz });
+                    editorDragTarget.ctrlIdx = arr.length - 1;
+                    editorSelected = { kind: 'linkCtrl', fromId: editorDragTarget.fromId, toId: editorDragTarget.toId, ctrlIdx: editorDragTarget.ctrlIdx };
+                  } else {
+                    arr[editorDragTarget.ctrlIdx].x = nx;
+                    arr[editorDragTarget.ctrlIdx].z = nz;
+                  }
+                  rebuildRoadMeshesOnly();
+                }
               } else if (editorDragTarget.kind === 'prop') {
                 const p = mapProject.props[editorDragTarget.index];
                 p.x = Number(hit.x.toFixed(2)); p.z = Number(hit.z.toFixed(2));
@@ -9067,8 +9418,9 @@
                   const st = document.getElementById('ed-link-status');
                   if (!editorConnectSourceId) {
                     editorConnectSourceId = clickedT.id;
-                    selectTile(ti);
-                    if (st) st.innerText = `已选起点 #${ti}，请点击终点格子`;
+                    editorSelected = { kind: 'tile', index: ti };
+                    selectTile(ti); renderEditorInspector();
+                    if (st) st.innerText = `已选起点 #${ti}，请点击终点格子 (允许连出多条形成分叉)`;
                   } else if (editorConnectSourceId === clickedT.id) {
                     editorConnectSourceId = null;
                     if (st) st.innerText = '已取消，请重新点击起点格子';
@@ -9076,25 +9428,48 @@
                     const src = mapProject.tiles.find(t => t.id === editorConnectSourceId);
                     if (src) {
                       hasUserEditedProject = true;
-                      if (src.nextIds.includes(clickedT.id)) src.nextIds = src.nextIds.filter(id => id !== clickedT.id);
-                      else { src.nextIds.push(clickedT.id); src.yaw = Number(Math.atan2(clickedT.x - src.x, clickedT.z - src.z).toFixed(3)); }
-                      rebuildRoadAndTilesOnly();
+                      if (src.nextIds.includes(clickedT.id)) {
+                        src.nextIds = src.nextIds.filter(id => id !== clickedT.id);
+                        if (src.linkCurves) delete src.linkCurves[clickedT.id];
+                        if (editorSelected && (editorSelected.kind === 'link' || editorSelected.kind === 'linkCtrl') &&
+                          editorSelected.fromId === src.id && editorSelected.toId === clickedT.id) {
+                          editorSelected = null;
+                        }
+                      } else {
+                        src.nextIds.push(clickedT.id);
+                        src.yaw = Number(Math.atan2(clickedT.x - src.x, clickedT.z - src.z).toFixed(3));
+                        editorSelected = { kind: 'link', fromId: src.id, toId: clickedT.id };
+                      }
+                      rebuildRoadMeshesOnly(); renderEditorInspector();
                     }
                     editorConnectSourceId = null;
-                    if (st) st.innerText = '路径已更新！继续点击起点格子';
+                    if (st) st.innerText = '连线已更新！拖动💎球或右侧加拐点可自由扭曲';
                   }
                   playSound('click');
+                } else {
+                  const roadHits = raycaster.intersectObjects(editorRoadMeshes);
+                  if (roadHits.length > 0 && roadHits[0].object.userData.linkSeg) {
+                    const ls = roadHits[0].object.userData.linkSeg;
+                    if (e.shiftKey) {
+                      edAddCurveCtrlPoint(ls.fromId, ls.toId, roadHits[0].point);
+                    } else {
+                      editorSelected = { kind: 'link', fromId: ls.fromId, toId: ls.toId };
+                      rebuildRoadMeshesOnly(); renderEditorInspector();
+                    }
+                    playSound('click');
+                  }
                 }
                 return;
               }
 
               if (editorTab === 'add_tile') {
-                // 如果点中现有格子：刷成当前画笔，或者若上一格需要闭环则连过去
+                const autoLink = !!document.getElementById('ed-chk-auto-link')?.checked;
+                // 如果点中现有格子：刷成当前画笔；仅当明确勾选自动连线时才连线
                 if (tileHits.length > 0 && tileHits[0].object.userData.tileIndex !== undefined) {
                   const ti = tileHits[0].object.userData.tileIndex;
                   const clickedT = mapProject.tiles[ti];
                   hasUserEditedProject = true;
-                  if (document.getElementById('ed-chk-auto-link')?.checked && editorLastTileId && editorLastTileId !== clickedT.id) {
+                  if (autoLink && editorLastTileId && editorLastTileId !== clickedT.id) {
                     const prev = mapProject.tiles.find(t => t.id === editorLastTileId);
                     if (prev && !prev.nextIds.includes(clickedT.id)) prev.nextIds.push(clickedT.id);
                   }
@@ -9107,7 +9482,7 @@
                   rebuildRoadAndTilesOnly(); selectTile(ti); renderEditorInspector(); playSound('click');
                   return;
                 }
-                // 点中空地：直接添加新格子并自动连线！
+                // 点中空地：添加新格子（默认不自动连线，由玩家在「连接/分叉路径」手动连接！）
                 const yVal = parseFloat(document.getElementById('ed-tile-y')?.value || '0') || 0;
                 const hit = getGroundIntersection(e.clientX, e.clientY, yVal);
                 if (hit) {
@@ -9118,7 +9493,7 @@
                   const grp = STREET_GROUPS[mapProject.tiles.length % STREET_GROUPS.length];
                   let yaw = 0;
                   const prev = editorLastTileId ? mapProject.tiles.find(t => t.id === editorLastTileId) : mapProject.tiles[mapProject.tiles.length - 1];
-                  if (prev && document.getElementById('ed-chk-auto-link')?.checked) {
+                  if (prev && autoLink) {
                     yaw = Number(Math.atan2(nx - prev.x, nz - prev.z).toFixed(3));
                     prev.yaw = yaw;
                     if (!prev.nextIds.includes(newId)) prev.nextIds.push(newId);
@@ -9130,7 +9505,7 @@
                     price: editorTileBrush === 'property' ? 1500 : 0,
                     rent: editorTileBrush === 'property' ? 380 : 0,
                     groupId: editorTileBrush === 'property' ? grp.id : null,
-                    nextIds: []
+                    nextIds: [], linkCurves: {}
                   });
                   editorLastTileId = newId;
                   const newIdx = mapProject.tiles.length - 1;
@@ -9140,11 +9515,22 @@
                 return;
               }
 
-              // Select tab fallback: select tile
+              // Select tab fallback: select tile or road curve
               if (tileHits.length > 0 && tileHits[0].object.userData.tileIndex !== undefined) {
                 const ti = tileHits[0].object.userData.tileIndex;
                 editorSelected = { kind: 'tile', index: ti };
-                selectTile(ti); renderEditorInspector(); playSound('click');
+                selectTile(ti); rebuildRoadMeshesOnly(); renderEditorInspector(); playSound('click');
+              } else {
+                const roadHits = raycaster.intersectObjects(editorRoadMeshes);
+                if (roadHits.length > 0 && roadHits[0].object.userData.linkSeg) {
+                  const ls = roadHits[0].object.userData.linkSeg;
+                  if (e.shiftKey) edAddCurveCtrlPoint(ls.fromId, ls.toId, roadHits[0].point);
+                  else {
+                    editorSelected = { kind: 'link', fromId: ls.fromId, toId: ls.toId };
+                    rebuildRoadMeshesOnly(); renderEditorInspector();
+                  }
+                  playSound('click');
+                }
               }
             } else {
               const hits = raycaster.intersectObjects(tileMeshes);
@@ -9226,11 +9612,13 @@
         // 开发者编辑器 API
         isEditing: () => isEditorMode,
         openEditorFromMenu, enterEditorMode, exitEditorAndPlay,
-        editorSetTab, editorSetTileBrush, editorSetGridSnap, editorClearTilesAndRoads, editorCloseLoop,
+        editorSetTab, editorSetTileBrush, editorSetGridSnap, editorClearTilesAndRoads, editorClearLinksOnly, editorCloseLoop,
         editorLoadPresetCount, editorApplyRoadTemplate, editorSetRoadWidth,
         editorSetPropKind, editorSetPropScale, editorSetPropTexSlot, editorRotateGhost,
         editorClearProps, editorAutoPopulateProps, editorResetDefault, editorDeleteSelected,
-        edUpdateTile, edRemoveLink, edInsertTileAfter, edUpdateProp, edDuplicateProp,
+        edUpdateTile, edRemoveLink, edSelectLink, edAddCurveCtrlPoint, edRemoveCurveCtrlPoint,
+        edFlattenLink, edUpdateCurveCtrl, edApplyPresetCurve, edSetLinkCurve,
+        edInsertTileAfter, edUpdateProp, edDuplicateProp,
         editorApplyLightPreset, editorUpdateAtmosphere,
         triggerTexUpload, handleTexFileSelected, clearTex, setGroundRepeat, setRoadRepeat, toggleBuildingEmissive,
         editorSaveLocal, editorExportJson, editorImportJson,

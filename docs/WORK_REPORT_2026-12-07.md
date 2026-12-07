@@ -54,12 +54,17 @@
    - 将棋盘数据结构升级为基于唯一 `id` 与 `nextIds` 有向邻接表的图拓扑架构（`rebuildRoadAndTilesOnly()` + `getNextIndicesForTile()` + `buildSegmentRibbon()` 路段丝带与发光方向箭头）；
    - 新增【清空格子与路径】（`editorClearTilesAndRoads()`）、【自动连线上一格】、【网格吸附】（含 `2.5m 整齐网格` 等）、【格子高度 `Y`】滑块以及【尾格连回起点】（`editorCloseLoop()`），支持玩家从零开始自由摆格连路；
    - 支持单格连接多条下游分支（`nextIds.length > 1`），游玩时真人玩家抵达分叉路口自动弹出 `#modal-tycoon-branch`（`TycoonApp.chooseBranch(nextIdx)` 选择前进分支并统一复用 `advanceToNextTile` 步进与路障/地雷判定，AI 自动择路）；同时保留 `48 / 64 / 128` 格预设一键切换（`editorLoadPresetCount()`）；
-   - **新增【普通格子（`normal`）】纯路径过渡类型**：支持在【自由建格铺路】画笔栏（`🛣️ 普通格子`）或属性检查器选用，可自由自定义显示名称（长名称自动缩放排版），不带地价/租金且同类型点选保留已命名文本；局内踩中仅记录 `🛣️【途经路段】` 提示并顺畅结束当前步进（不弹窗、不增减齿轮币）。
+   - **新增【普通格子（`normal`）】纯路径过渡类型**：支持在【自由建格铺路】画笔栏（`🛣️ 普通格子`）或属性检查器选用，可自由自定义显示名称（长名称自动缩放排版），不带地价/租金且同类型点选保留已命名文本；局内踩中仅记录 `🛣️【途经路段】` 提示并顺畅结束当前步进（不弹窗、不增减齿轮币）；
+   - **默认关闭自动连线 + 手动连接与任意曲线扭曲形状系统（`linkCurves` + `CatmullRomCurve3`）**：
+     - 取消【放置时自动连线上一格】（`#ed-chk-auto-link`）默认勾选，摆格彻底保持独立不乱连，新增【✂️ 清空全部连线】（`editorClearLinksOnly()`）一键清线留格；
+     - 升级 `buildSegmentRibbon()` 与 `rebuildRoadMeshesOnly()` 支持任意多控制点平滑弯曲道路丝带、抗重叠防闪烁（`polygonOffset`）与沿弯曲切线方向的 3D 发光箭头；
+     - 在编辑模式（`select` / `connect_path`）为每条连线渲染可拖拽菱形控制球（无弯折时默认中点虚位抓手一拖即弯；已弯折时显示完整控柄引导线），支持直接拖拽控制球弯曲、**`Shift+点击路面` 快速插点**，并在右侧检查器提供 **➕ 增加拐点 / 📏 拉直此线 / 〰️ 弯成大弧 / 🌀 扭成S弯 / ✂️ 断开此连线 / 单点 `X/Y/Z` 微调** 面板。
 2. **实时 3D 光照与 2K 软阴影系统（`光照与光影` 标签页）**：
    - 新增 `正午晴空 / 黄金日落 / 赛博霓虹夜 / 晨雾都市` 4 套时辰光影预设（`editorApplyLightPreset()`）；
    - 支持实时调节 **太阳方位角、太阳仰角、主光强度、环境光、曝光度、大气雾效**，开关 **2K 实时软阴影** 及 **路灯/喷泉点光源**（`editorUpdateAtmosphere()`），并在编辑期可见太阳方位球辅助定位；为路灯与喷泉摆件绑定实景动态点光源。
 3. **阶段 B 自动化实机验证（`verify_freehand_lighting.py`）**：
-   - ✅ 清空全部格路（`tilesCount=0`）并从零构建包含高架坡度、普通格子与分叉路口的 6 格自定义环道地图，验证 `🛣️ 普通格子` 画笔及属性卡（`普通过渡格 / 无功能事件`），生成截图 `assets/screenshot_editor_add_tile.png`；
+   - ✅ 校验 `#ed-chk-auto-link` 默认未勾选，实际在画布连续点击放置两格时 `nextIds` 均为空，绝不自动连线；验证 `editorClearLinksOnly()` 可清空连线同时完整保留格子；
+   - ✅ 从零构建含高架坡度、普通格子与分叉路口的 6 格自定义地图，分别为分叉支路设置 **S 型双弯（`scurve`）与右弧弯曲（`arc_right`）** 及自定义控制点（`c1 -> c3`），验证弯曲路面丝带、菱形控制球与曲线检查器渲染并捕获截图 `assets/screenshot_editor_curved_links.png`、`assets/screenshot_editor_add_tile.png`；
    - ✅ 切换 `sunset` 黄金日落光照预设并验证 `shadowsEnabled === true`（2K 实时软阴影），生成截图 `assets/screenshot_editor_freehand_lighting.png`；
-   - ✅ 应用试玩后掷骰抵达自定义分叉格，成功弹出 `#modal-tycoon-branch` 选路弹窗并捕获截图 `assets/screenshot_play_freehand_branch.png`；另通过遥控制骰 `executeRemoteRoll(1)` 验证踩中自定义命名普通格子（`和平林荫道`）时 **0 弹窗、0 现金变动**并正常记录 `途经路段` 日志；
+   - ✅ 应用试玩后掷骰抵达自定义分叉格，成功弹出 `#modal-tycoon-branch` 选路弹窗并捕获截图 `assets/screenshot_play_freehand_branch.png`；另通过遥控骰子 `executeRemoteRoll(1)` 验证踩中自定义命名普通格子（`和平林荫道`）时 **0 弹窗、0 现金变动**并正常记录 `途经路段` 日志；
    - ✅ 验证一键切回 `64` 格预设底稿正常，全流程控制台 **0 报错**。
