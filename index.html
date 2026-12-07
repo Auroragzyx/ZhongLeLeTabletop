@@ -700,6 +700,119 @@
       border-color: #F59E0B;
       color: #D97706;
     }
+
+    /* === 城市天际线2风格 地图与布景开发者编辑器样式 === */
+    #tycoon-editor-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+    .cs2-panel {
+      background: linear-gradient(155deg, rgba(11, 18, 32, 0.94) 0%, rgba(17, 29, 50, 0.92) 100%);
+      border: 1.5px solid rgba(56, 189, 248, 0.5);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65), inset 0 0 18px rgba(56, 189, 248, 0.08);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: #E2E8F0;
+      pointer-events: auto;
+    }
+    .cs2-tab-btn {
+      padding: 8px 14px;
+      border-radius: 10px 10px 0 0;
+      font-size: 12px;
+      font-weight: 800;
+      color: #94A3B8;
+      background: rgba(15, 23, 42, 0.7);
+      border: 1.5px solid rgba(56, 189, 248, 0.25);
+      border-bottom: none;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .cs2-tab-btn.active {
+      color: #090D16;
+      background: linear-gradient(135deg, #38BDF8 0%, #00E5FF 100%);
+      border-color: #00E5FF;
+      box-shadow: 0 -2px 14px rgba(0, 229, 255, 0.35);
+    }
+    .cs2-tool-chip {
+      padding: 8px 11px;
+      border-radius: 10px;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1.5px solid rgba(148, 163, 184, 0.28);
+      color: #E2E8F0;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      min-width: 78px;
+      transition: all 0.15s ease;
+    }
+    .cs2-tool-chip:hover {
+      border-color: #38BDF8;
+      background: rgba(14, 165, 233, 0.22);
+      transform: translateY(-2px);
+    }
+    .cs2-tool-chip.active {
+      border-color: #FDE047;
+      background: rgba(245, 158, 11, 0.26);
+      color: #FEF08A;
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.35);
+    }
+    .cs2-input {
+      background: rgba(7, 13, 26, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 7px;
+      color: #F8FAFC;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      outline: none;
+      width: 100%;
+    }
+    .cs2-input:focus {
+      border-color: #00E5FF;
+      box-shadow: 0 0 0 2px rgba(0, 229, 255, 0.22);
+    }
+    .cs2-tex-card {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 10px;
+      padding: 6px 8px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 178px;
+      flex-shrink: 0;
+    }
+    .cs2-tex-thumb {
+      width: 46px;
+      height: 46px;
+      border-radius: 8px;
+      background: #070D1A;
+      border: 1px dashed rgba(56, 189, 248, 0.5);
+      object-fit: cover;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .cs2-tex-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
   </style>
 </head>
 <body id="app-body" class="theme-default">
@@ -793,6 +906,21 @@
             </div>
           </div>
           <svg class="menu-arrow-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+
+        <button onclick="TycoonApp.openEditorFromMenu()" class="menu-card-btn" style="border-color: rgba(14, 165, 233, 0.45); background: linear-gradient(135deg, rgba(224, 242, 254, 0.92), rgba(240, 249, 255, 0.95));">
+          <div style="display: flex; align-items: center; gap: 16px;">
+            <div class="menu-icon-box" style="background: rgba(14, 165, 233, 0.18); border-color: rgba(14, 165, 233, 0.45); color: #0284C7; font-size: 20px;">
+              🛠️
+            </div>
+            <div>
+              <div class="night-text-main" style="font-size: 16px; font-weight: 900; color: #0C4A6E;">机械大亨 · 地图与布景编辑器 <span style="font-size: 10px; background: #0284C7; color: #FFF; padding: 1px 6px; border-radius: 999px; margin-left: 4px;">CS2模式</span></div>
+              <div class="night-subtext" style="font-size: 12px; color: #0369A1; margin-top: 2px;">自定义道路形状、城市大楼、布景与全套贴图上传</div>
+            </div>
+          </div>
+          <svg class="menu-arrow-icon" viewBox="0 0 24 24" fill="none" stroke="#0284C7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="9 18 15 12 9 6"></polyline>
           </svg>
         </button>
@@ -1144,7 +1272,7 @@
     <div id="tycoon-3d-stage" style="position:fixed; inset:0; z-index:5;"></div>
 
     <!-- 顶栏悬浮玻璃导航 (大富翁10清爽风格) -->
-    <header style="position: relative; z-index: 20; padding: 12px 20px 0 20px; pointer-events: none;">
+    <header id="tycoon-play-header" style="position: relative; z-index: 20; padding: 12px 20px 0 20px; pointer-events: none;">
       <div class="scenic-hud-card" style="padding: 8px 18px; display: flex; align-items: center; justify-content: space-between; pointer-events: auto; background: rgba(15, 23, 42, 0.85); border: 1.5px solid rgba(56, 189, 248, 0.55); border-radius: 16px;">
         <div style="display: flex; align-items: center; gap: 10px;">
           <button onclick="TycoonApp.exitToMenu()" class="scenic-hud-btn" style="border-color: rgba(14, 165, 233, 0.5); color: #E0F2FE;">
@@ -1168,6 +1296,9 @@
         </div>
 
         <div style="display: flex; align-items: center; gap: 8px;">
+          <button onclick="TycoonApp.enterEditorMode()" id="btn-tycoon-open-editor" class="scenic-hud-btn" style="border-color: rgba(56, 189, 248, 0.8); color: #38BDF8; background: rgba(14, 165, 233, 0.18);">
+            🛠️ 地图编辑器
+          </button>
           <button onclick="TycoonApp.openGarageModal()" id="btn-tycoon-garage" class="scenic-hud-btn" style="border-color: rgba(245, 158, 11, 0.7); color: #FDE047; background: rgba(245, 158, 11, 0.16);">
             🚘 坐骑车行
           </button>
@@ -1186,7 +1317,7 @@
     </header>
 
     <!-- 中间主体区域：左侧玩家栏 + 右侧地契终端 & 双骰子操作台 -->
-    <div style="position: relative; z-index: 20; flex: 1; display: flex; justify-content: space-between; align-items: flex-start; padding: 12px 20px; pointer-events: none;">
+    <div id="tycoon-play-body" style="position: relative; z-index: 20; flex: 1; display: flex; justify-content: space-between; align-items: flex-start; padding: 12px 20px; pointer-events: none;">
       
       <!-- 左侧：1P ~ 4P 玩家信息牌 -->
       <div id="tycoon-players-col-left" style="width: 274px; display: flex; flex-direction: column; gap: 8px; pointer-events: auto; max-height: calc(100vh - 190px); overflow-y: auto; scrollbar-width: none; background: transparent;"></div>
@@ -1243,7 +1374,7 @@
     </div>
 
     <!-- 底部：大富翁10 手牌卡槽 + 实时战报条 -->
-    <footer style="position: relative; z-index: 20; padding: 0 20px 12px 20px; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none;">
+    <footer id="tycoon-play-footer" style="position: relative; z-index: 20; padding: 0 20px 12px 20px; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none;">
       <!-- 底部居中：大富翁10 玩家手牌栏 -->
       <div id="rm10-card-hand" class="rm10-card-hand" style="pointer-events: auto;">
         <span style="font-size: 11px; color: #94A3B8; padding: 4px 8px;">🃏 暂无道具手牌，经过道具店可购买</span>
@@ -1258,6 +1389,275 @@
         <div style="font-size: 11px; color: #94A3B8;">大富翁10风格 • ⚙️ 齿轮币体系</div>
       </div>
     </footer>
+
+    <!-- ==================== 开发者地图与布景编辑器 (Cities: Skylines 2 模式) ==================== -->
+    <div id="tycoon-editor-overlay" class="hidden">
+      <!-- 1. 顶部工程控制栏 -->
+      <div class="cs2-panel" style="margin: 10px 16px 0 16px; border-radius: 14px; padding: 8px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <button onclick="TycoonApp.exitToMenu()" class="scenic-hud-btn" style="padding: 6px 10px;">← 大厅</button>
+          <span style="font-size: 13px; font-weight: 900; color: #00E5FF; background: rgba(0,229,255,0.14); padding: 4px 10px; border-radius: 8px; border: 1px solid rgba(0,229,255,0.4);">
+            🛠️ 城市地图与布景开发者编辑器
+          </span>
+          <select id="ed-preset-size" onchange="TycoonApp.editorChangeMapSize(this.value)" class="cs2-input" style="width: auto;">
+            <option value="48">48 格 (小地图)</option>
+            <option value="64" selected>64 格 (中地图)</option>
+            <option value="128">128 格 (大地图)</option>
+          </select>
+          <select id="ed-road-template" onchange="TycoonApp.editorApplyRoadTemplate(this.value)" class="cs2-input" style="width: auto;">
+            <option value="">-- 套用路网模板 --</option>
+            <option value="winding">〰️ 山路十八弯 (默认)</option>
+            <option value="square">⬜ 经典方正大富翁</option>
+            <option value="figure8">♾️ 立体立交 8 字形</option>
+            <option value="oval">🏁 椭圆大都会环道</option>
+          </select>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 6px;">
+          <button onclick="TycoonApp.editorSaveLocal()" class="scenic-hud-btn" style="padding: 6px 10px; border-color: #10B981; color: #34D399;">💾 保存本地</button>
+          <button onclick="TycoonApp.editorExportJson()" class="scenic-hud-btn" style="padding: 6px 10px;">📤 导出工程</button>
+          <button onclick="document.getElementById('ed-import-json-input').click()" class="scenic-hud-btn" style="padding: 6px 10px;">📥 导入工程</button>
+          <input type="file" id="ed-import-json-input" accept=".json" class="hidden" onchange="TycoonApp.editorImportJson(this)">
+          <button onclick="TycoonApp.editorResetDefault()" class="scenic-hud-btn" style="padding: 6px 10px; border-color: #EF4444; color: #FCA5A5;">↺ 重置默认</button>
+          <button onclick="TycoonApp.exitEditorAndPlay()" class="primary-gold-btn" style="padding: 7px 14px; font-size: 12px; font-weight: 900;">
+            ▶️ 应用并立即试玩
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. 中部：右侧悬浮属性检查器 -->
+      <div style="flex: 1; display: flex; justify-content: flex-end; align-items: flex-start; padding: 10px 16px; pointer-events: none;">
+        <div id="ed-inspector-panel" class="cs2-panel" style="width: 285px; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; max-height: calc(100vh - 255px); overflow-y: auto;">
+          <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed rgba(56,189,248,0.35); padding-bottom: 6px;">
+            <b id="ed-insp-title" style="font-size: 12px; color: #38BDF8;">🔍 编辑器属性检查器</b>
+            <span id="ed-insp-badge" style="font-size: 10px; color: #94A3B8; font-family: monospace;">未选中</span>
+          </div>
+          <div id="ed-insp-body" style="display: flex; flex-direction: column; gap: 7px; font-size: 11px; color: #CBD5E1;">
+            <div>点击地图上的<b>道路节点</b>、<b>棋盘地格</b>或<b>城市大楼/布景</b>，即可在此精确编辑坐标、高度、旋转、贴图与属性！</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. 底部：Cities: Skylines 2 风格工具栏 -->
+      <div style="margin: 0 16px 10px 16px; display: flex; flex-direction: column; align-items: center; pointer-events: none;">
+        <!-- 工具分类 Tabs -->
+        <div style="display: flex; gap: 4px; pointer-events: auto;">
+          <button class="cs2-tab-btn active" data-ed-tab="select" onclick="TycoonApp.editorSetTab('select')">🔍 选择/拖拽</button>
+          <button class="cs2-tab-btn" data-ed-tab="road" onclick="TycoonApp.editorSetTab('road')">🛣️ 道路与坡度</button>
+          <button class="cs2-tab-btn" data-ed-tab="tile" onclick="TycoonApp.editorSetTab('tile')">📍 地格画笔</button>
+          <button class="cs2-tab-btn" data-ed-tab="prop" onclick="TycoonApp.editorSetTab('prop')">🏙️ 大楼与布景</button>
+          <button class="cs2-tab-btn" data-ed-tab="texture" onclick="TycoonApp.editorSetTab('texture')">🎨 自定义贴图工坊</button>
+        </div>
+
+        <!-- 底部工具抽屉 -->
+        <div class="cs2-panel" style="width: 100%; border-radius: 14px; padding: 10px 14px; display: flex; flex-direction: column; gap: 8px;">
+          <!-- Tab 1: 选择/拖拽 -->
+          <div id="ed-panel-select" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+            <div style="font-size: 12px; color: #E2E8F0;">
+              👆 <b>选择与移动模式</b>：在 3D 画面中直接<b>左键点击并拖拽</b>道路控制点或大楼/布景，即可实时调整位置！点击地格可修改名称/租金。
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <button onclick="TycoonApp.editorClearProps()" class="scenic-hud-btn" style="border-color: #EF4444; color: #FCA5A5;">🧹 清空全部大楼与布景</button>
+              <button onclick="TycoonApp.editorAutoPopulateProps()" class="scenic-hud-btn" style="border-color: #10B981; color: #34D399;">✨ 一键智能填充城景</button>
+            </div>
+          </div>
+
+          <!-- Tab 2: 道路与坡度 -->
+          <div id="ed-panel-road" class="hidden" style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <label style="display:flex; align-items:center; gap:5px; font-size:12px; font-weight:800; color:#FDE047; cursor:pointer;">
+                <input type="checkbox" id="ed-chk-append-road" checked> 点击地面直接新增道路拐点
+              </label>
+              <span style="color:#475569;">|</span>
+              <span style="font-size:11px; color:#94A3B8;">路宽:</span>
+              <input type="range" id="ed-road-width" min="0.8" max="2.6" step="0.1" value="1.45" oninput="TycoonApp.editorSetRoadWidth(this.value)" style="width:90px;">
+              <span style="font-size:11px; color:#94A3B8;">新点高度(Y):</span>
+              <input type="range" id="ed-node-height" min="-1" max="5" step="0.25" value="0" oninput="document.getElementById('ed-node-h-val').innerText=this.value" style="width:90px;">
+              <b id="ed-node-h-val" style="font-size:11px; color:#38BDF8;">0</b>
+            </div>
+            <div style="display: flex; gap: 6px;">
+              <button onclick="TycoonApp.editorDuplicateNode()" class="scenic-hud-btn">➕ 在选中节点后加点</button>
+              <button onclick="TycoonApp.editorDeleteSelected()" class="scenic-hud-btn" style="border-color:#EF4444; color:#FCA5A5;">🗑️ 删除选中节点</button>
+            </div>
+          </div>
+
+          <!-- Tab 3: 地格画笔 -->
+          <div id="ed-panel-tile" class="hidden" style="display: flex; align-items: center; gap: 6px; overflow-x: auto; padding-bottom: 2px;">
+            <button class="cs2-tool-chip active" data-tile-brush="property" onclick="TycoonApp.editorSetTileBrush('property', this)"><span>🏠</span><span>街区地产</span></button>
+            <button class="cs2-tool-chip" data-tile-brush="start" onclick="TycoonApp.editorSetTileBrush('start', this)"><span>🏁</span><span>起点GO</span></button>
+            <button class="cs2-tool-chip" data-tile-brush="hospital" onclick="TycoonApp.editorSetTileBrush('hospital', this)"><span>🏥</span><span>赛博医院</span></button>
+            <button class="cs2-tool-chip" data-tile-brush="bank" onclick="TycoonApp.editorSetTileBrush('bank', this)"><span>🏦</span><span>中央银行</span></button>
+            <button class="cs2-tool-chip" data-tile-brush="cage" onclick="TycoonApp.editorSetTileBrush('cage', this)"><span>🔒</span><span>机械囚笼</span></button>
+            <button class="cs2-tool-chip" data-tile-brush="emp_grid" onclick="TycoonApp.editorSetTileBrush('emp_grid', this)"><span>⚡</span><span>电子笼网</span></button>
+            <button class="cs2-tool-chip" data-tile-brush="shop" onclick="TycoonApp.editorSetTileBrush('shop', this)"><span>🛠️</span><span>道具店</span></button>
+            <button class="cs2-tool-chip" data-tile-brush="reward" onclick="TycoonApp.editorSetTileBrush('reward', this)"><span>🎁</span><span>幸运奖励</span></button>
+            <button class="cs2-tool-chip" data-tile-brush="portal" onclick="TycoonApp.editorSetTileBrush('portal', this)"><span>🌀</span><span>传送门</span></button>
+            <button class="cs2-tool-chip" data-tile-brush="lottery" onclick="TycoonApp.editorSetTileBrush('lottery', this)"><span>🎰</span><span>彩票店</span></button>
+            <button class="cs2-tool-chip" data-tile-brush="penalty" onclick="TycoonApp.editorSetTileBrush('penalty', this)"><span>⚠️</span><span>惩罚事件</span></button>
+          </div>
+
+          <!-- Tab 4: 大楼与布景摆放 -->
+          <div id="ed-panel-prop" class="hidden" style="display: flex; flex-direction: column; gap: 6px;">
+            <div style="display: flex; align-items: center; gap: 6px; overflow-x: auto; padding-bottom: 2px;">
+              <button class="cs2-tool-chip active" data-prop-kind="skyscraper" onclick="TycoonApp.editorSetPropKind('skyscraper', this)"><span>🏢</span><span>赛博摩天楼</span></button>
+              <button class="cs2-tool-chip" data-prop-kind="mall" onclick="TycoonApp.editorSetPropKind('mall', this)"><span>🏛️</span><span>商业综合体</span></button>
+              <button class="cs2-tool-chip" data-prop-kind="tower" onclick="TycoonApp.editorSetPropKind('tower', this)"><span>🗼</span><span>信号高塔</span></button>
+              <button class="cs2-tool-chip" data-prop-kind="factory" onclick="TycoonApp.editorSetPropKind('factory', this)"><span>🏭</span><span>齿轮工坊</span></button>
+              <button class="cs2-tool-chip" data-prop-kind="tree" onclick="TycoonApp.editorSetPropKind('tree', this)"><span>🌲</span><span>能量松树</span></button>
+              <button class="cs2-tool-chip" data-prop-kind="park_tree" onclick="TycoonApp.editorSetPropKind('park_tree', this)"><span>🌳</span><span>公园阔叶树</span></button>
+              <button class="cs2-tool-chip" data-prop-kind="fountain" onclick="TycoonApp.editorSetPropKind('fountain', this)"><span>⛲</span><span>齿轮喷泉</span></button>
+              <button class="cs2-tool-chip" data-prop-kind="lamp" onclick="TycoonApp.editorSetPropKind('lamp', this)"><span>💡</span><span>霓虹路灯</span></button>
+              <button class="cs2-tool-chip" data-prop-kind="arch" onclick="TycoonApp.editorSetPropKind('arch', this)"><span>⛩️</span><span>跨路拱门</span></button>
+              <button class="cs2-tool-chip" data-prop-kind="billboard" onclick="TycoonApp.editorSetPropKind('billboard', this)"><span>🪧</span><span>自定义贴图板</span></button>
+            </div>
+            <div style="display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: #94A3B8;">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <span>点击地面放置摆件 | 按 <b>R</b> 键旋转角度 (<span id="ed-prop-rot-lbl">0°</span>)</span>
+                <span>缩放: <input type="range" id="ed-prop-scale" min="0.4" max="3.0" step="0.1" value="1.0" oninput="TycoonApp.editorSetPropScale(this.value)" style="width:80px;"></span>
+                <span>大楼贴图槽:
+                  <select id="ed-prop-tex-slot" onchange="TycoonApp.editorSetPropTexSlot(this.value)" class="cs2-input" style="width:auto;">
+                    <option value="-1">默认程序纹理</option>
+                    <option value="0">大楼贴图 #1</option>
+                    <option value="1">大楼贴图 #2</option>
+                    <option value="2">大楼贴图 #3</option>
+                  </select>
+                </span>
+              </div>
+              <div style="display: flex; gap: 6px;">
+                <button onclick="TycoonApp.editorRotateGhost()" class="scenic-hud-btn" style="padding: 4px 10px;">↻ 旋转45°</button>
+                <button onclick="TycoonApp.editorClearProps()" class="scenic-hud-btn" style="padding: 4px 10px; border-color:#EF4444; color:#FCA5A5;">🧹 清空摆件</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 5: 自定义贴图与氛围工坊 -->
+          <div id="ed-panel-texture" class="hidden" style="display: flex; flex-direction: column; gap: 8px;">
+            <div style="display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px;">
+              <!-- 1. 地图地表贴图 -->
+              <div class="cs2-tex-card">
+                <div class="cs2-tex-thumb" id="thumb-tex-ground">🗺️</div>
+                <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:4px;">
+                  <b style="font-size:11px; color:#38BDF8;">地图地表贴图</b>
+                  <div style="display:flex; gap:4px;">
+                    <button onclick="TycoonApp.triggerTexUpload('ground')" class="scenic-hud-btn" style="padding:3px 7px; font-size:10px;">上传图片</button>
+                    <button onclick="TycoonApp.clearTex('ground')" class="scenic-hud-btn" style="padding:3px 6px; font-size:10px; color:#FCA5A5;">还原</button>
+                  </div>
+                  <div style="display:flex; align-items:center; gap:4px; font-size:10px;">
+                    <span>平铺:</span>
+                    <input type="number" min="1" max="50" value="14" class="cs2-input" style="width:46px; padding:2px 4px;" onchange="TycoonApp.setGroundRepeat(this.value)">
+                  </div>
+                </div>
+              </div>
+
+              <!-- 2. 公路路面贴图 -->
+              <div class="cs2-tex-card">
+                <div class="cs2-tex-thumb" id="thumb-tex-road">🛣️</div>
+                <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:4px;">
+                  <b style="font-size:11px; color:#FDE047;">公路路面贴图</b>
+                  <div style="display:flex; gap:4px;">
+                    <button onclick="TycoonApp.triggerTexUpload('road')" class="scenic-hud-btn" style="padding:3px 7px; font-size:10px;">上传图片</button>
+                    <button onclick="TycoonApp.clearTex('road')" class="scenic-hud-btn" style="padding:3px 6px; font-size:10px; color:#FCA5A5;">还原</button>
+                  </div>
+                  <div style="display:flex; align-items:center; gap:4px; font-size:10px;">
+                    <span>循环:</span>
+                    <input type="number" min="1" max="120" value="28" class="cs2-input" style="width:46px; padding:2px 4px;" onchange="TycoonApp.setRoadRepeat(this.value)">
+                  </div>
+                </div>
+              </div>
+
+              <!-- 3. 大楼贴图槽 1 -->
+              <div class="cs2-tex-card">
+                <div class="cs2-tex-thumb" id="thumb-tex-b0">🏢</div>
+                <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:4px;">
+                  <b style="font-size:11px; color:#A855F7;">城市大楼贴图 #1</b>
+                  <div style="display:flex; gap:4px;">
+                    <button onclick="TycoonApp.triggerTexUpload('building', 0)" class="scenic-hud-btn" style="padding:3px 7px; font-size:10px;">上传图片</button>
+                    <button onclick="TycoonApp.clearTex('building', 0)" class="scenic-hud-btn" style="padding:3px 6px; font-size:10px; color:#FCA5A5;">还原</button>
+                  </div>
+                  <label style="font-size:10px; display:flex; align-items:center; gap:4px; cursor:pointer;">
+                    <input type="checkbox" checked onchange="TycoonApp.toggleBuildingEmissive(0, this.checked)"> 夜景自发光
+                  </label>
+                </div>
+              </div>
+
+              <!-- 4. 大楼贴图槽 2 -->
+              <div class="cs2-tex-card">
+                <div class="cs2-tex-thumb" id="thumb-tex-b1">🏬</div>
+                <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:4px;">
+                  <b style="font-size:11px; color:#EC4899;">城市大楼贴图 #2</b>
+                  <div style="display:flex; gap:4px;">
+                    <button onclick="TycoonApp.triggerTexUpload('building', 1)" class="scenic-hud-btn" style="padding:3px 7px; font-size:10px;">上传图片</button>
+                    <button onclick="TycoonApp.clearTex('building', 1)" class="scenic-hud-btn" style="padding:3px 6px; font-size:10px; color:#FCA5A5;">还原</button>
+                  </div>
+                  <label style="font-size:10px; display:flex; align-items:center; gap:4px; cursor:pointer;">
+                    <input type="checkbox" checked onchange="TycoonApp.toggleBuildingEmissive(1, this.checked)"> 夜景自发光
+                  </label>
+                </div>
+              </div>
+
+              <!-- 4b. 大楼贴图槽 3 -->
+              <div class="cs2-tex-card">
+                <div class="cs2-tex-thumb" id="thumb-tex-b2">🏭</div>
+                <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:4px;">
+                  <b style="font-size:11px; color:#38BDF8;">城市大楼贴图 #3</b>
+                  <div style="display:flex; gap:4px;">
+                    <button onclick="TycoonApp.triggerTexUpload('building', 2)" class="scenic-hud-btn" style="padding:3px 7px; font-size:10px;">上传图片</button>
+                    <button onclick="TycoonApp.clearTex('building', 2)" class="scenic-hud-btn" style="padding:3px 6px; font-size:10px; color:#FCA5A5;">还原</button>
+                  </div>
+                  <label style="font-size:10px; display:flex; align-items:center; gap:4px; cursor:pointer;">
+                    <input type="checkbox" checked onchange="TycoonApp.toggleBuildingEmissive(2, this.checked)"> 夜景自发光
+                  </label>
+                </div>
+              </div>
+
+              <!-- 5. 布景与广告牌贴图 -->
+              <div class="cs2-tex-card">
+                <div class="cs2-tex-thumb" id="thumb-tex-p0">🪧</div>
+                <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:4px;">
+                  <b style="font-size:11px; color:#10B981;">布景/贴图板纹理</b>
+                  <div style="display:flex; gap:4px;">
+                    <button onclick="TycoonApp.triggerTexUpload('prop', 0)" class="scenic-hud-btn" style="padding:3px 7px; font-size:10px;">上传图片</button>
+                    <button onclick="TycoonApp.clearTex('prop', 0)" class="scenic-hud-btn" style="padding:3px 6px; font-size:10px; color:#FCA5A5;">还原</button>
+                  </div>
+                  <span style="font-size:10px; color:#94A3B8;">用于自定义贴图板/雕塑</span>
+                </div>
+              </div>
+
+              <!-- 6. 背景全景 & 地格底板 -->
+              <div class="cs2-tex-card">
+                <div class="cs2-tex-thumb" id="thumb-tex-sky">🌌</div>
+                <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:4px;">
+                  <b style="font-size:11px; color:#F59E0B;">天空全景 / 地格底板</b>
+                  <div style="display:flex; gap:4px;">
+                    <button onclick="TycoonApp.triggerTexUpload('sky')" class="scenic-hud-btn" style="padding:3px 7px; font-size:10px;">天空图</button>
+                    <button onclick="TycoonApp.triggerTexUpload('tileBase')" class="scenic-hud-btn" style="padding:3px 7px; font-size:10px;">地格底图</button>
+                  </div>
+                  <span style="font-size:10px; color:#94A3B8;">瞬间换装全局环境</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 隐藏的通用图片上传器 -->
+            <input type="file" id="ed-tex-file-input" accept="image/*" class="hidden" onchange="TycoonApp.handleTexFileSelected(this)">
+
+            <!-- 氛围光照微调条 -->
+            <div style="display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: #CBD5E1; border-top: 1px dashed rgba(56,189,248,0.25); padding-top: 6px; flex-wrap: wrap; gap: 8px;">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span>☀️ 日照光强:</span>
+                <input type="range" id="ed-sun-int" min="0.2" max="2.5" step="0.05" value="1.25" oninput="TycoonApp.editorSetLight('sun', this.value)" style="width:80px;">
+                <span>💡 环境光:</span>
+                <input type="range" id="ed-amb-int" min="0.3" max="2.5" step="0.05" value="1.4" oninput="TycoonApp.editorSetLight('amb', this.value)" style="width:80px;">
+                <span>🎨 地表色调:</span>
+                <input type="color" id="ed-ground-color" value="#0B192C" onchange="TycoonApp.editorSetColor('ground', this.value)" style="width:28px; height:22px; border:none; background:none; cursor:pointer;">
+                <span>🛣️ 车道线色:</span>
+                <input type="color" id="ed-roadline-color" value="#00E5FF" onchange="TycoonApp.editorSetColor('roadLine', this.value)" style="width:28px; height:22px; border:none; background:none; cursor:pointer;">
+              </div>
+              <span style="font-size: 10px; color: #94A3B8;">快捷键：右键/空白拖拽旋转 | WASD平移 | 滚轮缩放 | R旋转摆件 | Delete删除</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- ======================== 模态弹窗系统 ======================== -->
@@ -5041,6 +5441,9 @@
             else playerRollDice();
           }
         } else if (tycoon && !tycoon.classList.contains('hidden')) {
+          const tag = document.activeElement ? document.activeElement.tagName : '';
+          if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+          if (window.TycoonApp && TycoonApp.isEditing && TycoonApp.isEditing()) return;
           e.preventDefault();
           if (window.TycoonApp) TycoonApp.testRollAndMove();
         }
@@ -6570,15 +6973,14 @@
     // =========================================================================
     window.TycoonApp = (() => {
       // =========================================================================
-      // 1. 核心配置、坐骑库与大富翁10道具库
+      // 1. 核心配置、坐骑库、大富翁10道具库 & 开发者地图工程数据结构
       // =========================================================================
       const cfg = {
-        mapSize: 64,      // 48 (小地图), 64 (中地图), 128 (大地图)
-        playerCount: 4,   // 2 ~ 6 人
-        startCash: 15000  // 初始齿轮币
+        mapSize: 64,
+        playerCount: 4,
+        startCash: 15000
       };
 
-      // 三大特色坐骑 + 默认步行
       const MOUNTS = {
         none: { id: 'none', name: '步行巡游', icon: '🚶', price: 0, diceCount: 1, shieldMine: 0, shieldEmp: 0, desc: '未装备坐骑，每次投掷 1 颗骰子。' },
         moto: { id: 'moto', name: '赛轮机车', icon: '🏍️', price: 1200, diceCount: 2, shieldMine: 0, shieldEmp: 0, desc: '敏捷两轮机车！坐上后初始骰子提升为 2 颗！' },
@@ -6595,7 +6997,6 @@
         { id: 5, name: '暴走战靴 (AI)', color: '#EF4444', hex: 0xEF4444, img: 'assets/tycoon/18_靴子棋子.png', avatar: '👢', isAI: true, startMount: 'none' }
       ];
 
-      // 大富翁10道具库 (含可购买与埋设的【力压地雷】)
       const CARD_CATALOG = [
         { id: 'landmine', name: '力压地雷', icon: '💣', price: 800, desc: '可在格子埋下地雷，走到该格子的人会被炸进赛博医院住院3天！' },
         { id: 'remote_dice', name: '遥控骰子', icon: '🎲', price: 600, desc: '自选本回合精确投出 1~6 任意点数！' },
@@ -6618,6 +7019,150 @@
         { id: 'pink', name: '粉霓娱乐城', color: '#EC4899', hex: 0xEC4899 }
       ];
 
+      const TILE_TYPE_META = {
+        start:    { name: '起点 (GO)', subType: '发薪枢纽 • 经过+2,000', icon: '🏁', color: '#F59E0B', desc: '每次经过或停驻起点，可领取 ⚙️2,000 齿轮币工资！并触发全城彩票开奖！' },
+        hospital: { name: '赛博医院', subType: '住院3天 / 属性升级', icon: '🏥', color: '#10B981', desc: '①住院机制：被电子笼网电击或力压地雷炸伤时关押3天；②升级属性工位：预留接口！' },
+        bank:     { name: '中央银行', subType: '存取款 • 10%高息', icon: '🏦', color: '#F59E0B', desc: '停驻可领取红利 ⚙️1,000 齿轮币，并可办理存取款，享受每轮 10% 高额利息！' },
+        cage:     { name: '机械囚笼', subType: '困人入狱 • 关2天', icon: '🔒', color: '#EF4444', desc: '困人机械监牢！停驻或连掷3次全同点将被困 2 回合，可掷双数越狱或交 ⚙️800 保释金！' },
+        shop:     { name: '道具店', subType: '力压地雷/坐骑/卡牌', icon: '🛠️', color: '#F97316', desc: '黑市道具商店！可购买【力压地雷】、遥控骰子等 10 种战术卡，也可直通坐骑车行！' },
+        emp_grid: { name: '电子笼网', subType: '高压电击进医院', icon: '⚡', color: '#00E5FF', desc: '高压电击陷阱！踩中直接电进【赛博医院】住院 3 天！（幻工重卡/热力轿跑可抵挡1次）' },
+        reward:   { name: '幸运奖励', subType: '机会翻牌 • 送钱送卡', icon: '🎁', color: '#22C55E', desc: '大富翁幸运机会格！随机获赠齿轮币补贴或稀有道具卡！' },
+        portal:   { name: '传送门', subType: '量子空间折跃', icon: '🌀', color: '#A855F7', desc: '空间虫洞传送门！踩中瞬间量子折跃至其他传送门！' },
+        lottery:  { name: '彩票店', subType: '投注开大奖', icon: '🎰', color: '#EC4899', desc: '大都会彩票投注站！花费 ⚙️200 购买幸运号码，开奖独得巨额齿轮币奖池！' },
+        penalty:  { name: '惩罚事件', subType: '厄运罚款 • 查税', icon: '⚠️', color: '#EF4444', desc: '厄运惩罚格！可能遭遇反应堆过载罚款、城市房产维护税等扣款！' },
+        property: { name: '街区地产', subType: '可购置升级地产', icon: '🏠', color: '#06B6D4', desc: '集齐同色街区全部地皮后，过路租金直接翻倍！' }
+      };
+
+      const PROP_CATALOG = {
+        skyscraper: { label: '赛博摩天楼', isBuilding: true, w: 2.6, h: 8.0, d: 2.6, color: '#00E5FF' },
+        mall:       { label: '商业综合体', isBuilding: true, w: 4.0, h: 4.5, d: 3.2, color: '#F59E0B' },
+        tower:      { label: '信号高塔',   isBuilding: true, w: 1.6, h: 11.0, d: 1.6, color: '#EC4899' },
+        factory:    { label: '齿轮工坊',   isBuilding: true, w: 3.4, h: 3.2, d: 3.4, color: '#F97316' },
+        tree:       { label: '能量松树',   isBuilding: false, w: 1.6, h: 3.0, d: 1.6, color: '#10B981' },
+        park_tree:  { label: '公园阔叶树', isBuilding: false, w: 1.8, h: 2.8, d: 1.8, color: '#22C55E' },
+        fountain:   { label: '齿轮喷泉',   isBuilding: false, w: 3.5, h: 3.5, d: 3.5, color: '#38BDF8' },
+        lamp:       { label: '霓虹路灯',   isBuilding: false, w: 0.6, h: 3.6, d: 0.6, color: '#FDE047' },
+        arch:       { label: '跨路拱门',   isBuilding: false, w: 3.6, h: 3.8, d: 0.8, color: '#A855F7' },
+        billboard:  { label: '自定义贴图板', isBuilding: false, w: 4.2, h: 3.2, d: 0.3, color: '#FFFFFF' }
+      };
+
+      // =========================================================================
+      // 2. 统一地图工程数据模型 (mapProject) + IndexedDB 持久化
+      // =========================================================================
+      function getRoadTemplatePoints(kind, mapSize) {
+        const s = (mapSize === 48) ? 0.78 : (mapSize === 64 ? 1.0 : 1.55);
+        if (kind === 'square') {
+          const r = 18 * s;
+          return [
+            { x: -r, y: 0, z: r }, { x: 0, y: 0, z: r }, { x: r, y: 0, z: r },
+            { x: r, y: 0, z: 0 }, { x: r, y: 0, z: -r }, { x: 0, y: 0, z: -r },
+            { x: -r, y: 0, z: -r }, { x: -r, y: 0, z: 0 }
+          ];
+        }
+        if (kind === 'figure8') {
+          return [
+            { x: -18*s, y: 0, z: 12*s }, { x: -6*s, y: 0, z: 16*s }, { x: 0, y: 2.2, z: 0 },
+            { x: 6*s, y: 0, z: -16*s }, { x: 18*s, y: 0, z: -12*s }, { x: 20*s, y: 0, z: 4*s },
+            { x: 12*s, y: 0, z: 16*s }, { x: 0, y: 0, z: 4*s }, { x: -12*s, y: 0, z: -16*s },
+            { x: -20*s, y: 0, z: -4*s }
+          ];
+        }
+        if (kind === 'oval') {
+          const pts = [];
+          for (let i = 0; i < 12; i++) {
+            const a = (i / 12) * Math.PI * 2;
+            pts.push({ x: Number((Math.cos(a) * 24 * s).toFixed(2)), y: 0, z: Number((Math.sin(a) * 14 * s).toFixed(2)) });
+          }
+          return pts;
+        }
+        // 默认: 山路十八弯
+        const basePts = [
+          [-22, 16], [-12, 22], [-2, 13], [8, 22], [20, 16],
+          [24, 5], [14, -2], [24, -11], [18, -21],
+          [6, -15], [-4, -23], [-15, -15], [-24, -20],
+          [-26, -8], [-16, 0], [-26, 8]
+        ];
+        return basePts.map(([px, pz], idx) => ({
+          x: Number((px * s).toFixed(2)),
+          y: Number((Math.sin((idx / basePts.length) * Math.PI * 4) * 0.45).toFixed(2)),
+          z: Number((pz * s).toFixed(2))
+        }));
+      }
+
+      function createDefaultProject(mapSize = 64) {
+        return {
+          version: 1,
+          name: '我的赛博大都会',
+          mapSize,
+          roadClosed: true,
+          roadWidth: 1.45,
+          roadControlPoints: getRoadTemplatePoints('winding', mapSize),
+          tileConfigs: {},
+          props: [],
+          textures: {
+            ground: { dataUrl: null, repeatX: 14, repeatY: 14 },
+            road: { dataUrl: null, repeatX: 28, repeatY: 1 },
+            tileBase: { dataUrl: null },
+            skyBg: { dataUrl: null },
+            buildings: [
+              { name: '大楼立面贴图 #1', dataUrl: null, emissive: true },
+              { name: '大楼立面贴图 #2', dataUrl: null, emissive: true },
+              { name: '大楼立面贴图 #3', dataUrl: null, emissive: true }
+            ],
+            props: [
+              { name: '布景/贴图板纹理', dataUrl: null, emissive: true }
+            ]
+          },
+          atmosphere: {
+            sunIntensity: 1.25,
+            ambientIntensity: 1.4,
+            groundColor: '#0B192C',
+            roadColor: '#1E293B',
+            roadLineColor: '#00E5FF'
+          }
+        };
+      }
+
+      let mapProject = createDefaultProject(64);
+      let hasUserEditedProject = false;
+
+      // IndexedDB 持久化存储
+      const IDB_NAME = 'ZhongLeLeTycoonEditorDB';
+      const IDB_STORE = 'projects';
+      function openEditorDB() {
+        return new Promise((resolve, reject) => {
+          if (!window.indexedDB) return reject('No IDB');
+          const req = indexedDB.open(IDB_NAME, 1);
+          req.onupgradeneeded = () => {
+            if (!req.result.objectStoreNames.contains(IDB_STORE)) {
+              req.result.createObjectStore(IDB_STORE);
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+      async function saveProjectToDB(proj) {
+        try {
+          const db = await openEditorDB();
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).put(proj, 'activeMap');
+          return true;
+        } catch (e) { return false; }
+      }
+      async function loadProjectFromDB() {
+        try {
+          const db = await openEditorDB();
+          return await new Promise((res) => {
+            const tx = db.transaction(IDB_STORE, 'readonly');
+            const req = tx.objectStore(IDB_STORE).get('activeMap');
+            req.onsuccess = () => res(req.result || null);
+            req.onerror = () => res(null);
+          });
+        } catch (e) { return null; }
+      }
+
+      // 游戏运行状态
       let players = [];
       let activePlayerIdx = 0;
       let roundCount = 1;
@@ -6628,116 +7173,236 @@
       let isMoving = false;
       let isRollingDice = false;
       let animFrameId = null;
-      let consecutiveDoubles = 0;
       let pendingPropertyAction = null;
       let pendingEventCallback = null;
 
+      // 编辑器运行状态
+      let isEditorMode = false;
+      let editorTab = 'select'; // 'select' | 'road' | 'tile' | 'prop' | 'texture'
+      let editorTileBrush = 'property';
+      let editorPropKind = 'skyscraper';
+      let editorPropRot = 0;
+      let editorPropScale = 1.0;
+      let editorPropTexSlot = -1;
+      let editorSelected = null; // { kind: 'node' | 'prop' | 'tile', index }
+      let editorGhostMesh = null;
+      let editorNodesGroup = null;
+      let editorNodeMeshes = [];
+      let editorPropMeshes = [];
+      let editorDragTarget = null;
+      let pendingTexUpload = null;
+      let texCache = new Map();
+      let keysHeld = {};
+
       let cameraMode = 'follow';
       let scene, camera, renderer, raycaster;
+      let hemiLight, dirLight, groundMesh;
       let boardGroup, roadGroup, cityGroup, pawnsGroup, markersGroup, trapsGroup;
-      let selectionBoxMesh, hoverBoxMesh;
+      let selectionBoxMesh;
       let animatedCityObjects = [];
 
       let camYaw = 0.65, camPitch = 0.62, camDist = 23.0;
       let targetYaw = 0.65, targetPitch = 0.62, targetDist = 23.0;
       let curLookAt = new THREE.Vector3(0, 0, 0);
       let targetLookAt = new THREE.Vector3(0, 0, 0);
-      let isDragging = false, ptrDownX = 0, ptrDownY = 0, lastPtrX = 0, lastPtrY = 0, movedDist = 0;
+      let isDragging = false, dragButton = 0, ptrDownX = 0, ptrDownY = 0, lastPtrX = 0, lastPtrY = 0, movedDist = 0;
 
       // =========================================================================
-      // 2. 山路十八弯蜿蜒赛道生成器 (48 / 64 / 128格，彻底告别方方正正!)
+      // 3. 贴图缓存与纹理生成管线 (支持用户自定义上传 + 程序纹理回退)
       // =========================================================================
-      function buildWindingMountainTrack(N) {
-        // 16个蜿蜒曲折控制点，构成大富翁10风格的“山路十八弯”S型弯道与半岛回廊
-        const basePts = [
-          [-22, 16], [-12, 22], [-2, 13], [8, 22], [20, 16],
-          [24, 5], [14, -2], [24, -11], [18, -21],
-          [6, -15], [-4, -23], [-15, -15], [-24, -20],
-          [-26, -8], [-16, 0], [-26, 8]
-        ];
-        const scale = (N === 48) ? 0.78 : (N === 64 ? 1.0 : 1.55);
-        const ctrlVecs = basePts.map(([px, pz]) => new THREE.Vector3(px * scale, 0, pz * scale));
-        const curve = new THREE.CatmullRomCurve3(ctrlVecs, true, 'catmullrom', 0.5);
+      function getCachedTexture(dataUrl, repX = 1, repY = 1, onReady = null) {
+        if (!dataUrl) return null;
+        const key = `${dataUrl.slice(0, 64)}_${dataUrl.length}_${repX}_${repY}`;
+        if (texCache.has(key)) {
+          const cached = texCache.get(key);
+          if (onReady) onReady(cached);
+          return cached;
+        }
+        const img = new Image();
+        const tex = new THREE.Texture(img);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(repX, repY);
+        tex.anisotropy = 8;
+        img.onload = () => {
+          tex.needsUpdate = true;
+          if (onReady) onReady(tex);
+        };
+        img.src = dataUrl;
+        texCache.set(key, tex);
+        return tex;
+      }
 
-        const tileW = (N === 128) ? 1.95 : 2.35;
-        const tileD = (N === 128) ? 1.95 : 2.35;
+      function createProceduralGroundTexture(colorHex = '#0B192C', rep = 14) {
+        const cvs = document.createElement('canvas');
+        cvs.width = 512; cvs.height = 512;
+        const ctx = cvs.getContext('2d');
+        ctx.fillStyle = colorHex;
+        ctx.fillRect(0, 0, 512, 512);
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
+        ctx.lineWidth = 2;
+        for (let i = 0; i <= 512; i += 32) {
+          ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+        }
+        const tex = new THREE.CanvasTexture(cvs);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(rep, rep);
+        return tex;
+      }
 
+      function createProceduralWindowTexture() {
+        const cvs = document.createElement('canvas');
+        cvs.width = 256; cvs.height = 256;
+        const ctx = cvs.getContext('2d');
+        ctx.fillStyle = '#0F172A'; ctx.fillRect(0, 0, 256, 256);
+        const cols = ['#00E5FF', '#FDE047', '#EC4899', '#38BDF8', '#A855F7', '#0F172A'];
+        for (let wy = 8; wy < 256; wy += 16) {
+          for (let wx = 8; wx < 256; wx += 16) {
+            ctx.fillStyle = cols[Math.floor(Math.random() * cols.length)];
+            ctx.fillRect(wx, wy, 9, 9);
+          }
+        }
+        const tex = new THREE.CanvasTexture(cvs);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      }
+      let defaultWinTex = null;
+
+      function createProceduralRoadTexture(roadColor = '#1E293B', lineColor = '#00E5FF', rep = 28) {
+        const cvs = document.createElement('canvas');
+        cvs.width = 256; cvs.height = 256;
+        const ctx = cvs.getContext('2d');
+        ctx.fillStyle = roadColor;
+        ctx.fillRect(0, 0, 256, 256);
+        // 两侧边缘线
+        ctx.fillStyle = 'rgba(255,255,255,0.35)';
+        ctx.fillRect(0, 8, 256, 10);
+        ctx.fillRect(0, 238, 256, 10);
+        // 中央发光虚线
+        ctx.fillStyle = lineColor;
+        ctx.fillRect(16, 122, 96, 12);
+        ctx.fillRect(144, 122, 96, 12);
+        const tex = new THREE.CanvasTexture(cvs);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(rep, 1);
+        return tex;
+      }
+
+      // =========================================================================
+      // 4. 从 mapProject 生成蜿蜒路网几何体 + 地格 + 布景摆件
+      // =========================================================================
+      function buildCurveFromProject(proj) {
+        const pts = (proj.roadControlPoints || []).map(p => new THREE.Vector3(p.x, p.y || 0, p.z));
+        if (pts.length < 3) {
+          return new THREE.CatmullRomCurve3([
+            new THREE.Vector3(-12, 0, 12), new THREE.Vector3(12, 0, 12),
+            new THREE.Vector3(12, 0, -12), new THREE.Vector3(-12, 0, -12)
+          ], true);
+        }
+        return new THREE.CatmullRomCurve3(pts, proj.roadClosed !== false, 'catmullrom', 0.5);
+      }
+
+      // 构建真正UV无拉伸的平坦曲线道路带 (支持自定义路面贴图!)
+      function buildRoadRibbonMesh(curve, width, mat) {
+        const segs = 220;
+        const positions = [];
+        const uvs = [];
+        const indices = [];
+        const up = new THREE.Vector3(0, 1, 0);
+
+        for (let i = 0; i <= segs; i++) {
+          const u = i / segs;
+          const pt = curve.getPointAt(u % 1);
+          const tan = curve.getTangentAt(u % 1).normalize();
+          const side = new THREE.Vector3().crossVectors(tan, up).normalize();
+          const left = pt.clone().addScaledVector(side, -width);
+          const right = pt.clone().addScaledVector(side, width);
+
+          positions.push(left.x, left.y - 0.04, left.z);
+          positions.push(right.x, right.y - 0.04, right.z);
+          uvs.push(u, 0, u, 1);
+
+          if (i < segs) {
+            const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+            indices.push(a, b, c, b, d, c);
+          }
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+        geo.setIndex(indices);
+        geo.computeVertexNormals();
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.receiveShadow = true;
+        return mesh;
+      }
+
+      function buildTilesFromProject(proj, curve) {
+        const N = proj.mapSize || 64;
+        const tileW = (N >= 120) ? 1.92 : 2.3;
+        const tileD = (N >= 120) ? 1.92 : 2.3;
         const propNames = [
           '盘山弯道坊', '霓虹观景台', '蒸汽隧道口', '翡翠山庄', '晶圆高地', '光子大桥',
           '黄金驿站', '发条钟塔', '云端车港', '量子栈道', '星夜酒馆', '赛博歌剧院',
           '风车谷仓', '超导高架', '纳米花园', '天穹度假村', '星际灯塔', '聚变山顶'
         ];
-
         const list = [];
-        const S = Math.floor(N / 4);
+        const S = Math.max(4, Math.floor(N / 4));
         let propIdx = 0;
 
         for (let i = 0; i < N; i++) {
           const u = i / N;
           const pt = curve.getPointAt(u);
           const tan = curve.getTangentAt(u);
-          // 轻微起伏山路高度，更有“山路十八弯”的立体驾驶感
-          const hillY = Math.sin(u * Math.PI * 8) * 0.35;
           const x = Number(pt.x.toFixed(2));
-          const y = Number(hillY.toFixed(2));
+          const y = Number(pt.y.toFixed(2));
           const z = Number(pt.z.toFixed(2));
           const yaw = Number(Math.atan2(tan.x, tan.z).toFixed(3));
 
-          let type = 'property', name = '', subType = '', icon = '🏙️', color = '#0284C7';
-          let desc = '', price = 1200 + (i % 6) * 350, rent = Math.floor(price * 0.25);
+          let type = 'property', name = '', subType = '', icon = '🏠', color = '#0284C7', desc = '';
+          let price = 1200 + (i % 6) * 350, rent = Math.floor(price * 0.25);
           let group = STREET_GROUPS[Math.floor((i / N) * STREET_GROUPS.length) % STREET_GROUPS.length];
 
-          if (i === 0) {
-            type = 'start'; name = '起点 (GO)'; subType = '发薪枢纽 • 经过+2,000'; icon = '🏁'; color = '#F59E0B';
-            desc = '每次经过或停驻起点，可领取 ⚙️2,000 齿轮币工资！并触发全城彩票开奖！';
-            price = 0; rent = 0;
-          } else if (i === S) {
-            type = 'hospital'; name = '赛博医院'; subType = '住院3天 / 属性升级'; icon = '🏥'; color = '#10B981';
-            desc = '①住院机制：被电子笼网电击或力压地雷炸伤时关押3天；②升级属性工位：预留接口！';
-            price = 0; rent = 0;
-          } else if (i === 2 * S) {
-            type = 'bank'; name = '中央银行'; subType = '存取款 • 10%高息'; icon = '🏦'; color = '#F59E0B';
-            desc = '停驻可领取红利 ⚙️1,000 齿轮币，并可办理存取款，享受每轮 10% 高额利息！';
-            price = 0; rent = 0;
-          } else if (i === 3 * S) {
-            type = 'cage'; name = '机械囚笼'; subType = '困人入狱 • 关2天'; icon = '🔒'; color = '#EF4444';
-            desc = '困人机械监牢！停驻或连掷3次全同点将被困 2 回合，可掷双数越狱或交 ⚙️800 保释金！';
-            price = 0; rent = 0;
-          } else {
+          // 默认大富翁格子分布
+          if (i === 0) type = 'start';
+          else if (i === S) type = 'hospital';
+          else if (i === 2 * S) type = 'bank';
+          else if (i === 3 * S) type = 'cage';
+          else {
             const k = i % S;
-            if (k === Math.max(1, Math.round(S * 0.16))) {
-              type = 'shop'; name = '道具店'; subType = '力压地雷/坐骑/卡牌'; icon = '🛠️'; color = '#F97316';
-              desc = '黑市道具商店！可购买【力压地雷】、遥控骰子等 10 种战术卡，也可直通坐骑车行！';
-              price = 0; rent = 0;
-            } else if (k === Math.round(S * 0.32)) {
-              type = 'emp_grid'; name = '电子笼网'; subType = '高压电击进医院'; icon = '⚡'; color = '#00E5FF';
-              desc = '高压电击陷阱！踩中直接电进【赛博医院】住院 3 天！（幻工重卡/热力轿跑可抵挡1次）';
-              price = 0; rent = 0;
-            } else if (k === Math.round(S * 0.48)) {
-              type = 'reward'; name = '幸运奖励'; subType = '机会翻牌 • 送钱送卡'; icon = '🎁'; color = '#22C55E';
-              desc = '大富翁幸运机会格！随机获赠齿轮币补贴或稀有道具卡！';
-              price = 0; rent = 0;
-            } else if (k === Math.round(S * 0.64)) {
-              type = 'portal'; name = '传送门'; subType = '量子空间折跃'; icon = '🌀'; color = '#A855F7';
-              desc = '空间虫洞传送门！踩中瞬间量子折跃至其他传送门，跨越山路弯道！';
-              price = 0; rent = 0;
-            } else if (k === Math.round(S * 0.78)) {
-              type = 'lottery'; name = '彩票店'; subType = '投注开大奖'; icon = '🎰'; color = '#EC4899';
-              desc = '大都会彩票投注站！花费 ⚙️200 购买幸运号码，开奖独得巨额齿轮币奖池！';
-              price = 0; rent = 0;
-            } else if (k === Math.min(S - 1, Math.round(S * 0.90))) {
-              type = 'penalty'; name = '惩罚事件'; subType = '厄运罚款 • 查税'; icon = '⚠️'; color = '#EF4444';
-              desc = '厄运惩罚格！可能遭遇反应堆过载罚款、城市房产维护税等扣款！';
-              price = 0; rent = 0;
-            } else {
-              type = 'property';
-              name = propNames[propIdx % propNames.length] + (N === 128 ? ` #${Math.floor(propIdx / propNames.length) + 1}` : '');
-              propIdx++;
-              subType = `${group.name} • 可建房`;
-              icon = '🏠';
-              color = group.color;
-              desc = `属于【${group.name}】。集齐同色街区全部地皮后，过路租金直接翻倍！`;
+            if (k === Math.max(1, Math.round(S * 0.16))) type = 'shop';
+            else if (k === Math.round(S * 0.32)) type = 'emp_grid';
+            else if (k === Math.round(S * 0.48)) type = 'reward';
+            else if (k === Math.round(S * 0.64)) type = 'portal';
+            else if (k === Math.round(S * 0.78)) type = 'lottery';
+            else if (k === Math.min(S - 1, Math.round(S * 0.90))) type = 'penalty';
+          }
+
+          // 应用用户自定义地格覆盖
+          const override = proj.tileConfigs && proj.tileConfigs[i];
+          if (override && override.type) type = override.type;
+
+          const meta = TILE_TYPE_META[type] || TILE_TYPE_META.property;
+          if (type === 'property') {
+            if (override && override.groupId) {
+              group = STREET_GROUPS.find(g => g.id === override.groupId) || group;
             }
+            name = (override && override.name) || (propNames[propIdx % propNames.length] + (N >= 120 ? ` #${Math.floor(propIdx / propNames.length) + 1}` : ''));
+            propIdx++;
+            price = (override && override.price > 0) ? Number(override.price) : price;
+            rent = (override && override.rent > 0) ? Number(override.rent) : Math.floor(price * 0.25);
+            subType = `${group.name} • 可建房`;
+            icon = meta.icon;
+            color = group.color;
+            desc = `属于【${group.name}】。集齐同色街区全部地皮后，过路租金直接翻倍！`;
+          } else {
+            name = (override && override.name) || meta.name;
+            subType = meta.subType;
+            icon = meta.icon;
+            color = meta.color;
+            desc = meta.desc;
+            price = 0; rent = 0;
           }
 
           list.push({
@@ -6749,182 +7414,180 @@
             trap: null, buildingMesh: null, trapMesh: null
           });
         }
-        return { list, curve, scale };
+        return list;
       }
 
-      // =========================================================================
-      // 3. 彻底消除中间空旷大黑板：丰富饱满的山路弯道3D都市与公园景观
-      // =========================================================================
-      function buildRichWindingWorld(tileList, curve, scale) {
-        const grp = new THREE.Group();
-        animatedCityObjects = [];
+      function generateDefaultPropsForProject(proj, tileList) {
+        const list = [];
+        let idSeq = 1;
+        // 中央喷泉地标
+        list.push({ id: `p_${idSeq++}`, kind: 'fountain', x: 0, y: 0, z: 0, rotY: 0, scale: 1.2, textureSlot: -1, colorHex: '#38BDF8', customTexDataUrl: null });
 
-        // 1. 广袤赛博都市绿地基底 (柔和纹理，绝非死黑方板!)
-        const groundCvs = document.createElement('canvas');
-        groundCvs.width = 512; groundCvs.height = 512;
-        const gctx = groundCvs.getContext('2d');
-        gctx.fillStyle = '#0B192C';
-        gctx.fillRect(0, 0, 512, 512);
-        gctx.strokeStyle = 'rgba(56, 189, 248, 0.14)';
-        gctx.lineWidth = 2;
-        for (let i = 0; i <= 512; i += 32) {
-          gctx.beginPath(); gctx.moveTo(i, 0); gctx.lineTo(i, 512); gctx.stroke();
-          gctx.beginPath(); gctx.moveTo(0, i); gctx.lineTo(512, i); gctx.stroke();
-        }
-        const gTex = new THREE.CanvasTexture(groundCvs);
-        gTex.wrapS = gTex.wrapT = THREE.RepeatWrapping;
-        gTex.repeat.set(14, 14);
-        const ground = new THREE.Mesh(
-          new THREE.PlaneGeometry(240, 240),
-          new THREE.MeshStandardMaterial({ map: gTex, roughness: 0.85, metalness: 0.15 })
-        );
-        ground.rotation.x = -Math.PI / 2;
-        ground.position.y = -0.5;
-        ground.receiveShadow = true;
-        grp.add(ground);
-
-        // 2. 连续蜿蜒的3D盘山公路路面 (TubeGeometry 连接全路，呈现山路十八弯视觉!)
-        const roadPts = [];
-        for (let i = 0; i < 160; i++) {
-          const u = i / 160;
-          const p = curve.getPointAt(u);
-          roadPts.push(new THREE.Vector3(p.x, Math.sin(u * Math.PI * 8) * 0.35 - 0.15, p.z));
-        }
-        const roadCurve = new THREE.CatmullRomCurve3(roadPts, true);
-        const roadRibbon = new THREE.Mesh(
-          new THREE.TubeGeometry(roadCurve, 220, 1.45, 6, true),
-          new THREE.MeshStandardMaterial({ color: 0x1E293B, roughness: 0.6, metalness: 0.3 })
-        );
-        roadRibbon.scale.y = 0.18;
-        grp.add(roadRibbon);
-
-        // 公路中央发光引导线
-        const centerLine = new THREE.Mesh(
-          new THREE.TubeGeometry(roadCurve, 220, 0.12, 4, true),
-          new THREE.MeshBasicMaterial({ color: 0x00E5FF })
-        );
-        centerLine.position.y = 0.04;
-        grp.add(centerLine);
-
-        // 3. 中央核心地标广场 (不再空旷！高耸旋转齿轮塔 + 全息喷泉 + 能量环)
-        const towerGrp = new THREE.Group();
-        const baseRing = new THREE.Mesh(
-          new THREE.CylinderGeometry(4.8, 5.4, 0.5, 24),
-          new THREE.MeshStandardMaterial({ color: 0x1E293B, metalness: 0.7, roughness: 0.3 })
-        );
-        baseRing.position.y = -0.2;
-        towerGrp.add(baseRing);
-
-        const glowPool = new THREE.Mesh(
-          new THREE.CylinderGeometry(3.8, 3.8, 0.55, 24),
-          new THREE.MeshStandardMaterial({ color: 0x0284C7, emissive: 0x00E5FF, emissiveIntensity: 0.6 })
-        );
-        glowPool.position.y = -0.18;
-        towerGrp.add(glowPool);
-
-        const mainSpire = new THREE.Mesh(
-          new THREE.ConeGeometry(1.6, 8.5, 6),
-          new THREE.MeshStandardMaterial({ color: 0xF59E0B, emissive: 0xD97706, emissiveIntensity: 0.5, metalness: 0.85 })
-        );
-        mainSpire.position.y = 4.2;
-        towerGrp.add(mainSpire);
-
-        const spinGear = new THREE.Mesh(
-          new THREE.TorusGeometry(2.6, 0.28, 10, 24),
-          new THREE.MeshStandardMaterial({ color: 0xFDE047, emissive: 0xF59E0B, emissiveIntensity: 0.7 })
-        );
-        spinGear.position.y = 5.0;
-        towerGrp.add(spinGear);
-        animatedCityObjects.push({ mesh: spinGear, type: 'spin' });
-        grp.add(towerGrp);
-
-        // 4. 在蜿蜒弯道内外侧与每个空隙中，智能密布赛博大厦、公园发光树群与街景！
-        const winCvs = document.createElement('canvas');
-        winCvs.width = 256; winCvs.height = 256;
-        const wctx = winCvs.getContext('2d');
-        wctx.fillStyle = '#0F172A'; wctx.fillRect(0, 0, 256, 256);
-        const wColors = ['#00E5FF', '#FDE047', '#EC4899', '#38BDF8', '#A855F7', '#0F172A'];
-        for (let wy = 8; wy < 256; wy += 16) {
-          for (let wx = 8; wx < 256; wx += 16) {
-            wctx.fillStyle = wColors[Math.floor(Math.random() * wColors.length)];
-            wctx.fillRect(wx, wy, 9, 9);
-          }
-        }
-        const winTex = new THREE.CanvasTexture(winCvs);
-        winTex.wrapS = winTex.wrapT = THREE.RepeatWrapping;
-
-        const maxR = 36 * scale;
-        const step = 4.6 * scale;
+        const s = (proj.mapSize === 48) ? 0.78 : (proj.mapSize === 64 ? 1.0 : 1.55);
+        const maxR = 34 * s;
+        const step = 5.2 * s;
         for (let cx = -maxR; cx <= maxR; cx += step) {
           for (let cz = -maxR; cz <= maxR; cz += step) {
-            const jx = cx + (Math.random() - 0.5) * 1.8;
-            const jz = cz + (Math.random() - 0.5) * 1.8;
-            const distCenter = Math.hypot(jx, jz);
-            if (distCenter < 6.5) continue; // 避开中心齿轮塔
-
-            // 检查是否安全远离所有弯道地格
-            let minRoadDist = 999;
+            const jx = Number((cx + (Math.random() - 0.5) * 1.5).toFixed(2));
+            const jz = Number((cz + (Math.random() - 0.5) * 1.5).toFixed(2));
+            if (Math.hypot(jx, jz) < 6.8) continue;
+            let minD = 999;
             for (let k = 0; k < tileList.length; k++) {
               const d = Math.hypot(jx - tileList[k].x, jz - tileList[k].z);
-              if (d < minRoadDist) minRoadDist = d;
+              if (d < minD) minD = d;
             }
-            if (minRoadDist < 3.6) continue;
-
-            if (Math.random() < 0.62) {
-              // 放置亮丽自发光赛博商业大厦
-              const w = 1.6 + Math.random() * 1.8;
-              const d = 1.6 + Math.random() * 1.8;
-              const h = 3.2 + Math.random() * 7.5;
-              const bMat = new THREE.MeshStandardMaterial({
-                color: 0xFFFFFF, map: winTex, emissive: 0x94A3B8, emissiveMap: winTex, emissiveIntensity: 0.85, roughness: 0.3
+            if (minD < 3.8) continue;
+            const rnd = Math.random();
+            if (rnd < 0.42) {
+              list.push({
+                id: `p_${idSeq++}`, kind: rnd < 0.22 ? 'skyscraper' : 'mall',
+                x: jx, y: 0, z: jz, rotY: 0, scale: Number((0.75 + Math.random() * 0.7).toFixed(2)),
+                textureSlot: Math.floor(Math.random() * 2),
+                colorHex: ['#00E5FF', '#EC4899', '#F59E0B', '#10B981'][Math.floor(Math.random() * 4)],
+                customTexDataUrl: null
               });
-              const bMesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), bMat);
-              bMesh.position.set(jx, h / 2 - 0.5, jz);
-              bMesh.castShadow = true;
-              grp.add(bMesh);
-
-              // 楼顶霓虹灯带
-              const topColor = [0x00E5FF, 0xEC4899, 0xF59E0B, 0x10B981][Math.floor(Math.random() * 4)];
-              const cap = new THREE.Mesh(
-                new THREE.BoxGeometry(w * 0.85, 0.25, d * 0.85),
-                new THREE.MeshBasicMaterial({ color: topColor })
-              );
-              cap.position.set(jx, h - 0.35, jz);
-              grp.add(cap);
-            } else {
-              // 放置城市公园与发光能量树
-              const trunk = new THREE.Mesh(
-                new THREE.CylinderGeometry(0.15, 0.22, 1.0, 6),
-                new THREE.MeshStandardMaterial({ color: 0x78350F })
-              );
-              trunk.position.set(jx, 0.0, jz);
-              const foliage = new THREE.Mesh(
-                new THREE.ConeGeometry(0.95, 2.2, 7),
-                new THREE.MeshStandardMaterial({ color: 0x10B981, emissive: 0x059669, emissiveIntensity: 0.45 })
-              );
-              foliage.position.set(jx, 1.4, jz);
-              grp.add(trunk, foliage);
+            } else if (rnd < 0.78) {
+              list.push({
+                id: `p_${idSeq++}`, kind: rnd < 0.6 ? 'tree' : 'park_tree',
+                x: jx, y: 0, z: jz, rotY: Number((Math.random() * Math.PI * 2).toFixed(2)),
+                scale: Number((0.85 + Math.random() * 0.4).toFixed(2)),
+                textureSlot: -1, colorHex: '#10B981', customTexDataUrl: null
+              });
             }
           }
         }
+        return list;
+      }
 
-        // 5. 空中巡航霓虹飞艇
-        const ship = new THREE.Group();
-        const hull = new THREE.Mesh(
-          new THREE.SphereGeometry(1.1, 14, 12),
-          new THREE.MeshStandardMaterial({ color: 0x0EA5E9, emissive: 0x00E5FF, emissiveIntensity: 0.65 })
-        );
-        hull.scale.set(2.2, 0.8, 0.8);
-        ship.add(hull);
-        ship.position.set(0, 12, 0);
-        grp.add(ship);
-        animatedCityObjects.push({ mesh: ship, type: 'ship', radius: 14 * scale });
+      // 构建单个建筑或布景 3D Mesh（支持自定义槽位贴图 & 独立贴图！）
+      function createPropMesh(propData, isGhost = false) {
+        const spec = PROP_CATALOG[propData.kind] || PROP_CATALOG.skyscraper;
+        const grp = new THREE.Group();
+        const sc = propData.scale || 1.0;
 
+        // 解析此摆件使用的贴图
+        let tex = null;
+        let useEmissive = true;
+        if (propData.customTexDataUrl) {
+          tex = getCachedTexture(propData.customTexDataUrl, 1, 1);
+        } else if (spec.isBuilding && propData.textureSlot >= 0 && mapProject.textures.buildings[propData.textureSlot]) {
+          const slotCfg = mapProject.textures.buildings[propData.textureSlot];
+          if (slotCfg.dataUrl) {
+            tex = getCachedTexture(slotCfg.dataUrl, 1, 2);
+            useEmissive = slotCfg.emissive !== false;
+          }
+        } else if (propData.kind === 'billboard' && mapProject.textures.props[0] && mapProject.textures.props[0].dataUrl) {
+          tex = getCachedTexture(mapProject.textures.props[0].dataUrl, 1, 1);
+          useEmissive = true;
+        }
+
+        const opacity = isGhost ? 0.55 : 1.0;
+        const transparent = isGhost;
+
+        if (spec.isBuilding) {
+          if (!defaultWinTex) defaultWinTex = createProceduralWindowTexture();
+          const finalTex = tex || defaultWinTex;
+          const bMat = new THREE.MeshStandardMaterial({
+            color: 0xFFFFFF,
+            map: finalTex,
+            emissive: useEmissive ? new THREE.Color(0x94A3B8) : new THREE.Color(0x000000),
+            emissiveMap: useEmissive ? finalTex : null,
+            emissiveIntensity: useEmissive ? 0.85 : 0.0,
+            roughness: 0.35,
+            transparent, opacity
+          });
+          const body = new THREE.Mesh(new THREE.BoxGeometry(spec.w, spec.h, spec.d), bMat);
+          body.position.y = spec.h / 2 - 0.5;
+          body.castShadow = !isGhost;
+          grp.add(body);
+
+          const accent = new THREE.Color(propData.colorHex || spec.color);
+          const cap = new THREE.Mesh(
+            new THREE.BoxGeometry(spec.w * 0.84, 0.28, spec.d * 0.84),
+            new THREE.MeshBasicMaterial({ color: accent, transparent, opacity })
+          );
+          cap.position.y = spec.h - 0.36;
+          grp.add(cap);
+        } else if (propData.kind === 'tree' || propData.kind === 'park_tree') {
+          const trunk = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.16, 0.24, 1.1, 7),
+            new THREE.MeshStandardMaterial({ color: 0x78350F, transparent, opacity })
+          );
+          trunk.position.y = 0.05;
+          const leafGeo = propData.kind === 'tree'
+            ? new THREE.ConeGeometry(0.95, 2.3, 7)
+            : new THREE.DodecahedronGeometry(1.05, 0);
+          const leafMat = new THREE.MeshStandardMaterial({
+            color: propData.colorHex || 0x10B981,
+            emissive: propData.colorHex || 0x059669,
+            emissiveIntensity: 0.35,
+            map: tex || null,
+            transparent, opacity
+          });
+          const leaves = new THREE.Mesh(leafGeo, leafMat);
+          leaves.position.y = 1.6;
+          grp.add(trunk, leaves);
+        } else if (propData.kind === 'fountain') {
+          const pool = new THREE.Mesh(
+            new THREE.CylinderGeometry(2.6, 2.9, 0.45, 24),
+            new THREE.MeshStandardMaterial({ color: 0x1E293B, metalness: 0.7, transparent, opacity })
+          );
+          pool.position.y = -0.22;
+          const water = new THREE.Mesh(
+            new THREE.CylinderGeometry(2.2, 2.2, 0.48, 24),
+            new THREE.MeshStandardMaterial({ color: 0x0284C7, emissive: 0x00E5FF, emissiveIntensity: 0.6, transparent, opacity })
+          );
+          water.position.y = -0.2;
+          const spire = new THREE.Mesh(
+            new THREE.ConeGeometry(0.9, 3.8, 6),
+            new THREE.MeshStandardMaterial({ color: 0xF59E0B, emissive: 0xD97706, emissiveIntensity: 0.5, transparent, opacity })
+          );
+          spire.position.y = 1.9;
+          grp.add(pool, water, spire);
+        } else if (propData.kind === 'lamp') {
+          const pole = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.08, 0.12, 3.2, 8),
+            new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.8, transparent, opacity })
+          );
+          pole.position.y = 1.1;
+          const bulb = new THREE.Mesh(
+            new THREE.SphereGeometry(0.28, 12, 12),
+            new THREE.MeshBasicMaterial({ color: propData.colorHex || 0xFDE047, transparent, opacity })
+          );
+          bulb.position.y = 2.8;
+          grp.add(pole, bulb);
+        } else if (propData.kind === 'arch') {
+          const legMat = new THREE.MeshStandardMaterial({ color: propData.colorHex || 0xA855F7, emissive: propData.colorHex || 0x7E22CE, emissiveIntensity: 0.5, transparent, opacity });
+          const l1 = new THREE.Mesh(new THREE.BoxGeometry(0.45, 3.4, 0.45), legMat); l1.position.set(-1.6, 1.2, 0);
+          const l2 = new THREE.Mesh(new THREE.BoxGeometry(0.45, 3.4, 0.45), legMat); l2.position.set(1.6, 1.2, 0);
+          const top = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.55, 0.55), legMat); top.position.set(0, 3.0, 0);
+          grp.add(l1, l2, top);
+        } else if (propData.kind === 'billboard') {
+          const post = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.12, 0.14, 1.4, 8),
+            new THREE.MeshStandardMaterial({ color: 0x334155, transparent, opacity })
+          );
+          post.position.y = 0.2;
+          const boardMat = new THREE.MeshBasicMaterial({
+            color: tex ? 0xFFFFFF : (propData.colorHex || 0x00E5FF),
+            map: tex || null,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity
+          });
+          const board = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 2.8), boardMat);
+          board.position.y = 2.1;
+          grp.add(post, board);
+        }
+
+        grp.position.set(propData.x, propData.y || 0, propData.z);
+        grp.rotation.y = propData.rotY || 0;
+        grp.scale.setScalar(sc);
         return grp;
       }
 
       // =========================================================================
-      // 4. 贴图、建筑与陷阱模型
+      // 5. 地格贴图、3D 房产与陷阱模型
       // =========================================================================
       function calculateRent(tile) {
         if (!tile || tile.type !== 'property' || !tile.owner) return 0;
@@ -6932,9 +7595,7 @@
         const mult = [0, 1.0, 2.2, 4.0][tile.level] || 1.0;
         let r = Math.floor(tile.rent * mult);
         const groupTiles = tiles.filter(t => t.groupId === tile.groupId);
-        if (groupTiles.length > 0 && groupTiles.every(t => t.owner && t.owner.id === tile.owner.id)) {
-          r *= 2;
-        }
+        if (groupTiles.length > 0 && groupTiles.every(t => t.owner && t.owner.id === tile.owner.id)) r *= 2;
         return r;
       }
 
@@ -6949,46 +7610,66 @@
         const ctx = cvs.getContext('2d');
         ctx.fillStyle = tile.owner ? '#0F172A' : '#1E293B';
         ctx.fillRect(0, 0, 512, 512);
-        const headerColor = tile.owner ? tile.owner.color : tile.color;
-        ctx.fillStyle = headerColor;
-        ctx.fillRect(0, 0, 512, 136);
-        ctx.strokeStyle = headerColor;
-        ctx.lineWidth = 16;
-        ctx.strokeRect(8, 8, 496, 496);
-
-        ctx.fillStyle = '#0F172A';
-        ctx.font = 'bold 74px sans-serif';
-        ctx.textAlign = 'left';
-        ctx.fillText(tile.icon, 24, 98);
-
-        ctx.font = 'bold 48px monospace';
-        ctx.textAlign = 'right';
-        ctx.fillText(tile.owner ? `Lv.${tile.level} #${tile.index}` : `#${tile.index}`, 484, 98);
-
-        ctx.fillStyle = '#FFFFFF';
-        ctx.font = 'bold 54px "PingFang SC", "Microsoft YaHei", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(tile.name.replace(' (GO)', ''), 256, 255);
-
-        if (tile.owner) {
-          ctx.fillStyle = tile.owner.color;
-          ctx.font = 'bold 38px "Microsoft YaHei", sans-serif';
-          ctx.fillText(`[${tile.owner.name.split(' ')[0]}]`, 256, 330);
-          ctx.fillStyle = tile.frozenTurns > 0 ? '#EF4444' : '#FDE047';
-          ctx.font = 'bold 42px monospace';
-          ctx.fillText(tile.frozenTurns > 0 ? '🛑 查封免租' : `租: ⚙️${calculateRent(tile)}`, 256, 430);
-        } else if (tile.type === 'property') {
-          ctx.fillStyle = '#FDE047';
-          ctx.font = 'bold 46px monospace';
-          ctx.fillText(`⚙️ ${tile.price.toLocaleString()}`, 256, 415);
-        } else {
-          ctx.fillStyle = tile.color;
-          ctx.font = 'bold 40px "Microsoft YaHei", sans-serif';
-          ctx.fillText(tile.subType.split('•')[0].trim(), 256, 415);
-        }
 
         const tex = new THREE.CanvasTexture(cvs);
         tex.anisotropy = 8;
+
+        const drawFace = (bgImg = null) => {
+          ctx.fillStyle = tile.owner ? '#0F172A' : '#1E293B';
+          ctx.fillRect(0, 0, 512, 512);
+          if (bgImg) {
+            ctx.globalAlpha = 0.45;
+            ctx.drawImage(bgImg, 0, 0, 512, 512);
+            ctx.globalAlpha = 1.0;
+          }
+          const headerColor = tile.owner ? tile.owner.color : tile.color;
+          ctx.fillStyle = headerColor;
+          ctx.fillRect(0, 0, 512, 136);
+          ctx.strokeStyle = headerColor;
+          ctx.lineWidth = 16;
+          ctx.strokeRect(8, 8, 496, 496);
+
+          ctx.fillStyle = '#0F172A';
+          ctx.font = 'bold 74px sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText(tile.icon, 24, 98);
+
+          ctx.font = 'bold 48px monospace';
+          ctx.textAlign = 'right';
+          ctx.fillText(tile.owner ? `Lv.${tile.level} #${tile.index}` : `#${tile.index}`, 484, 98);
+
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = 'bold 52px "PingFang SC", "Microsoft YaHei", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(tile.name.replace(' (GO)', ''), 256, 255);
+
+          if (tile.owner) {
+            ctx.fillStyle = tile.owner.color;
+            ctx.font = 'bold 38px "Microsoft YaHei", sans-serif';
+            ctx.fillText(`[${tile.owner.name.split(' ')[0]}]`, 256, 330);
+            ctx.fillStyle = tile.frozenTurns > 0 ? '#EF4444' : '#FDE047';
+            ctx.font = 'bold 42px monospace';
+            ctx.fillText(tile.frozenTurns > 0 ? '🛑 查封免租' : `租: ⚙️${calculateRent(tile)}`, 256, 430);
+          } else if (tile.type === 'property') {
+            ctx.fillStyle = '#FDE047';
+            ctx.font = 'bold 46px monospace';
+            ctx.fillText(`⚙️ ${tile.price.toLocaleString()}`, 256, 415);
+          } else {
+            ctx.fillStyle = tile.color;
+            ctx.font = 'bold 40px "Microsoft YaHei", sans-serif';
+            ctx.fillText(tile.subType.split('•')[0].trim(), 256, 415);
+          }
+          tex.needsUpdate = true;
+        };
+
+        if (mapProject.textures.tileBase && mapProject.textures.tileBase.dataUrl) {
+          const im = new Image();
+          im.onload = () => drawFace(im);
+          im.src = mapProject.textures.tileBase.dataUrl;
+          drawFace(null);
+        } else {
+          drawFace(null);
+        }
         return tex;
       }
 
@@ -7010,67 +7691,42 @@
         const matWall = new THREE.MeshStandardMaterial({ color: 0xF8FAFC });
 
         if (tile.level === 1) {
-          const body = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.45, 0.65), matWall);
-          body.position.y = 0.38;
-          const roof = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.4, 4), matOwner);
-          roof.rotation.y = Math.PI / 4; roof.position.y = 0.8;
+          const body = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.45, 0.65), matWall); body.position.y = 0.38;
+          const roof = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.4, 4), matOwner); roof.rotation.y = Math.PI / 4; roof.position.y = 0.8;
           grp.add(body, roof);
         } else if (tile.level === 2) {
-          const b1 = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.9, 0.5), matWall);
-          b1.position.set(-0.26, 0.6, 0);
-          const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.7, 0.5), matOwner);
-          b2.position.set(0.26, 0.5, 0);
+          const b1 = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.9, 0.5), matWall); b1.position.set(-0.26, 0.6, 0);
+          const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.7, 0.5), matOwner); b2.position.set(0.26, 0.5, 0);
           grp.add(b1, b2);
         } else {
-          const base = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.5, 0.8), matOwner);
-          base.position.y = 0.4;
-          const tower = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.3, 0.55), matWall);
-          tower.position.y = 1.25;
-          const spire = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.6, 8), matOwner);
-          spire.position.y = 2.2;
+          const base = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.5, 0.8), matOwner); base.position.y = 0.4;
+          const tower = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.3, 0.55), matWall); tower.position.y = 1.25;
+          const spire = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.6, 8), matOwner); spire.position.y = 2.2;
           grp.add(base, tower, spire);
         }
-
-        grp.position.set(tile.x, tile.y, tile.z);
-        grp.rotation.y = tile.yaw;
-        markersGroup.add(grp);
-        tile.buildingMesh = grp;
+        grp.position.set(tile.x, tile.y, tile.z); grp.rotation.y = tile.yaw;
+        markersGroup.add(grp); tile.buildingMesh = grp;
       }
 
       function updateTileTrapMesh(tile) {
         if (tile.trapMesh) { trapsGroup.remove(tile.trapMesh); tile.trapMesh = null; }
         if (!tile.trap) return;
-
         const grp = new THREE.Group();
         if (tile.trap === 'roadblock') {
-          const bar = new THREE.Mesh(
-            new THREE.BoxGeometry(1.5, 0.35, 0.28),
-            new THREE.MeshStandardMaterial({ color: 0xF59E0B, emissive: 0xD97706, emissiveIntensity: 0.7 })
-          );
-          bar.position.y = 0.35;
-          grp.add(bar);
+          const bar = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.35, 0.28), new THREE.MeshStandardMaterial({ color: 0xF59E0B, emissive: 0xD97706, emissiveIntensity: 0.7 }));
+          bar.position.y = 0.35; grp.add(bar);
         } else if (tile.trap === 'landmine') {
-          // 力压地雷：红黑高危地雷实体
-          const mine = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.42, 0.52, 0.22, 16),
-            new THREE.MeshStandardMaterial({ color: 0xEF4444, emissive: 0xDC2626, emissiveIntensity: 0.9 })
-          );
+          const mine = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.52, 0.22, 16), new THREE.MeshStandardMaterial({ color: 0xEF4444, emissive: 0xDC2626, emissiveIntensity: 0.9 }));
           mine.position.y = 0.28;
-          const core = new THREE.Mesh(
-            new THREE.SphereGeometry(0.18, 10, 10),
-            new THREE.MeshBasicMaterial({ color: 0xFDE047 })
-          );
-          core.position.y = 0.42;
-          grp.add(mine, core);
+          const core = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), new THREE.MeshBasicMaterial({ color: 0xFDE047 }));
+          core.position.y = 0.42; grp.add(mine, core);
         }
-        grp.position.set(tile.x, tile.y, tile.z);
-        grp.rotation.y = tile.yaw;
-        trapsGroup.add(grp);
-        tile.trapMesh = grp;
+        grp.position.set(tile.x, tile.y, tile.z); grp.rotation.y = tile.yaw;
+        trapsGroup.add(grp); tile.trapMesh = grp;
       }
 
       // =========================================================================
-      // 5. Three.js 舞台初始化与重建
+      // 6. Three.js 舞台初始化 & 全场景从 mapProject 重建 (WYSIWYG)
       // =========================================================================
       function ensureStageInitialized() {
         if (renderer) return;
@@ -7079,7 +7735,7 @@
         const h = stageEl.clientHeight || window.innerHeight;
 
         scene = new THREE.Scene();
-        camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 350);
+        camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 400);
 
         renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
         renderer.setSize(w, h);
@@ -7088,8 +7744,9 @@
         stageEl.innerHTML = '';
         stageEl.appendChild(renderer.domElement);
 
-        scene.add(new THREE.HemisphereLight(0xE0F2FE, 0x1E293B, 1.4));
-        const dirLight = new THREE.DirectionalLight(0xFFFFFF, 1.25);
+        hemiLight = new THREE.HemisphereLight(0xE0F2FE, 0x1E293B, mapProject.atmosphere.ambientIntensity);
+        scene.add(hemiLight);
+        dirLight = new THREE.DirectionalLight(0xFFFFFF, mapProject.atmosphere.sunIntensity);
         dirLight.position.set(28, 52, 32);
         dirLight.castShadow = true;
         scene.add(dirLight);
@@ -7100,10 +7757,11 @@
         markersGroup = new THREE.Group();
         trapsGroup = new THREE.Group();
         pawnsGroup = new THREE.Group();
-        scene.add(roadGroup, boardGroup, cityGroup, markersGroup, trapsGroup, pawnsGroup);
+        editorNodesGroup = new THREE.Group();
+        scene.add(roadGroup, boardGroup, cityGroup, markersGroup, trapsGroup, pawnsGroup, editorNodesGroup);
 
         selectionBoxMesh = new THREE.Mesh(
-          new THREE.BoxGeometry(2.5, 0.42, 2.5),
+          new THREE.BoxGeometry(2.5, 0.44, 2.5),
           new THREE.MeshBasicMaterial({ color: 0xFDE047, wireframe: true })
         );
         selectionBoxMesh.visible = false;
@@ -7117,24 +7775,41 @@
           camera.aspect = nw / nh; camera.updateProjectionMatrix();
           renderer.setSize(nw, nh);
         });
+        window.addEventListener('keydown', onEditorKeyDown);
+        window.addEventListener('keyup', (e) => { keysHeld[e.code] = false; });
         startRenderLoop();
       }
 
-      function rebuildBoardScene() {
-        [roadGroup, boardGroup, cityGroup, markersGroup, trapsGroup, pawnsGroup].forEach(g => {
+      function applyBackgroundAndLights() {
+        const bgEl = document.getElementById('tycoon-scenic-bg');
+        if (bgEl) {
+          const skyUrl = mapProject.textures.skyBg && mapProject.textures.skyBg.dataUrl;
+          bgEl.style.backgroundImage = skyUrl ? `url('${skyUrl}')` : `url('assets/tycoon/01_赛博朋克都市背景.png')`;
+        }
+        if (hemiLight) hemiLight.intensity = mapProject.atmosphere.ambientIntensity || 1.4;
+        if (dirLight) dirLight.intensity = mapProject.atmosphere.sunIntensity || 1.25;
+      }
+
+      function rebuildRoadAndTilesOnly() {
+        [roadGroup, boardGroup, markersGroup, trapsGroup, editorNodesGroup].forEach(g => {
           while (g.children.length > 0) g.remove(g.children[0]);
         });
         tileMeshes = [];
-        roundCount = 1;
-        lotteryPool = 3500;
-        consecutiveDoubles = 0;
+        editorNodeMeshes = [];
 
-        const { list, curve, scale } = buildWindingMountainTrack(cfg.mapSize);
-        tiles = list;
+        const curve = buildCurveFromProject(mapProject);
+        // 构建平坦无拉伸公路带
+        const roadTexCfg = mapProject.textures.road || {};
+        const roadMap = roadTexCfg.dataUrl
+          ? getCachedTexture(roadTexCfg.dataUrl, roadTexCfg.repeatX || 28, 1)
+          : createProceduralRoadTexture(mapProject.atmosphere.roadColor, mapProject.atmosphere.roadLineColor, roadTexCfg.repeatX || 28);
+        const roadMat = new THREE.MeshStandardMaterial({
+          map: roadMap, roughness: 0.65, metalness: 0.25, side: THREE.DoubleSide
+        });
+        roadGroup.add(buildRoadRibbonMesh(curve, mapProject.roadWidth || 1.45, roadMat));
 
-        // 生成丰富饱满的都市山路弯道景观 (彻底消除中间黑板)
-        cityGroup.add(buildRichWindingWorld(tiles, curve, scale));
-
+        // 生成所有地格
+        tiles = buildTilesFromProject(mapProject, curve);
         const sideMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.4, roughness: 0.5 });
         tiles.forEach(t => {
           const geo = new THREE.BoxGeometry(t.tileW, 0.36, t.tileD);
@@ -7148,26 +7823,562 @@
           tileMeshes.push(m);
         });
 
-        setupPlayers();
-        selectTile(0);
-        updateTopMetaUI();
+        // 如果处于编辑模式，绘制可交互的道路控制点球
+        if (isEditorMode) rebuildEditorNodeMeshes();
+        if (!isEditorMode && players.length > 0) updatePawnsPlacement();
+      }
 
-        cameraMode = 'follow';
-        const btn = document.getElementById('btn-tycoon-cam');
-        if (btn) btn.innerText = '🎥 视角: 跟踪追焦';
+      function rebuildPropsAndGroundOnly() {
+        while (cityGroup.children.length > 0) cityGroup.remove(cityGroup.children[0]);
+        editorPropMeshes = [];
+        animatedCityObjects = [];
+
+        // 地表平面 (支持自定义贴图!)
+        const gCfg = mapProject.textures.ground || {};
+        const gMap = gCfg.dataUrl
+          ? getCachedTexture(gCfg.dataUrl, gCfg.repeatX || 14, gCfg.repeatY || 14)
+          : createProceduralGroundTexture(mapProject.atmosphere.groundColor, gCfg.repeatX || 14);
+        groundMesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(260, 260),
+          new THREE.MeshStandardMaterial({ map: gMap, roughness: 0.85, metalness: 0.15 })
+        );
+        groundMesh.rotation.x = -Math.PI / 2;
+        groundMesh.position.y = -0.5;
+        groundMesh.receiveShadow = true;
+        cityGroup.add(groundMesh);
+
+        // 若首次为空且未主动清空过，则填充一批默认城景作为基础
+        if ((!mapProject.props || mapProject.props.length === 0) && !hasUserEditedProject) {
+          mapProject.props = generateDefaultPropsForProject(mapProject, tiles);
+        }
+
+        // 渲染所有自定义大楼与布景摆件
+        (mapProject.props || []).forEach((propData, idx) => {
+          const mesh = createPropMesh(propData, false);
+          mesh.userData = { propIndex: idx, propId: propData.id };
+          cityGroup.add(mesh);
+          editorPropMeshes.push(mesh);
+        });
+      }
+
+      function rebuildBoardScene() {
+        cfg.mapSize = mapProject.mapSize || 64;
+        while (pawnsGroup.children.length > 0) pawnsGroup.remove(pawnsGroup.children[0]);
+        roundCount = 1;
+        lotteryPool = 3500;
+
+        applyBackgroundAndLights();
+        rebuildRoadAndTilesOnly();
+        rebuildPropsAndGroundOnly();
+
+        if (!isEditorMode) {
+          setupPlayers();
+          selectTile(0);
+          updateTopMetaUI();
+          cameraMode = 'follow';
+          const btn = document.getElementById('btn-tycoon-cam');
+          if (btn) btn.innerText = '🎥 视角: 跟踪追焦';
+        } else {
+          cameraMode = 'orbit';
+          targetLookAt.set(0, 0, 0);
+          targetDist = cfg.mapSize === 128 ? 80.0 : (cfg.mapSize === 64 ? 54.0 : 42.0);
+          targetPitch = 0.72;
+        }
       }
 
       // =========================================================================
-      // 6. 玩家初始化、坐骑状态与 1~3 颗骰子动态联动
+      // 7. 城市天际线2 开发者编辑器控制逻辑
+      // =========================================================================
+      function rebuildEditorNodeMeshes() {
+        while (editorNodesGroup.children.length > 0) editorNodesGroup.remove(editorNodesGroup.children[0]);
+        editorNodeMeshes = [];
+        if (!isEditorMode) return;
+
+        (mapProject.roadControlPoints || []).forEach((pt, idx) => {
+          const isSel = editorSelected && editorSelected.kind === 'node' && editorSelected.index === idx;
+          const sphere = new THREE.Mesh(
+            new THREE.SphereGeometry(isSel ? 0.85 : 0.65, 16, 16),
+            new THREE.MeshBasicMaterial({ color: isSel ? 0xFDE047 : 0x00E5FF })
+          );
+          sphere.position.set(pt.x, (pt.y || 0) + 0.9, pt.z);
+          sphere.userData = { nodeIndex: idx };
+          editorNodesGroup.add(sphere);
+          editorNodeMeshes.push(sphere);
+        });
+      }
+
+      function enterEditorMode() {
+        isEditorMode = true;
+        isMoving = false;
+        isRollingDice = false;
+        ['tycoon-play-header', 'tycoon-play-body', 'tycoon-play-footer'].forEach(id => {
+          const el = document.getElementById(id); if (el) el.classList.add('hidden');
+        });
+        document.getElementById('tycoon-editor-overlay').classList.remove('hidden');
+        document.getElementById('ed-preset-size').value = String(mapProject.mapSize || 64);
+
+        cameraMode = 'orbit';
+        targetLookAt.set(0, 0, 0);
+        targetDist = mapProject.mapSize === 128 ? 82.0 : (mapProject.mapSize === 64 ? 55.0 : 42.0);
+        targetPitch = 0.72;
+        rebuildEditorNodeMeshes();
+        refreshEditorTexThumbs();
+        editorSetTab(editorTab);
+        renderEditorInspector();
+      }
+
+      function exitEditorAndPlay() {
+        hasUserEditedProject = true;
+        saveProjectToDB(mapProject);
+        isEditorMode = false;
+        clearGhostMesh();
+        editorSelected = null;
+        document.getElementById('tycoon-editor-overlay').classList.add('hidden');
+        ['tycoon-play-header', 'tycoon-play-body', 'tycoon-play-footer'].forEach(id => {
+          const el = document.getElementById(id); if (el) el.classList.remove('hidden');
+        });
+        rebuildBoardScene();
+        setLog(`【自定义地图已应用】共 ${tiles.length} 格道路与 ${(mapProject.props || []).length} 个自定义摆件！开始畅玩吧！`);
+      }
+
+      function openEditorFromMenu() {
+        ['view-menu', 'view-game-aero', 'view-game-gomoku'].forEach(id => {
+          const el = document.getElementById(id); if (el) el.classList.add('hidden');
+        });
+        document.getElementById('view-game-tycoon').classList.remove('hidden');
+        ensureStageInitialized();
+        loadProjectFromDB().then(saved => {
+          if (saved && saved.roadControlPoints) {
+            mapProject = saved;
+            hasUserEditedProject = true;
+          }
+          isEditorMode = true;
+          rebuildBoardScene();
+          enterEditorMode();
+        });
+      }
+
+      function clearGhostMesh() {
+        if (editorGhostMesh && scene) {
+          scene.remove(editorGhostMesh);
+          editorGhostMesh = null;
+        }
+      }
+
+      function refreshGhostMesh() {
+        clearGhostMesh();
+        if (!isEditorMode || editorTab !== 'prop' || !scene) return;
+        editorGhostMesh = createPropMesh({
+          kind: editorPropKind, x: 0, y: 0, z: 0,
+          rotY: editorPropRot, scale: editorPropScale, textureSlot: editorPropTexSlot
+        }, true);
+        editorGhostMesh.visible = false;
+        scene.add(editorGhostMesh);
+      }
+
+      function editorSetTab(tab) {
+        editorTab = tab;
+        document.querySelectorAll('[data-ed-tab]').forEach(b => {
+          b.classList.toggle('active', b.getAttribute('data-ed-tab') === tab);
+        });
+        ['select', 'road', 'tile', 'prop', 'texture'].forEach(t => {
+          const p = document.getElementById(`ed-panel-${t}`);
+          if (p) p.classList.toggle('hidden', t !== tab);
+        });
+        if (tab === 'prop') refreshGhostMesh();
+        else clearGhostMesh();
+        if (tab === 'texture') refreshEditorTexThumbs();
+      }
+
+      function editorSetTileBrush(type, btnEl) {
+        editorTileBrush = type;
+        document.querySelectorAll('[data-tile-brush]').forEach(b => b.classList.remove('active'));
+        if (btnEl) btnEl.classList.add('active');
+      }
+
+      function editorSetPropKind(kind, btnEl) {
+        editorPropKind = kind;
+        document.querySelectorAll('[data-prop-kind]').forEach(b => b.classList.remove('active'));
+        if (btnEl) btnEl.classList.add('active');
+        refreshGhostMesh();
+      }
+
+      function editorSetPropScale(val) {
+        editorPropScale = parseFloat(val) || 1.0;
+        if (editorGhostMesh) editorGhostMesh.scale.setScalar(editorPropScale);
+      }
+
+      function editorSetPropTexSlot(val) {
+        editorPropTexSlot = parseInt(val);
+        refreshGhostMesh();
+      }
+
+      function editorRotateGhost() {
+        editorPropRot += Math.PI / 4;
+        const deg = Math.round((editorPropRot * 180 / Math.PI) % 360);
+        const lbl = document.getElementById('ed-prop-rot-lbl');
+        if (lbl) lbl.innerText = `${deg}°`;
+        if (editorGhostMesh) editorGhostMesh.rotation.y = editorPropRot;
+      }
+
+      function editorChangeMapSize(val) {
+        const newSize = parseInt(val) || 64;
+        mapProject.mapSize = newSize;
+        cfg.mapSize = newSize;
+        hasUserEditedProject = true;
+        rebuildRoadAndTilesOnly();
+      }
+
+      function editorApplyRoadTemplate(kind) {
+        if (!kind) return;
+        mapProject.roadControlPoints = getRoadTemplatePoints(kind, mapProject.mapSize);
+        hasUserEditedProject = true;
+        rebuildRoadAndTilesOnly();
+        document.getElementById('ed-road-template').value = '';
+      }
+
+      function editorSetRoadWidth(val) {
+        mapProject.roadWidth = parseFloat(val) || 1.45;
+        hasUserEditedProject = true;
+        rebuildRoadAndTilesOnly();
+      }
+
+      function editorDuplicateNode() {
+        const pts = mapProject.roadControlPoints;
+        if (pts.length === 0) return;
+        const idx = (editorSelected && editorSelected.kind === 'node') ? editorSelected.index : pts.length - 1;
+        const p1 = pts[idx];
+        const p2 = pts[(idx + 1) % pts.length];
+        const mid = { x: Number(((p1.x + p2.x) / 2).toFixed(2)), y: Number(((p1.y + p2.y) / 2).toFixed(2)), z: Number(((p1.z + p2.z) / 2).toFixed(2)) };
+        pts.splice(idx + 1, 0, mid);
+        editorSelected = { kind: 'node', index: idx + 1 };
+        hasUserEditedProject = true;
+        rebuildRoadAndTilesOnly();
+        renderEditorInspector();
+      }
+
+      function editorDeleteSelected() {
+        if (!editorSelected) return;
+        if (editorSelected.kind === 'node' && mapProject.roadControlPoints.length > 4) {
+          mapProject.roadControlPoints.splice(editorSelected.index, 1);
+          editorSelected = null;
+          hasUserEditedProject = true;
+          rebuildRoadAndTilesOnly();
+          renderEditorInspector();
+        } else if (editorSelected.kind === 'prop') {
+          mapProject.props.splice(editorSelected.index, 1);
+          editorSelected = null;
+          hasUserEditedProject = true;
+          rebuildPropsAndGroundOnly();
+          renderEditorInspector();
+        }
+      }
+
+      function editorClearProps() {
+        hasUserEditedProject = true;
+        mapProject.props = [];
+        editorSelected = null;
+        rebuildPropsAndGroundOnly();
+        renderEditorInspector();
+      }
+
+      function editorAutoPopulateProps() {
+        hasUserEditedProject = true;
+        mapProject.props = generateDefaultPropsForProject(mapProject, tiles);
+        editorSelected = null;
+        rebuildPropsAndGroundOnly();
+        renderEditorInspector();
+      }
+
+      function editorResetDefault() {
+        hasUserEditedProject = false;
+        mapProject = createDefaultProject(mapProject.mapSize || 64);
+        editorSelected = null;
+        rebuildBoardScene();
+        refreshEditorTexThumbs();
+        renderEditorInspector();
+      }
+
+      function renderEditorInspector() {
+        const titleEl = document.getElementById('ed-insp-title');
+        const badgeEl = document.getElementById('ed-insp-badge');
+        const bodyEl = document.getElementById('ed-insp-body');
+        if (!bodyEl) return;
+
+        if (!editorSelected) {
+          titleEl.innerText = '🔍 属性检查器';
+          badgeEl.innerText = '未选中';
+          bodyEl.innerHTML = '<div>点击地图上的<b>道路节点球</b>、<b>棋盘地格</b>或<b>城市大楼/布景</b>，即可在此精确编辑坐标、高度、旋转、贴图与属性！</div>';
+          return;
+        }
+
+        if (editorSelected.kind === 'node') {
+          const pt = mapProject.roadControlPoints[editorSelected.index];
+          if (!pt) return;
+          titleEl.innerText = '🛣️ 道路控制节点';
+          badgeEl.innerText = `节点 #${editorSelected.index}`;
+          bodyEl.innerHTML = `
+            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:4px;">
+              <label>X <input type="number" step="0.5" value="${pt.x}" class="cs2-input" onchange="TycoonApp.edUpdateNode('x', this.value)"></label>
+              <label>坡度Y <input type="number" step="0.25" value="${pt.y || 0}" class="cs2-input" onchange="TycoonApp.edUpdateNode('y', this.value)"></label>
+              <label>Z <input type="number" step="0.5" value="${pt.z}" class="cs2-input" onchange="TycoonApp.edUpdateNode('z', this.value)"></label>
+            </div>
+            <label>高架/山路坡度滑块 (Y = <b id="ed-insp-ny">${pt.y || 0}</b>)
+              <input type="range" min="-2" max="8" step="0.25" value="${pt.y || 0}" oninput="document.getElementById('ed-insp-ny').innerText=this.value; TycoonApp.edUpdateNode('y', this.value)" style="width:100%;">
+            </label>
+            <div style="display:flex; gap:6px; margin-top:4px;">
+              <button onclick="TycoonApp.editorDuplicateNode()" class="scenic-hud-btn" style="flex:1; justify-content:center;">➕ 后方插点</button>
+              <button onclick="TycoonApp.editorDeleteSelected()" class="scenic-hud-btn" style="flex:1; justify-content:center; border-color:#EF4444; color:#FCA5A5;">🗑️ 删除</button>
+            </div>
+          `;
+        } else if (editorSelected.kind === 'tile') {
+          const t = tiles[editorSelected.index];
+          if (!t) return;
+          titleEl.innerText = '📍 棋盘地格编辑';
+          badgeEl.innerText = `#${t.index}`;
+          const typeOpts = Object.keys(TILE_TYPE_META).map(k => `<option value="${k}" ${t.type === k ? 'selected' : ''}>${TILE_TYPE_META[k].icon} ${TILE_TYPE_META[k].name}</option>`).join('');
+          const grpOpts = STREET_GROUPS.map(g => `<option value="${g.id}" ${t.groupId === g.id ? 'selected' : ''}>${g.name}</option>`).join('');
+          bodyEl.innerHTML = `
+            <label>地格功能类型<select class="cs2-input" onchange="TycoonApp.edUpdateTile('type', this.value)">${typeOpts}</select></label>
+            <label>地格显示名称<input type="text" value="${t.name}" class="cs2-input" onchange="TycoonApp.edUpdateTile('name', this.value)"></label>
+            ${t.type === 'property' ? `
+              <label>所属街区颜色组<select class="cs2-input" onchange="TycoonApp.edUpdateTile('groupId', this.value)">${grpOpts}</select></label>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+                <label>地价 <input type="number" step="100" value="${t.price}" class="cs2-input" onchange="TycoonApp.edUpdateTile('price', this.value)"></label>
+                <label>基础租金 <input type="number" step="50" value="${t.rent}" class="cs2-input" onchange="TycoonApp.edUpdateTile('rent', this.value)"></label>
+              </div>
+            ` : ''}
+          `;
+        } else if (editorSelected.kind === 'prop') {
+          const p = mapProject.props[editorSelected.index];
+          if (!p) return;
+          const spec = PROP_CATALOG[p.kind] || {};
+          titleEl.innerText = `🏙️ ${spec.label || '摆件'}`;
+          badgeEl.innerText = `#${editorSelected.index}`;
+          bodyEl.innerHTML = `
+            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:4px;">
+              <label>X <input type="number" step="0.5" value="${p.x}" class="cs2-input" onchange="TycoonApp.edUpdateProp('x', this.value)"></label>
+              <label>Y <input type="number" step="0.25" value="${p.y || 0}" class="cs2-input" onchange="TycoonApp.edUpdateProp('y', this.value)"></label>
+              <label>Z <input type="number" step="0.5" value="${p.z}" class="cs2-input" onchange="TycoonApp.edUpdateProp('z', this.value)"></label>
+            </div>
+            <label>缩放倍数 (${p.scale || 1})
+              <input type="range" min="0.3" max="4.0" step="0.1" value="${p.scale || 1}" oninput="TycoonApp.edUpdateProp('scale', this.value)" style="width:100%;">
+            </label>
+            <label>旋转角度 (${Math.round((p.rotY || 0) * 180 / Math.PI)}°)
+              <input type="range" min="0" max="6.28" step="0.1" value="${p.rotY || 0}" oninput="TycoonApp.edUpdateProp('rotY', this.value)" style="width:100%;">
+            </label>
+            <label>绑定贴图槽位
+              <select class="cs2-input" onchange="TycoonApp.edUpdateProp('textureSlot', this.value)">
+                <option value="-1" ${p.textureSlot === -1 ? 'selected' : ''}>默认纹理</option>
+                <option value="0" ${p.textureSlot === 0 ? 'selected' : ''}>大楼贴图 #1</option>
+                <option value="1" ${p.textureSlot === 1 ? 'selected' : ''}>大楼贴图 #2</option>
+                <option value="2" ${p.textureSlot === 2 ? 'selected' : ''}>大楼贴图 #3</option>
+              </select>
+            </label>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <label style="flex:1;">主色调 <input type="color" value="${p.colorHex || '#00E5FF'}" onchange="TycoonApp.edUpdateProp('colorHex', this.value)"></label>
+              <button onclick="TycoonApp.triggerTexUpload('singleProp')" class="scenic-hud-btn" style="padding:4px 8px;">🖼️ 独立传图</button>
+            </div>
+            <div style="display:flex; gap:6px; margin-top:4px;">
+              <button onclick="TycoonApp.edDuplicateProp()" class="scenic-hud-btn" style="flex:1; justify-content:center;">📋 复制</button>
+              <button onclick="TycoonApp.editorDeleteSelected()" class="scenic-hud-btn" style="flex:1; justify-content:center; border-color:#EF4444; color:#FCA5A5;">🗑️ 删除</button>
+            </div>
+          `;
+        }
+      }
+
+      function edUpdateNode(key, val) {
+        if (!editorSelected || editorSelected.kind !== 'node') return;
+        const pt = mapProject.roadControlPoints[editorSelected.index];
+        if (!pt) return;
+        pt[key] = parseFloat(val) || 0;
+        hasUserEditedProject = true;
+        rebuildRoadAndTilesOnly();
+      }
+
+      function edUpdateTile(key, val) {
+        if (!editorSelected || editorSelected.kind !== 'tile') return;
+        const idx = editorSelected.index;
+        if (!mapProject.tileConfigs) mapProject.tileConfigs = {};
+        if (!mapProject.tileConfigs[idx]) mapProject.tileConfigs[idx] = { type: tiles[idx].type };
+        mapProject.tileConfigs[idx][key] = (key === 'price' || key === 'rent') ? (parseInt(val) || 0) : val;
+        if (key === 'type') {
+          mapProject.tileConfigs[idx].name = ''; // 切换类型时恢复新类型默认名
+        }
+        hasUserEditedProject = true;
+        rebuildRoadAndTilesOnly();
+        renderEditorInspector();
+      }
+
+      function edUpdateProp(key, val) {
+        if (!editorSelected || editorSelected.kind !== 'prop') return;
+        const p = mapProject.props[editorSelected.index];
+        if (!p) return;
+        p[key] = (key === 'x' || key === 'y' || key === 'z' || key === 'scale' || key === 'rotY') ? (parseFloat(val) || 0)
+               : (key === 'textureSlot' ? parseInt(val) : val);
+        hasUserEditedProject = true;
+        rebuildPropsAndGroundOnly();
+      }
+
+      function edDuplicateProp() {
+        if (!editorSelected || editorSelected.kind !== 'prop') return;
+        const src = mapProject.props[editorSelected.index];
+        if (!src) return;
+        const copy = { ...src, id: `p_${Date.now()}`, x: Number((src.x + 2.5).toFixed(2)), z: Number((src.z + 2.5).toFixed(2)) };
+        mapProject.props.push(copy);
+        editorSelected = { kind: 'prop', index: mapProject.props.length - 1 };
+        hasUserEditedProject = true;
+        rebuildPropsAndGroundOnly();
+        renderEditorInspector();
+      }
+
+      // =========================================================================
+      // 8. 自定义贴图上传与工程导入导出
+      // =========================================================================
+      function triggerTexUpload(target, slot = 0) {
+        pendingTexUpload = { target, slot };
+        const inp = document.getElementById('ed-tex-file-input');
+        if (inp) { inp.value = ''; inp.click(); }
+      }
+
+      function compressImageFile(file, maxDim = 1024) {
+        return new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            const img = new Image();
+            img.onload = () => {
+              let w = img.width, h = img.height;
+              if (w <= maxDim && h <= maxDim) { resolve(e.target.result); return; }
+              const scale = Math.min(maxDim / w, maxDim / h);
+              const cvs = document.createElement('canvas');
+              cvs.width = Math.round(w * scale);
+              cvs.height = Math.round(h * scale);
+              cvs.getContext('2d').drawImage(img, 0, 0, cvs.width, cvs.height);
+              resolve(cvs.toDataURL(file.type === 'image/png' ? 'image/png' : 'image/jpeg', 0.88));
+            };
+            img.src = e.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      async function handleTexFileSelected(input) {
+        if (!input.files || !input.files[0] || !pendingTexUpload) return;
+        const dataUrl = await compressImageFile(input.files[0], 1024);
+        const { target, slot } = pendingTexUpload;
+        hasUserEditedProject = true;
+
+        if (target === 'ground') mapProject.textures.ground.dataUrl = dataUrl;
+        else if (target === 'road') mapProject.textures.road.dataUrl = dataUrl;
+        else if (target === 'sky') mapProject.textures.skyBg.dataUrl = dataUrl;
+        else if (target === 'tileBase') mapProject.textures.tileBase.dataUrl = dataUrl;
+        else if (target === 'building' && mapProject.textures.buildings[slot]) mapProject.textures.buildings[slot].dataUrl = dataUrl;
+        else if (target === 'prop' && mapProject.textures.props[slot]) mapProject.textures.props[slot].dataUrl = dataUrl;
+        else if (target === 'singleProp' && editorSelected && editorSelected.kind === 'prop') {
+          mapProject.props[editorSelected.index].customTexDataUrl = dataUrl;
+        }
+
+        applyBackgroundAndLights();
+        rebuildPropsAndGroundOnly();
+        if (target === 'road' || target === 'tileBase') rebuildRoadAndTilesOnly();
+        refreshEditorTexThumbs();
+      }
+
+      function clearTex(target, slot = 0) {
+        if (target === 'ground') mapProject.textures.ground.dataUrl = null;
+        else if (target === 'road') mapProject.textures.road.dataUrl = null;
+        else if (target === 'sky') mapProject.textures.skyBg.dataUrl = null;
+        else if (target === 'tileBase') mapProject.textures.tileBase.dataUrl = null;
+        else if (target === 'building' && mapProject.textures.buildings[slot]) mapProject.textures.buildings[slot].dataUrl = null;
+        else if (target === 'prop' && mapProject.textures.props[slot]) mapProject.textures.props[slot].dataUrl = null;
+        applyBackgroundAndLights();
+        rebuildPropsAndGroundOnly();
+        rebuildRoadAndTilesOnly();
+        refreshEditorTexThumbs();
+      }
+
+      function setGroundRepeat(val) {
+        const r = Math.max(1, parseInt(val) || 14);
+        mapProject.textures.ground.repeatX = r; mapProject.textures.ground.repeatY = r;
+        rebuildPropsAndGroundOnly();
+      }
+
+      function setRoadRepeat(val) {
+        mapProject.textures.road.repeatX = Math.max(1, parseInt(val) || 28);
+        rebuildRoadAndTilesOnly();
+      }
+
+      function toggleBuildingEmissive(slot, checked) {
+        if (mapProject.textures.buildings[slot]) {
+          mapProject.textures.buildings[slot].emissive = checked;
+          rebuildPropsAndGroundOnly();
+        }
+      }
+
+      function editorSetLight(which, val) {
+        if (which === 'sun') mapProject.atmosphere.sunIntensity = parseFloat(val);
+        else mapProject.atmosphere.ambientIntensity = parseFloat(val);
+        applyBackgroundAndLights();
+      }
+
+      function editorSetColor(which, val) {
+        if (which === 'ground') { mapProject.atmosphere.groundColor = val; rebuildPropsAndGroundOnly(); }
+        else { mapProject.atmosphere.roadLineColor = val; rebuildRoadAndTilesOnly(); }
+      }
+
+      function refreshEditorTexThumbs() {
+        const setThumb = (id, url, fallback) => {
+          const el = document.getElementById(id);
+          if (el) el.innerHTML = url ? `<img src="${url}">` : fallback;
+        };
+        setThumb('thumb-tex-ground', mapProject.textures.ground.dataUrl, '🗺️');
+        setThumb('thumb-tex-road', mapProject.textures.road.dataUrl, '🛣️');
+        setThumb('thumb-tex-b0', mapProject.textures.buildings[0]?.dataUrl, '🏢');
+        setThumb('thumb-tex-b1', mapProject.textures.buildings[1]?.dataUrl, '🏬');
+        setThumb('thumb-tex-b2', mapProject.textures.buildings[2]?.dataUrl, '🏭');
+        setThumb('thumb-tex-p0', mapProject.textures.props[0]?.dataUrl, '🪧');
+        setThumb('thumb-tex-sky', mapProject.textures.skyBg.dataUrl, '🌌');
+      }
+
+      async function editorSaveLocal() {
+        hasUserEditedProject = true;
+        const ok = await saveProjectToDB(mapProject);
+        alert(ok ? '✅ 地图工程与全部自定义贴图已保存至本地！下次启动游戏自动生效。' : '⚠️ 保存失败');
+      }
+
+      function editorExportJson() {
+        const blob = new Blob([JSON.stringify(mapProject, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `机械大亨地图_${mapProject.mapSize}格.json`;
+        a.click();
+      }
+
+      function editorImportJson(input) {
+        if (!input.files || !input.files[0]) return;
+        const r = new FileReader();
+        r.onload = (e) => {
+          try {
+            const obj = JSON.parse(e.target.result);
+            if (obj && Array.isArray(obj.roadControlPoints)) {
+              mapProject = obj;
+              hasUserEditedProject = true;
+              rebuildBoardScene();
+              refreshEditorTexThumbs();
+              renderEditorInspector();
+            }
+          } catch (err) { alert('❌ 无效的地图工程 JSON 文件'); }
+        };
+        r.readAsText(input.files[0]);
+      }
+
+      // =========================================================================
+      // 9. 玩家初始化、坐骑状态与大富翁核心游玩逻辑
       // =========================================================================
       function equipMountToPlayer(p, mountId) {
         const m = MOUNTS[mountId] || MOUNTS.none;
-        p.mountId = m.id;
-        p.mountName = m.name;
-        p.mountIcon = m.icon;
-        p.diceCount = m.diceCount;
-        p.mountShieldMine = m.shieldMine;
-        p.mountShieldEmp = m.shieldEmp;
+        p.mountId = m.id; p.mountName = m.name; p.mountIcon = m.icon;
+        p.diceCount = m.diceCount; p.mountShieldMine = m.shieldMine; p.mountShieldEmp = m.shieldEmp;
       }
 
       function setupPlayers() {
@@ -7183,12 +8394,8 @@
             lotteryTicket: (10 + Math.floor(Math.random() * 89)).toString(),
             propertiesCount: 0, hospitalDays: 0, cageDays: 0,
             pos: 0, pawnMesh: null, isBankrupt: false,
-            cards: [
-              { ...CARD_CATALOG[0] }, // 开局赠送1张【力压地雷】方便体验埋雷!
-              { ...CARD_CATALOG[1 + Math.floor(Math.random() * 6)] }
-            ],
-            totalRentCollected: 0,
-            hopOffsetY: 0
+            cards: [{ ...CARD_CATALOG[0] }, { ...CARD_CATALOG[1 + Math.floor(Math.random() * 6)] }],
+            totalRentCollected: 0, hopOffsetY: 0
           };
           equipMountToPlayer(p, char.startMount || 'none');
 
@@ -7197,25 +8404,14 @@
             new THREE.CylinderGeometry(0.45, 0.55, 0.18, 24),
             new THREE.MeshStandardMaterial({ color: p.hex, emissive: p.hex, emissiveIntensity: 0.45, metalness: 0.7 })
           );
-          disc.position.y = 0.09;
-          pawn.add(disc);
-
+          disc.position.y = 0.09; pawn.add(disc);
           const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texLoader.load(p.img), transparent: true }));
-          sprite.scale.set(1.45, 1.45, 1.45);
-          sprite.position.y = 0.95;
-          pawn.add(sprite);
-
-          pawnsGroup.add(pawn);
-          p.pawnMesh = pawn;
+          sprite.scale.set(1.45, 1.45, 1.45); sprite.position.y = 0.95; pawn.add(sprite);
+          pawnsGroup.add(pawn); p.pawnMesh = pawn;
           players.push(p);
         }
-
         activePlayerIdx = 0;
-        updatePawnsPlacement();
-        renderPlayerCards();
-        renderCardHand();
-        updateTurnBadge();
-        syncDiceBoxCount();
+        updatePawnsPlacement(); renderPlayerCards(); renderCardHand(); updateTurnBadge(); syncDiceBoxCount();
       }
 
       function syncDiceBoxCount() {
@@ -7231,27 +8427,13 @@
 
       function updatePawnsPlacement() {
         const buckets = {};
-        players.forEach(p => {
-          if (!p.isBankrupt) {
-            if (!buckets[p.pos]) buckets[p.pos] = [];
-            buckets[p.pos].push(p);
-          }
-        });
+        players.forEach(p => { if (!p.isBankrupt) { if (!buckets[p.pos]) buckets[p.pos] = []; buckets[p.pos].push(p); } });
         Object.keys(buckets).forEach(posStr => {
-          const list = buckets[posStr];
-          const t = tiles[parseInt(posStr)];
-          if (!t) return;
+          const list = buckets[posStr]; const t = tiles[parseInt(posStr)]; if (!t) return;
           list.forEach((p, k) => {
             let ox = 0, oz = 0;
-            if (list.length > 1) {
-              const ang = (k / list.length) * Math.PI * 2;
-              ox = Math.cos(ang) * (t.tileW * 0.25);
-              oz = Math.sin(ang) * (t.tileW * 0.25);
-            }
-            if (p.pawnMesh) {
-              p.pawnMesh.position.set(t.x + ox, t.y + 0.25 + (p.hopOffsetY || 0), t.z + oz);
-              p.pawnMesh.visible = !p.isBankrupt;
-            }
+            if (list.length > 1) { const ang = (k / list.length) * Math.PI * 2; ox = Math.cos(ang) * (t.tileW * 0.25); oz = Math.sin(ang) * (t.tileW * 0.25); }
+            if (p.pawnMesh) { p.pawnMesh.position.set(t.x + ox, t.y + 0.25 + (p.hopOffsetY || 0), t.z + oz); p.pawnMesh.visible = !p.isBankrupt; }
           });
         });
       }
@@ -7260,8 +8442,7 @@
         const leftCol = document.getElementById('tycoon-players-col-left');
         const rightCol = document.getElementById('tycoon-players-col-right');
         if (!leftCol) return;
-        leftCol.innerHTML = '';
-        if (rightCol) rightCol.innerHTML = '';
+        leftCol.innerHTML = ''; if (rightCol) rightCol.innerHTML = '';
 
         players.forEach((p, idx) => {
           const isCur = (idx === activePlayerIdx);
@@ -7281,9 +8462,7 @@
 
           card.innerHTML = `
             <div style="display:flex; align-items:center; gap:9px;">
-              <div class="rm10-avatar-box" style="border-color:${p.color};">
-                <img src="${p.img}" alt="${p.name}">
-              </div>
+              <div class="rm10-avatar-box" style="border-color:${p.color};"><img src="${p.img}" alt="${p.name}"></div>
               <div style="flex:1; min-width:0;">
                 <div style="display:flex; justify-content:space-between; align-items:center;">
                   <span style="font-size:12px; font-weight:900; color:#FFFFFF; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${p.name}</span>
@@ -7305,15 +8484,12 @@
               <span>🎫 彩票: <b style="color:#EC4899;">#${p.lotteryTicket}</b></span>
             </div>
           `;
-
-          if (idx < 4 || !rightCol) leftCol.appendChild(card);
-          else rightCol.appendChild(card);
+          if (idx < 4 || !rightCol) leftCol.appendChild(card); else rightCol.appendChild(card);
         });
       }
 
       function renderCardHand() {
-        const handEl = document.getElementById('rm10-card-hand');
-        if (!handEl) return;
+        const handEl = document.getElementById('rm10-card-hand'); if (!handEl) return;
         const p = players[activePlayerIdx];
         if (!p || p.isAI || p.cards.length === 0) {
           handEl.innerHTML = `<span style="font-size:11px; color:#94A3B8; padding:4px 10px;">${p && p.isAI ? '🤖 当前为 AI 回合...' : '🃏 暂无手牌，经过道具店可购买【💣力压地雷】等道具！'}</span>`;
@@ -7340,26 +8516,34 @@
         const mEl = document.getElementById('tycoon-map-meta');
         const lEl = document.getElementById('tycoon-lottery-pool');
         if (rEl) rEl.innerText = `第 ${roundCount} 轮`;
-        if (mEl) mEl.innerText = `${cfg.mapSize === 48 ? '小地图' : (cfg.mapSize === 64 ? '中地图' : '大地图')} (${cfg.mapSize}格) • 山路十八弯`;
+        if (mEl) mEl.innerText = `${cfg.mapSize}格 • ${hasUserEditedProject ? '自定义地图' : '山路十八弯'}`;
         if (lEl) lEl.innerText = `⚙️ ${lotteryPool.toLocaleString()}`;
       }
 
-      // =========================================================================
-      // 7. 摄像机与选格
-      // =========================================================================
       function updateCameraPosition() {
         if (!camera) return;
-        const cur = players[activePlayerIdx];
-        if (cameraMode === 'follow' && cur && tiles[cur.pos]) {
-          const t = tiles[cur.pos];
-          targetLookAt.set(t.x, t.y + 0.5, t.z);
-          targetDist = cfg.mapSize === 128 ? 25.0 : 21.0;
-          targetPitch = 0.62;
+        if (!isEditorMode) {
+          const cur = players[activePlayerIdx];
+          if (cameraMode === 'follow' && cur && tiles[cur.pos]) {
+            const t = tiles[cur.pos];
+            targetLookAt.set(t.x, t.y + 0.5, t.z);
+            targetDist = cfg.mapSize >= 120 ? 25.0 : 21.0;
+            targetPitch = 0.62;
+          }
+        } else {
+          // 编辑器 WASD / 方向键平滑平移
+          const panSpd = Math.max(0.25, targetDist * 0.015);
+          const fwd = new THREE.Vector3(-Math.sin(camYaw), 0, -Math.cos(camYaw));
+          const right = new THREE.Vector3(Math.cos(camYaw), 0, -Math.sin(camYaw));
+          if (keysHeld['KeyW'] || keysHeld['ArrowUp']) targetLookAt.addScaledVector(fwd, panSpd);
+          if (keysHeld['KeyS'] || keysHeld['ArrowDown']) targetLookAt.addScaledVector(fwd, -panSpd);
+          if (keysHeld['KeyA'] || keysHeld['ArrowLeft']) targetLookAt.addScaledVector(right, -panSpd);
+          if (keysHeld['KeyD'] || keysHeld['ArrowRight']) targetLookAt.addScaledVector(right, panSpd);
         }
-        camYaw += (targetYaw - camYaw) * 0.08;
-        camPitch += (targetPitch - camPitch) * 0.08;
-        camDist += (targetDist - camDist) * 0.08;
-        curLookAt.lerp(targetLookAt, 0.1);
+        camYaw += (targetYaw - camYaw) * 0.1;
+        camPitch += (targetPitch - camPitch) * 0.1;
+        camDist += (targetDist - camDist) * 0.1;
+        curLookAt.lerp(targetLookAt, 0.14);
 
         const cx = curLookAt.x + camDist * Math.cos(camPitch) * Math.sin(camYaw);
         const cy = curLookAt.y + camDist * Math.sin(camPitch);
@@ -7372,14 +8556,12 @@
         playSound('click');
         const btn = document.getElementById('btn-tycoon-cam');
         if (cameraMode === 'follow') {
-          cameraMode = 'isometric';
-          targetLookAt.set(0, 0, 0);
-          targetDist = cfg.mapSize === 128 ? 84.0 : (cfg.mapSize === 64 ? 56.0 : 44.0);
+          cameraMode = 'isometric'; targetLookAt.set(0, 0, 0);
+          targetDist = cfg.mapSize >= 120 ? 84.0 : (cfg.mapSize === 64 ? 56.0 : 44.0);
           targetPitch = 0.72;
           if (btn) btn.innerText = '🏙️ 视角: 全景俯瞰';
         } else if (cameraMode === 'isometric') {
-          cameraMode = 'orbit';
-          targetLookAt.set(0, 0, 0);
+          cameraMode = 'orbit'; targetLookAt.set(0, 0, 0);
           if (btn) btn.innerText = '📐 视角: 自由拖拽';
         } else {
           cameraMode = 'follow';
@@ -7403,19 +8585,14 @@
         document.getElementById('inspector-tile-type').innerText = t.subType;
         document.getElementById('inspector-tile-desc').innerText = t.desc;
         const propsEl = document.getElementById('inspector-tile-props');
-        if (t.type === 'property') {
-          propsEl.innerHTML = `<span>归属: ${t.owner ? t.owner.name.split(' ')[0] + ' Lv.' + t.level : '无主'}</span><span>租金: ⚙️${calculateRent(t) || t.rent}</span>`;
-        } else {
-          propsEl.innerHTML = `<span>特殊机制格</span><span>齿轮币体系</span>`;
-        }
+        propsEl.innerHTML = t.type === 'property'
+          ? `<span>归属: ${t.owner ? t.owner.name.split(' ')[0] + ' Lv.' + t.level : '无主'}</span><span>租金: ⚙️${calculateRent(t) || t.rent}</span>`
+          : `<span>特殊机制格</span><span>齿轮币体系</span>`;
       }
 
       function focusSelectedTile() {
-        const t = tiles[selectedTileIdx];
-        if (!t) return;
-        cameraMode = 'orbit';
-        targetLookAt.set(t.x, t.y + 0.5, t.z);
-        targetDist = 18.0;
+        const t = tiles[selectedTileIdx]; if (!t) return;
+        cameraMode = 'orbit'; targetLookAt.set(t.x, t.y + 0.5, t.z); targetDist = 18.0;
         document.getElementById('btn-tycoon-cam').innerText = '📐 视角: 自由拖拽';
       }
 
@@ -7424,106 +8601,45 @@
         if (el) el.innerText = txt;
       }
 
-      // =========================================================================
-      // 8. 道具手牌使用 & 力压地雷埋设
-      // =========================================================================
       let pendingMineCardIdx = -1;
-
       function useCard(idx) {
-        if (isMoving || isRollingDice) return;
+        if (isMoving || isRollingDice || isEditorMode) return;
         const p = players[activePlayerIdx];
         if (!p || p.isAI || !p.cards[idx]) return;
         const card = p.cards[idx];
+        if ((p.hospitalDays > 0 || p.cageDays > 0) && card.id !== 'bail') { setLog('⚠️ 住院或囚笼中仅可使用【🕊️ 免罪特赦卡】！'); return; }
+        if (card.id === 'landmine') { pendingMineCardIdx = idx; document.getElementById('modal-tycoon-mine').classList.remove('hidden'); playSound('open'); return; }
+        p.cards.splice(idx, 1); playSound('upgrade'); renderCardHand(); renderPlayerCards();
 
-        if ((p.hospitalDays > 0 || p.cageDays > 0) && card.id !== 'bail') {
-          setLog('⚠️ 住院或囚笼中仅可使用【🕊️ 免罪特赦卡】！');
-          return;
-        }
-
-        if (card.id === 'landmine') {
-          pendingMineCardIdx = idx;
-          document.getElementById('modal-tycoon-mine').classList.remove('hidden');
-          playSound('open');
-          return;
-        }
-
-        p.cards.splice(idx, 1);
-        playSound('upgrade');
-        renderCardHand();
-        renderPlayerCards();
-
-        if (card.id === 'remote_dice') {
-          document.getElementById('modal-tycoon-remote-dice').classList.remove('hidden');
-        } else if (card.id === 'turtle') {
-          setLog(`🐢【乌龟卡】${p.name} 使用乌龟卡，稳步前移 1 步！`);
-          startPawnHopMovement(p, 1, false);
-        } else if (card.id === 'boost') {
-          const r1 = Math.floor(Math.random() * 6) + 1;
-          const total = r1 + 4;
-          updateMultiDiceUI([r1], total);
-          setLog(`🚀【超级加速卡】掷出 ${r1} 再加 4 步，共狂飙 ${total} 步！`);
-          startPawnHopMovement(p, total, false);
-        } else if (card.id === 'roadblock') {
-          const targetIdx = (p.pos + 3) % tiles.length;
-          tiles[targetIdx].trap = 'roadblock';
-          updateTileTrapMesh(tiles[targetIdx]);
-          setLog(`🚧【路障卡】已在前方 #${targetIdx}【${tiles[targetIdx].name}】部署能量路障！`);
-        } else if (card.id === 'swap') {
+        if (card.id === 'remote_dice') document.getElementById('modal-tycoon-remote-dice').classList.remove('hidden');
+        else if (card.id === 'turtle') { setLog(`🐢【乌龟卡】${p.name} 稳步前移 1 步！`); startPawnHopMovement(p, 1, false); }
+        else if (card.id === 'boost') { const r1 = Math.floor(Math.random() * 6) + 1; updateMultiDiceUI([r1], r1 + 4); setLog(`🚀【超级加速卡】共前进 ${r1 + 4} 步！`); startPawnHopMovement(p, r1 + 4, false); }
+        else if (card.id === 'roadblock') { const ti = (p.pos + 3) % tiles.length; tiles[ti].trap = 'roadblock'; updateTileTrapMesh(tiles[ti]); setLog(`🚧【路障卡】已在 #${ti} 放置路障！`); }
+        else if (card.id === 'swap') {
           const rivals = players.filter(x => x.id !== p.id && !x.isBankrupt);
-          if (rivals.length > 0) {
-            const target = rivals[Math.floor(Math.random() * rivals.length)];
-            const tmp = p.pos; p.pos = target.pos; target.pos = tmp;
-            updatePawnsPlacement();
-            setLog(`🛸【量子换位】${p.name} 与 ${target.name} 瞬间互换了位置！`);
-          }
+          if (rivals.length > 0) { const tg = rivals[Math.floor(Math.random() * rivals.length)]; const tmp = p.pos; p.pos = tg.pos; tg.pos = tmp; updatePawnsPlacement(); setLog(`🛸【量子换位】${p.name} 与 ${tg.name} 互换位置！`); }
         } else if (card.id === 'freeze') {
-          const rivalProps = tiles.filter(t => t.owner && t.owner.id !== p.id && t.frozenTurns === 0);
-          if (rivalProps.length > 0) {
-            rivalProps.sort((a, b) => calculateRent(b) - calculateRent(a));
-            const targetT = rivalProps[0];
-            targetT.frozenTurns = 2;
-            refreshTileTexture(targetT);
-            setLog(`🛑【停业查封】查封了 ${targetT.owner.name} 的【${targetT.name}】2 轮，路过免租！`);
-          }
+          const rp = tiles.filter(t => t.owner && t.owner.id !== p.id && t.frozenTurns === 0).sort((a, b) => calculateRent(b) - calculateRent(a));
+          if (rp.length > 0) { rp[0].frozenTurns = 2; refreshTileTexture(rp[0]); setLog(`🛑【停业查封】查封了【${rp[0].name}】2轮！`); }
         } else if (card.id === 'steal') {
-          const rivals = players.filter(x => x.id !== p.id && !x.isBankrupt && x.cash > 0);
-          if (rivals.length > 0) {
-            rivals.sort((a, b) => b.cash - a.cash);
-            const target = rivals[0];
-            const amt = Math.min(1200, target.cash);
-            target.cash -= amt; p.cash += amt;
-            playSound('cash'); renderPlayerCards();
-            setLog(`💸【齿轮掠夺】${p.name} 从 ${target.name} 掠夺了 ⚙️${amt.toLocaleString()} 齿轮币！`);
-          }
-        } else if (card.id === 'bail') {
-          p.hospitalDays = 0; p.cageDays = 0;
-          renderPlayerCards();
-          setLog(`🕊️【免罪特赦】${p.name} 解除禁锢，恢复自由行动！`);
-        } else if (card.id === 'upgrade_card') {
-          const myProps = tiles.filter(t => t.owner && t.owner.id === p.id && t.level < 3);
-          if (myProps.length > 0) {
-            const t = myProps[0]; t.level++;
-            updateTileBuildingMesh(t); refreshTileTexture(t);
-            setLog(`🏗️【快速加盖】名下【${t.name}】直接升至 Lv.${t.level}！`);
-          } else {
-            p.cash += 800; renderPlayerCards();
-            setLog('🏗️【快速加盖】暂无可升级地产，折现 +⚙️800 齿轮币！');
-          }
+          const rv = players.filter(x => x.id !== p.id && !x.isBankrupt && x.cash > 0).sort((a, b) => b.cash - a.cash);
+          if (rv.length > 0) { const amt = Math.min(1200, rv[0].cash); rv[0].cash -= amt; p.cash += amt; playSound('cash'); renderPlayerCards(); setLog(`💸【齿轮掠夺】抢夺了 ${rv[0].name} ⚙️${amt}！`); }
+        } else if (card.id === 'bail') { p.hospitalDays = 0; p.cageDays = 0; renderPlayerCards(); setLog(`🕊️【免罪特赦】${p.name} 恢复自由行动！`); }
+        else if (card.id === 'upgrade_card') {
+          const mp = tiles.filter(t => t.owner && t.owner.id === p.id && t.level < 3);
+          if (mp.length > 0) { mp[0].level++; updateTileBuildingMesh(mp[0]); refreshTileTexture(mp[0]); setLog(`🏗️【快速加盖】${mp[0].name} 升至 Lv.${mp[0].level}！`); }
+          else { p.cash += 800; renderPlayerCards(); setLog('🏗️【快速加盖】折现 +⚙️800！'); }
         }
       }
 
       function placeLandmineAt(offset) {
         document.getElementById('modal-tycoon-mine').classList.add('hidden');
-        const p = players[activePlayerIdx];
-        if (!p || pendingMineCardIdx < 0) return;
-        p.cards.splice(pendingMineCardIdx, 1);
-        pendingMineCardIdx = -1;
-        const targetIdx = (p.pos + offset) % tiles.length;
-        tiles[targetIdx].trap = 'landmine';
-        updateTileTrapMesh(tiles[targetIdx]);
-        playSound('upgrade');
-        renderCardHand(); renderPlayerCards();
-        setLog(`💣【力压地雷】已在前方 #${targetIdx}【${tiles[targetIdx].name}】埋下力压地雷！踩中者将被炸进医院！`);
+        const p = players[activePlayerIdx]; if (!p || pendingMineCardIdx < 0) return;
+        p.cards.splice(pendingMineCardIdx, 1); pendingMineCardIdx = -1;
+        const ti = (p.pos + offset) % tiles.length;
+        tiles[ti].trap = 'landmine'; updateTileTrapMesh(tiles[ti]);
+        playSound('upgrade'); renderCardHand(); renderPlayerCards();
+        setLog(`💣【力压地雷】已在前方 #${ti}【${tiles[ti].name}】埋下力压地雷！`);
       }
 
       function executeRemoteRoll(num) {
@@ -7534,63 +8650,36 @@
         startPawnHopMovement(p, num, false);
       }
 
-      // =========================================================================
-      // 9. 1~3颗骰子投掷、跳步、坐骑护盾抵挡逻辑
-      // =========================================================================
       function updateMultiDiceUI(rolls, total) {
-        const d1 = document.getElementById('rm10-die-1');
-        const d2 = document.getElementById('rm10-die-2');
-        const d3 = document.getElementById('rm10-die-3');
-        if (d1) d1.innerText = rolls[0] || '-';
-        if (d2) d2.innerText = rolls[1] || '-';
-        if (d3) d3.innerText = rolls[2] || '-';
+        ['rm10-die-1', 'rm10-die-2', 'rm10-die-3'].forEach((id, i) => {
+          const el = document.getElementById(id); if (el) el.innerText = rolls[i] || '-';
+        });
         document.getElementById('rm10-dice-total').innerText = `${total} 步`;
       }
 
       function rollDice() {
-        if (isMoving || isRollingDice || players.length === 0) return;
+        if (isMoving || isRollingDice || isEditorMode || players.length === 0) return;
         const p = players[activePlayerIdx];
         if (p.isBankrupt) { advanceTurn(); return; }
-
         if (p.hospitalDays > 0) {
-          p.hospitalDays--;
-          renderPlayerCards(); playSound('click');
-          setLog(p.hospitalDays === 0 ? `🏥【赛博医院】${p.name} 出院！下回合恢复自由。` : `🏥【赛博医院】${p.name} 住院休养中，剩余 ${p.hospitalDays} 天！`);
-          setTimeout(advanceTurn, 850);
-          return;
+          p.hospitalDays--; renderPlayerCards(); playSound('click');
+          setLog(p.hospitalDays === 0 ? `🏥【赛博医院】${p.name} 出院！` : `🏥【赛博医院】${p.name} 住院休养中，剩余 ${p.hospitalDays} 天！`);
+          setTimeout(advanceTurn, 850); return;
         }
-
         if (p.cageDays > 0) {
-          const r1 = Math.floor(Math.random() * 6) + 1;
-          const r2 = Math.floor(Math.random() * 6) + 1;
+          const r1 = Math.floor(Math.random() * 6) + 1, r2 = Math.floor(Math.random() * 6) + 1;
           updateMultiDiceUI([r1, r2], r1 + r2);
-          if (r1 === r2) {
-            p.cageDays = 0; playSound('upgrade'); renderPlayerCards();
-            setLog(`🔒【越狱成功】${p.name} 掷出双数 (${r1}+${r2}) 挣脱机械囚笼！`);
-            startPawnHopMovement(p, r1 + r2, false);
-            return;
-          } else if (p.isAI && p.cash >= 2500) {
-            p.cash -= 800; p.cageDays = 0; playSound('cash'); renderPlayerCards();
-            setLog(`🔒【保释脱困】${p.name} 支付 ⚙️800 脱离机械囚笼！`);
-            startPawnHopMovement(p, r1 + r2, false);
-            return;
-          } else {
-            p.cageDays--; playSound('bump'); renderPlayerCards();
-            setLog(`🔒【机械囚笼】${p.name} 未能脱困（剩余 ${p.cageDays} 回合）！`);
-            setTimeout(advanceTurn, 850);
-            return;
-          }
+          if (r1 === r2) { p.cageDays = 0; playSound('upgrade'); renderPlayerCards(); setLog(`🔒【越狱成功】${p.name} 掷出双数挣脱机械囚笼！`); startPawnHopMovement(p, r1 + r2, false); return; }
+          if (p.isAI && p.cash >= 2500) { p.cash -= 800; p.cageDays = 0; playSound('cash'); renderPlayerCards(); setLog(`🔒【保释脱困】${p.name} 支付 ⚙️800 脱离机械囚笼！`); startPawnHopMovement(p, r1 + r2, false); return; }
+          p.cageDays--; playSound('bump'); renderPlayerCards(); setLog(`🔒【机械囚笼】${p.name} 未能脱困（剩余 ${p.cageDays} 回合）！`); setTimeout(advanceTurn, 850); return;
         }
 
         const cnt = p.diceCount || 1;
-        isRollingDice = true;
-        playSound('dice');
+        isRollingDice = true; playSound('dice');
         ['rm10-die-1', 'rm10-die-2', 'rm10-die-3'].forEach(id => document.getElementById(id).classList.add('rolling'));
-
         const finalRolls = Array.from({ length: cnt }, () => Math.floor(Math.random() * 6) + 1);
         const totalSteps = finalRolls.reduce((a, b) => a + b, 0);
         let timer = 0;
-
         const anim = setInterval(() => {
           timer += 60;
           const tmp = Array.from({ length: cnt }, () => Math.floor(Math.random() * 6) + 1);
@@ -7600,67 +8689,36 @@
             ['rm10-die-1', 'rm10-die-2', 'rm10-die-3'].forEach(id => document.getElementById(id).classList.remove('rolling'));
             updateMultiDiceUI(finalRolls, totalSteps);
             isRollingDice = false;
-
-            const isDouble = (cnt >= 2 && finalRolls[0] === finalRolls[1]);
-            startPawnHopMovement(p, totalSteps, isDouble);
+            startPawnHopMovement(p, totalSteps, cnt >= 2 && finalRolls[0] === finalRolls[1]);
           }
         }, 60);
       }
 
       function startPawnHopMovement(p, steps, bonusTurn) {
-        isMoving = true;
-        let count = 0;
-        let stoppedByTrap = false;
-
+        isMoving = true; let count = 0; let stoppedByTrap = false;
         const stepInterval = setInterval(() => {
-          count++;
-          p.pos = (p.pos + 1) % tiles.length;
-          playSound('hop');
+          count++; p.pos = (p.pos + 1) % tiles.length; playSound('hop');
+          p.hopOffsetY = 0.65; setTimeout(() => { p.hopOffsetY = 0; updatePawnsPlacement(); }, 100);
+          if (p.pos === 0) { p.cash += 2000; roundCount++; playSound('cash'); setLog(`🏁【经过起点】${p.name} 领取工资 +⚙️2,000！`); triggerLotteryDraw(); }
 
-          p.hopOffsetY = 0.65;
-          setTimeout(() => { p.hopOffsetY = 0; updatePawnsPlacement(); }, 100);
-
-          if (p.pos === 0) {
-            p.cash += 2000;
-            roundCount++;
-            playSound('cash');
-            setLog(`🏁【经过起点】${p.name} 领取工资 +⚙️2,000 齿轮币！`);
-            triggerLotteryDraw();
-          }
-
-          // 检测【路障】与【力压地雷】
           const curTile = tiles[p.pos];
           if (curTile && curTile.trap === 'roadblock') {
-            curTile.trap = null;
-            updateTileTrapMesh(curTile);
-            stoppedByTrap = true;
-            setLog(`🚧【路障拦截】${p.name} 撞上路障，被迫停在【${curTile.name}】！`);
+            curTile.trap = null; updateTileTrapMesh(curTile); stoppedByTrap = true;
+            setLog(`🚧【路障拦截】${p.name} 撞上路障停在【${curTile.name}】！`);
           } else if (curTile && curTile.trap === 'landmine') {
-            curTile.trap = null;
-            updateTileTrapMesh(curTile);
-            clearInterval(stepInterval);
+            curTile.trap = null; updateTileTrapMesh(curTile); clearInterval(stepInterval);
             if (p.mountShieldMine > 0) {
-              p.mountShieldMine--;
-              playSound('shield');
-              renderPlayerCards();
-              const msg = `🚛【幻工重卡硬抗】轰隆！${p.name} 的幻工重卡成功抵挡了 1 次【力压地雷】爆炸，安然无恙！`;
+              p.mountShieldMine--; playSound('shield'); renderPlayerCards();
+              const msg = `🚛【幻工重卡硬抗】${p.name} 成功抵挡了 1 次【力压地雷】爆炸！`;
               setLog(msg);
-              if (!p.isAI) showEventModal('🚛', '重卡抵挡地雷！', msg, () => finishTurn(false));
-              else setTimeout(() => finishTurn(false), 1000);
+              if (!p.isAI) showEventModal('🚛', '重卡抵挡地雷！', msg, () => finishTurn(false)); else setTimeout(() => finishTurn(false), 1000);
             } else {
-              sendToHospital(p, `💣【力压地雷引爆】${p.name} 踩中玩家埋下的力压地雷！直接被炸进【赛博医院】住院 3 天！`);
+              sendToHospital(p, `💣【力压地雷引爆】${p.name} 被炸进【赛博医院】住院 3 天！`);
             }
             return;
           }
-
-          updatePawnsPlacement();
-          renderPlayerCards();
-          selectTile(p.pos);
-
-          if (count >= steps || stoppedByTrap) {
-            clearInterval(stepInterval);
-            setTimeout(() => onPlayerLanded(p, p.pos, bonusTurn && !stoppedByTrap), 300);
-          }
+          updatePawnsPlacement(); renderPlayerCards(); selectTile(p.pos);
+          if (count >= steps || stoppedByTrap) { clearInterval(stepInterval); setTimeout(() => onPlayerLanded(p, p.pos, bonusTurn && !stoppedByTrap), 300); }
         }, 200);
       }
 
@@ -7669,286 +8727,154 @@
         const winners = players.filter(p => !p.isBankrupt && p.lotteryTicket === winNum);
         if (winners.length > 0) {
           const prize = Math.floor(lotteryPool / winners.length);
-          winners.forEach(w => { w.cash += prize; });
-          playSound('victory');
+          winners.forEach(w => { w.cash += prize; }); playSound('victory');
           setLog(`🎉【彩票开奖】幸运号 #${winNum}！${winners.map(w => w.name).join('、')} 独揽 ⚙️${prize.toLocaleString()}！`);
           lotteryPool = 3500;
-        } else {
-          lotteryPool += 1000;
-        }
+        } else lotteryPool += 1000;
         updateTopMetaUI();
       }
 
       function sendToHospital(p, reasonText) {
         const hospIdx = tiles.findIndex(t => t.type === 'hospital');
-        p.pos = hospIdx >= 0 ? hospIdx : 0;
-        p.hospitalDays = 3;
-        playSound('bump');
-        updatePawnsPlacement();
-        renderPlayerCards();
-        selectTile(p.pos);
-        if (!p.isAI) {
-          showEventModal('🏥', '强制住院隔离 3 天！', reasonText, () => finishTurn(false));
-        } else {
-          setLog(reasonText);
-          setTimeout(() => finishTurn(false), 1100);
-        }
+        p.pos = hospIdx >= 0 ? hospIdx : 0; p.hospitalDays = 3; playSound('bump');
+        updatePawnsPlacement(); renderPlayerCards(); selectTile(p.pos);
+        if (!p.isAI) showEventModal('🏥', '强制住院隔离 3 天！', reasonText, () => finishTurn(false));
+        else { setLog(reasonText); setTimeout(() => finishTurn(false), 1100); }
       }
 
       function onPlayerLanded(p, tileIdx, bonusTurn) {
-        const t = tiles[tileIdx];
-        if (!t) { finishTurn(bonusTurn); return; }
-
+        const t = tiles[tileIdx]; if (!t) { finishTurn(bonusTurn); return; }
         if (t.type === 'emp_grid') {
           if (p.mountShieldEmp > 0) {
-            p.mountShieldEmp--;
-            playSound('shield');
-            renderPlayerCards();
-            const msg = `🛡️【坐骑绝缘护盾】滋滋——！${p.name} 的【${p.mountName}】成功抵挡了 1 次【电子笼网】高压电击，免于住院！`;
+            p.mountShieldEmp--; playSound('shield'); renderPlayerCards();
+            const msg = `🛡️【坐骑绝缘护盾】${p.name} 的【${p.mountName}】抵挡了 1 次【电子笼网】电击！`;
             if (!p.isAI) showEventModal(p.mountIcon, '坐骑抵挡电子笼网！', msg, () => finishTurn(bonusTurn));
             else { setLog(msg); setTimeout(() => finishTurn(bonusTurn), 1000); }
-          } else {
-            sendToHospital(p, `⚡【电子笼网电击】${p.name} 遭遇高压脉冲电击！直接被电进【赛博医院】住院 3 天！`);
-          }
+          } else sendToHospital(p, `⚡【电子笼网电击】${p.name} 直接被电进【赛博医院】住院 3 天！`);
         } else if (t.type === 'hospital') {
-          if (!p.isAI) {
-            document.getElementById('tycoon-hosp-cash').innerText = `⚙️ ${p.cash.toLocaleString()}`;
-            document.getElementById('modal-tycoon-hospital').classList.remove('hidden');
-            playSound('open');
-          } else {
-            setLog(`🏥【赛博医院】${p.name} 经过医院体检正常。`);
-            setTimeout(() => finishTurn(bonusTurn), 800);
-          }
+          if (!p.isAI) { document.getElementById('tycoon-hosp-cash').innerText = `⚙️ ${p.cash.toLocaleString()}`; document.getElementById('modal-tycoon-hospital').classList.remove('hidden'); playSound('open'); }
+          else { setLog(`🏥【赛博医院】${p.name} 体检正常。`); setTimeout(() => finishTurn(bonusTurn), 800); }
         } else if (t.type === 'cage') {
           p.cageDays = 2; playSound('bump'); renderPlayerCards();
-          const msg = `🔒【机械囚笼】${p.name} 落入机械囚笼被困 2 天！`;
-          if (!p.isAI) showEventModal('🔒', '进入机械囚笼！', msg, () => finishTurn(false));
-          else { setLog(msg); setTimeout(() => finishTurn(false), 900); }
+          const msg = `🔒【机械囚笼】${p.name} 被困机械囚笼 2 天！`;
+          if (!p.isAI) showEventModal('🔒', '进入机械囚笼！', msg, () => finishTurn(false)); else { setLog(msg); setTimeout(() => finishTurn(false), 900); }
         } else if (t.type === 'bank') {
           p.cash += 1000; playSound('cash'); renderPlayerCards();
           if (!p.isAI) openBankModal(p);
-          else {
-            if (p.cash > 6000) { p.cash -= 2000; p.bankDeposit += 2000; }
-            setLog(`🏦【中央银行】${p.name} 领取红利 +⚙️1,000 齿轮币！`);
-            setTimeout(() => finishTurn(bonusTurn), 900);
-          }
+          else { if (p.cash > 6000) { p.cash -= 2000; p.bankDeposit += 2000; } setLog(`🏦【中央银行】${p.name} 领红利 +⚙️1,000！`); setTimeout(() => finishTurn(bonusTurn), 900); }
         } else if (t.type === 'shop') {
           if (!p.isAI) openShopModal(p);
-          else {
-            if (p.cash >= 1500 && p.cards.length < 5) {
-              const c = CARD_CATALOG[Math.floor(Math.random() * CARD_CATALOG.length)];
-              p.cash -= c.price; p.cards.push({ ...c }); playSound('cash');
-              setLog(`🛠️【道具店】${p.name} 购入了【${c.icon} ${c.name}】！`);
-            }
-            renderPlayerCards();
-            setTimeout(() => finishTurn(bonusTurn), 900);
-          }
+          else { if (p.cash >= 1500 && p.cards.length < 5) { const c = CARD_CATALOG[Math.floor(Math.random() * CARD_CATALOG.length)]; p.cash -= c.price; p.cards.push({ ...c }); playSound('cash'); } renderPlayerCards(); setTimeout(() => finishTurn(bonusTurn), 900); }
         } else if (t.type === 'lottery') {
           if (p.cash >= 200) {
-            p.cash -= 200; lotteryPool += 500;
-            p.lotteryTicket = (10 + Math.floor(Math.random() * 89)).toString();
+            p.cash -= 200; lotteryPool += 500; p.lotteryTicket = (10 + Math.floor(Math.random() * 89)).toString();
             playSound('cash'); updateTopMetaUI(); renderPlayerCards();
             const msg = `🎰 ${p.name} 花费 ⚙️200 购得幸运彩票 #${p.lotteryTicket}！`;
-            if (!p.isAI) showEventModal('🎰', '购入幸运彩票！', msg, () => finishTurn(bonusTurn));
-            else { setLog(msg); setTimeout(() => finishTurn(bonusTurn), 900); }
+            if (!p.isAI) showEventModal('🎰', '购入幸运彩票！', msg, () => finishTurn(bonusTurn)); else { setLog(msg); setTimeout(() => finishTurn(bonusTurn), 900); }
           } else setTimeout(() => finishTurn(bonusTurn), 600);
         } else if (t.type === 'portal') {
           const portals = tiles.filter(x => x.type === 'portal' && x.index !== t.index);
           const dest = portals.length > 0 ? portals[Math.floor(Math.random() * portals.length)] : tiles[(t.index + 8) % tiles.length];
           p.pos = dest.index; playSound('resonance'); updatePawnsPlacement(); selectTile(p.pos);
-          const msg = `🌀【量子折跃】${p.name} 穿越空间虫洞，瞬移至 #${dest.index}【${dest.name}】！`;
-          if (!p.isAI) showEventModal('🌀', '量子传送门激活！', msg, () => finishTurn(bonusTurn));
-          else { setLog(msg); setTimeout(() => finishTurn(bonusTurn), 900); }
+          const msg = `🌀【量子折跃】${p.name} 瞬移至 #${dest.index}【${dest.name}】！`;
+          if (!p.isAI) showEventModal('🌀', '量子传送门激活！', msg, () => finishTurn(bonusTurn)); else { setLog(msg); setTimeout(() => finishTurn(bonusTurn), 900); }
         } else if (t.type === 'reward') {
           let msg = '';
-          if (Math.random() < 0.5) {
-            p.cash += 2000; playSound('cash');
-            msg = `🎁【幸运奖励】获得政府齿轮币补贴 +⚙️2,000！`;
-          } else {
-            const c = CARD_CATALOG[Math.floor(Math.random() * CARD_CATALOG.length)];
-            if (p.cards.length < 6) p.cards.push({ ...c }); playSound('upgrade');
-            msg = `🎁【幸运盲盒】天降好运，获赠【${c.icon} ${c.name}】！`;
-          }
+          if (Math.random() < 0.5) { p.cash += 2000; playSound('cash'); msg = `🎁【幸运奖励】获政府补贴 +⚙️2,000！`; }
+          else { const c = CARD_CATALOG[Math.floor(Math.random() * CARD_CATALOG.length)]; if (p.cards.length < 6) p.cards.push({ ...c }); playSound('upgrade'); msg = `🎁【幸运盲盒】获赠【${c.icon} ${c.name}】！`; }
           renderPlayerCards(); renderCardHand();
-          if (!p.isAI) showEventModal('🎁', '幸运机会奖励！', msg, () => finishTurn(bonusTurn));
-          else { setLog(msg); setTimeout(() => finishTurn(bonusTurn), 900); }
+          if (!p.isAI) showEventModal('🎁', '幸运机会奖励！', msg, () => finishTurn(bonusTurn)); else { setLog(msg); setTimeout(() => finishTurn(bonusTurn), 900); }
         } else if (t.type === 'penalty') {
-          const fine = 1000 + p.propertiesCount * 200;
-          playSound('bump');
-          deductCashOrBankrupt(p, fine, null, `⚠️【厄运惩罚】反应堆排热与维护查税，扣除 ⚙️${fine.toLocaleString()} 齿轮币！`, () => finishTurn(bonusTurn));
+          const fine = 1000 + p.propertiesCount * 200; playSound('bump');
+          deductCashOrBankrupt(p, fine, null, `⚠️【厄运惩罚】排热查税扣除 ⚙️${fine.toLocaleString()}！`, () => finishTurn(bonusTurn));
         } else if (t.type === 'property') {
           if (!t.owner) {
             if (!p.isAI) showPropertyModal(t, 'buy');
-            else {
-              if (p.cash >= t.price * 1.2) {
-                p.cash -= t.price; t.owner = p; t.level = 1; p.propertiesCount++;
-                updateTileBuildingMesh(t); refreshTileTexture(t); playSound('cash');
-                setLog(`🏠【购置地契】${p.name} 买下【${t.name}】！`);
-              }
-              renderPlayerCards(); setTimeout(() => finishTurn(bonusTurn), 850);
-            }
+            else { if (p.cash >= t.price * 1.2) { p.cash -= t.price; t.owner = p; t.level = 1; p.propertiesCount++; updateTileBuildingMesh(t); refreshTileTexture(t); playSound('cash'); } renderPlayerCards(); setTimeout(() => finishTurn(bonusTurn), 850); }
           } else if (t.owner.id === p.id) {
             if (t.level < 3) {
               if (!p.isAI) showPropertyModal(t, 'upgrade');
-              else {
-                const upCost = calculateUpgradeCost(t);
-                if (p.cash >= upCost * 1.35) {
-                  p.cash -= upCost; t.level++;
-                  updateTileBuildingMesh(t); refreshTileTexture(t); playSound('upgrade');
-                  setLog(`🏗️【加盖升级】${p.name} 将【${t.name}】升级至 Lv.${t.level}！`);
-                }
-                renderPlayerCards(); setTimeout(() => finishTurn(bonusTurn), 850);
-              }
+              else { const uc = calculateUpgradeCost(t); if (p.cash >= uc * 1.35) { p.cash -= uc; t.level++; updateTileBuildingMesh(t); refreshTileTexture(t); playSound('upgrade'); } renderPlayerCards(); setTimeout(() => finishTurn(bonusTurn), 850); }
             } else setTimeout(() => finishTurn(bonusTurn), 700);
           } else {
             const rent = calculateRent(t);
-            if (rent === 0) {
-              setLog(`🛑【停业免租】${t.owner.name} 的【${t.name}】已被查封，免费通行！`);
-              setTimeout(() => finishTurn(bonusTurn), 850);
-            } else {
-              deductCashOrBankrupt(p, rent, t.owner, `💸【缴纳过路费】${p.name} 路过 ${t.owner.name} 的【${t.name}】，支付 ⚙️${rent.toLocaleString()}！`, () => finishTurn(bonusTurn));
-            }
+            if (rent === 0) { setLog(`🛑【停业免租】${t.owner.name} 的【${t.name}】免收租金！`); setTimeout(() => finishTurn(bonusTurn), 850); }
+            else deductCashOrBankrupt(p, rent, t.owner, `💸【缴纳过路费】${p.name} 向 ${t.owner.name} 支付 ⚙️${rent.toLocaleString()}！`, () => finishTurn(bonusTurn));
           }
-        } else {
-          setTimeout(() => finishTurn(bonusTurn), 600);
-        }
+        } else setTimeout(() => finishTurn(bonusTurn), 600);
       }
 
       function deductCashOrBankrupt(p, amount, creditor, msg, doneCb) {
-        if (p.cash >= amount) {
-          p.cash -= amount;
-          if (creditor) { creditor.cash += amount; creditor.totalRentCollected += amount; }
-          playSound('cash');
-        } else if (p.cash + p.bankDeposit >= amount) {
-          const diff = amount - p.cash; p.cash = 0; p.bankDeposit -= diff;
-          if (creditor) { creditor.cash += amount; creditor.totalRentCollected += amount; }
-          playSound('cash');
-        } else {
-          const paid = p.cash + p.bankDeposit;
-          if (creditor) { creditor.cash += paid; creditor.totalRentCollected += paid; }
-          p.isBankrupt = true; p.cash = 0; p.bankDeposit = 0;
-          if (p.pawnMesh) p.pawnMesh.visible = false;
-          playSound('bankrupt');
-          tiles.forEach(t => {
-            if (t.owner && t.owner.id === p.id) {
-              t.owner = creditor || null;
-              if (!creditor) t.level = 0; else creditor.propertiesCount++;
-              updateTileBuildingMesh(t); refreshTileTexture(t);
-            }
-          });
-          msg = `💀【破产清退】${p.name} 资金链断裂宣告破产！名下所有资产已清算！`;
+        if (p.cash >= amount) { p.cash -= amount; if (creditor) { creditor.cash += amount; creditor.totalRentCollected += amount; } playSound('cash'); }
+        else if (p.cash + p.bankDeposit >= amount) { const d = amount - p.cash; p.cash = 0; p.bankDeposit -= d; if (creditor) { creditor.cash += amount; creditor.totalRentCollected += amount; } playSound('cash'); }
+        else {
+          const paid = p.cash + p.bankDeposit; if (creditor) { creditor.cash += paid; creditor.totalRentCollected += paid; }
+          p.isBankrupt = true; p.cash = 0; p.bankDeposit = 0; if (p.pawnMesh) p.pawnMesh.visible = false; playSound('bankrupt');
+          tiles.forEach(t => { if (t.owner && t.owner.id === p.id) { t.owner = creditor || null; if (!creditor) t.level = 0; else creditor.propertiesCount++; updateTileBuildingMesh(t); refreshTileTexture(t); } });
+          msg = `💀【破产清退】${p.name} 宣告破产！`;
         }
         renderPlayerCards(); setLog(msg);
-        if (!p.isAI && !p.isBankrupt && amount >= 500) showEventModal('💸', '齿轮币结算', msg, doneCb);
-        else setTimeout(doneCb, 950);
+        if (!p.isAI && !p.isBankrupt && amount >= 500) showEventModal('💸', '齿轮币结算', msg, doneCb); else setTimeout(doneCb, 950);
       }
 
       function finishTurn(bonusTurn) {
         isMoving = false;
         const alive = players.filter(p => !p.isBankrupt);
-        if (players.length > 1 && alive.length <= 1) {
-          triggerTycoonVictory(alive[0] || players[0]);
-          return;
-        }
+        if (players.length > 1 && alive.length <= 1) { triggerTycoonVictory(alive[0] || players[0]); return; }
         if (bonusTurn && !players[activePlayerIdx].isBankrupt && players[activePlayerIdx].hospitalDays === 0 && players[activePlayerIdx].cageDays === 0) {
-          setLog(`🎲【双数奖励】${players[activePlayerIdx].name} 掷出同点，奖励再投一次！`);
-          if (players[activePlayerIdx].isAI) setTimeout(rollDice, 800);
-          return;
+          setLog(`🎲【双数奖励】${players[activePlayerIdx].name} 奖励再投一次！`);
+          if (players[activePlayerIdx].isAI) setTimeout(rollDice, 800); return;
         }
         advanceTurn();
       }
 
       function advanceTurn() {
-        let next = (activePlayerIdx + 1) % players.length;
-        let safety = 0;
-        while (players[next].isBankrupt && safety < players.length) {
-          next = (next + 1) % players.length; safety++;
-        }
+        let next = (activePlayerIdx + 1) % players.length; let safety = 0;
+        while (players[next].isBankrupt && safety < players.length) { next = (next + 1) % players.length; safety++; }
         if (next <= activePlayerIdx) {
           tiles.forEach(t => { if (t.frozenTurns > 0) { t.frozenTurns--; refreshTileTexture(t); } });
           players.forEach(p => { if (!p.isBankrupt && p.bankDeposit > 0) p.bankDeposit = Math.floor(p.bankDeposit * 1.1); });
         }
-
-        activePlayerIdx = next;
-        renderPlayerCards(); renderCardHand(); updateTurnBadge(); syncDiceBoxCount();
-
-        const cur = players[activePlayerIdx];
-        const btn = document.getElementById('btn-tycoon-roll');
+        activePlayerIdx = next; renderPlayerCards(); renderCardHand(); updateTurnBadge(); syncDiceBoxCount();
+        const cur = players[activePlayerIdx]; const btn = document.getElementById('btn-tycoon-roll');
         if (cur.isAI) {
           if (btn) { btn.disabled = true; btn.innerText = '🤖 AI 思考操作中...'; }
           setTimeout(() => {
             const viewEl = document.getElementById('view-game-tycoon');
-            if (!viewEl || viewEl.classList.contains('hidden')) return;
-            // AI 买坐骑
-            if (cur.mountId === 'none' && cur.cash >= 4000) {
-              cur.cash -= 3500; equipMountToPlayer(cur, 'truck'); renderPlayerCards(); syncDiceBoxCount();
-              setLog(`🚛【AI提车】${cur.name} 在坐骑车行购置了【幻工重卡】(3骰+防雷防电)！`);
-            }
+            if (!viewEl || viewEl.classList.contains('hidden') || isEditorMode) return;
+            if (cur.mountId === 'none' && cur.cash >= 4000) { cur.cash -= 3500; equipMountToPlayer(cur, 'truck'); renderPlayerCards(); syncDiceBoxCount(); setLog(`🚛【AI提车】${cur.name} 购置了【幻工重卡】！`); }
             rollDice();
           }, 850);
         } else {
-          if (btn) { btn.disabled = false; btn.innerText = '🎲 掷骰子前进 (SPACE)'; }
+          if (btn) { btn.disabled = false; btn.innerText = '🎲 掷骰前进 (SPACE)'; }
           setLog(`【你的回合】可使用手牌道具、逛坐骑车行，或按 SPACE 掷骰前进！`);
         }
       }
 
-      // =========================================================================
-      // 10. 弹窗控制 (地契 / 道具店 / 坐骑车行 / 银行 / 医院)
-      // =========================================================================
       function openGarageModal() {
-        if (isMoving || isRollingDice) return;
-        const p = players[activePlayerIdx];
-        if (!p || p.isAI) { setLog('⚠️ 请在你的回合进入坐骑车行！'); return; }
-        renderGarageUI(p);
-        document.getElementById('modal-tycoon-garage').classList.remove('hidden');
-        playSound('open');
+        if (isMoving || isRollingDice || isEditorMode) return;
+        const p = players[activePlayerIdx]; if (!p || p.isAI) { setLog('⚠️ 请在你的回合进入坐骑车行！'); return; }
+        renderGarageUI(p); document.getElementById('modal-tycoon-garage').classList.remove('hidden'); playSound('open');
       }
-
       function renderGarageUI(p) {
         document.getElementById('tycoon-garage-cash').innerText = `⚙️ ${p.cash.toLocaleString()} 齿轮币`;
-        const grid = document.getElementById('tycoon-garage-grid');
-        grid.innerHTML = ['truck', 'sportscar', 'moto'].map(mid => {
-          const m = MOUNTS[mid];
-          const isCur = (p.mountId === mid);
-          return `
-            <div class="cyber-mod-card ${isCur ? 'installed' : ''}" style="flex-direction:row; align-items:center; gap:12px;">
-              <div style="font-size:34px;">${m.icon}</div>
-              <div style="flex:1;">
-                <div style="display:flex; justify-content:space-between; align-items:center;">
-                  <b style="font-size:14px; color:#FDE047;">${m.name}</b>
-                  <span style="font-size:11px; font-weight:900; color:#38BDF8;">🎲 ${m.diceCount}颗骰子</span>
-                </div>
-                <div style="font-size:11px; color:#CBD5E1; margin-top:2px;">${m.desc}</div>
-              </div>
-              <button onclick="TycoonApp.buyMount('${mid}')" ${isCur || p.cash < m.price ? 'disabled' : ''} class="primary-gold-btn" style="padding:7px 12px; font-size:11px; opacity:${isCur || p.cash < m.price ? 0.5 : 1};">
-                ${isCur ? '✓ 已装备' : `⚙️ ${m.price}`}
-              </button>
-            </div>
-          `;
+        document.getElementById('tycoon-garage-grid').innerHTML = ['truck', 'sportscar', 'moto'].map(mid => {
+          const m = MOUNTS[mid]; const isCur = (p.mountId === mid);
+          return `<div class="cyber-mod-card ${isCur ? 'installed' : ''}" style="flex-direction:row; align-items:center; gap:12px;"><div style="font-size:34px;">${m.icon}</div><div style="flex:1;"><div style="display:flex; justify-content:space-between; align-items:center;"><b style="font-size:14px; color:#FDE047;">${m.name}</b><span style="font-size:11px; font-weight:900; color:#38BDF8;">🎲 ${m.diceCount}颗骰子</span></div><div style="font-size:11px; color:#CBD5E1; margin-top:2px;">${m.desc}</div></div><button onclick="TycoonApp.buyMount('${mid}')" ${isCur || p.cash < m.price ? 'disabled' : ''} class="primary-gold-btn" style="padding:7px 12px; font-size:11px; opacity:${isCur || p.cash < m.price ? 0.5 : 1};">${isCur ? '✓ 已装备' : `⚙️ ${m.price}`}</button></div>`;
         }).join('');
       }
-
       function buyMount(mountId) {
-        const p = players[activePlayerIdx];
-        const m = MOUNTS[mountId];
-        if (!p || !m || p.cash < m.price) return;
-        p.cash -= m.price;
-        equipMountToPlayer(p, mountId);
-        playSound('upgrade');
+        const p = players[activePlayerIdx]; const m = MOUNTS[mountId]; if (!p || !m || p.cash < m.price) return;
+        p.cash -= m.price; equipMountToPlayer(p, mountId); playSound('upgrade');
         renderGarageUI(p); renderPlayerCards(); updateTurnBadge(); syncDiceBoxCount();
-        setLog(`🚘【喜提新车】${p.name} 购入并坐上了【${m.icon} ${m.name}】（骰子数: ${m.diceCount} 颗）！`);
+        setLog(`🚘【喜提新车】${p.name} 坐上了【${m.icon} ${m.name}】（骰子数: ${m.diceCount} 颗）！`);
       }
-
-      function closeGarageModal() {
-        document.getElementById('modal-tycoon-garage').classList.add('hidden');
-      }
+      function closeGarageModal() { document.getElementById('modal-tycoon-garage').classList.add('hidden'); }
 
       function showPropertyModal(tile, mode) {
-        const p = players[activePlayerIdx];
-        const cost = mode === 'buy' ? tile.price : calculateUpgradeCost(tile);
+        const p = players[activePlayerIdx]; const cost = mode === 'buy' ? tile.price : calculateUpgradeCost(tile);
         const nextRent = mode === 'buy' ? tile.rent : Math.floor(tile.rent * (tile.level === 1 ? 2.2 : 4.0));
         pendingPropertyAction = { tile, mode, cost, player: p };
-
         document.getElementById('tycoon-prop-banner').style.background = tile.color;
         document.getElementById('tycoon-prop-modal-badge').innerText = mode === 'buy' ? '🏠 地契购置协议' : `🏗️ 产业升级 (Lv.${tile.level + 1})`;
         document.getElementById('tycoon-prop-tile-id').innerText = `#${tile.index}`;
@@ -7959,15 +8885,11 @@
         document.getElementById('tycoon-prop-price').innerText = `⚙️ ${cost.toLocaleString()}`;
         document.getElementById('tycoon-prop-rent').innerText = `⚙️ ${nextRent.toLocaleString()}`;
         document.getElementById('tycoon-prop-player-cash').innerText = `⚙️ ${p.cash.toLocaleString()} 齿轮币`;
-
         const btn = document.getElementById('btn-tycoon-prop-confirm');
         btn.innerText = mode === 'buy' ? `✅ 买下地契 (⚙️${cost.toLocaleString()})` : `🏗️ 升级加盖 (⚙️${cost.toLocaleString()})`;
-        btn.disabled = p.cash < cost;
-        btn.style.opacity = p.cash < cost ? '0.5' : '1.0';
-        document.getElementById('modal-tycoon-property').classList.remove('hidden');
-        playSound('open');
+        btn.disabled = p.cash < cost; btn.style.opacity = p.cash < cost ? '0.5' : '1.0';
+        document.getElementById('modal-tycoon-property').classList.remove('hidden'); playSound('open');
       }
-
       function confirmPropertyAction() {
         document.getElementById('modal-tycoon-property').classList.add('hidden');
         if (!pendingPropertyAction) { finishTurn(false); return; }
@@ -7975,67 +8897,37 @@
         if (player.cash >= cost) {
           player.cash -= cost;
           if (mode === 'buy') { tile.owner = player; tile.level = 1; player.propertiesCount++; playSound('cash'); setLog(`🏠【成功置业】买下【${tile.name}】！`); }
-          else { tile.level++; playSound('upgrade'); setLog(`🏗️【扩建成功】【${tile.name}】升级至 Lv.${tile.level}！`); }
-          updateTileBuildingMesh(tile); refreshTileTexture(tile);
-          renderPlayerCards(); selectTile(tile.index);
+          else { tile.level++; playSound('upgrade'); setLog(`🏗️【扩建成功】【${tile.name}】升至 Lv.${tile.level}！`); }
+          updateTileBuildingMesh(tile); refreshTileTexture(tile); renderPlayerCards(); selectTile(tile.index);
         }
-        pendingPropertyAction = null;
-        finishTurn(false);
+        pendingPropertyAction = null; finishTurn(false);
       }
-
-      function cancelPropertyAction() {
-        document.getElementById('modal-tycoon-property').classList.add('hidden');
-        pendingPropertyAction = null;
-        finishTurn(false);
-      }
+      function cancelPropertyAction() { document.getElementById('modal-tycoon-property').classList.add('hidden'); pendingPropertyAction = null; finishTurn(false); }
 
       function openShopModal(p) {
         document.getElementById('tycoon-shop-cash').innerText = `⚙️ ${p.cash.toLocaleString()} 齿轮币`;
-        const grid = document.getElementById('tycoon-shop-grid');
-        // 保证力压地雷大概率出现在商店，其余随机抽取
         const others = CARD_CATALOG.filter(c => c.id !== 'landmine').sort(() => Math.random() - 0.5).slice(0, 3);
         const sample = [CARD_CATALOG[0], ...others];
-        grid.innerHTML = sample.map(c => `
-          <div class="cyber-mod-card">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <b style="font-size:13px; color:#FDE047;">${c.icon} ${c.name}</b>
-              <span style="font-size:11px; color:#38BDF8; font-family:monospace;">⚙️ ${c.price}</span>
-            </div>
-            <div style="font-size:10px; color:#CBD5E1; line-height:1.4;">${c.desc}</div>
-            <button onclick="TycoonApp.buyCard('${c.id}')" class="scenic-hud-btn" style="justify-content:center; border-color:#F59E0B; color:#FDE047;">购买此卡</button>
-          </div>
-        `).join('');
-        document.getElementById('modal-tycoon-shop').classList.remove('hidden');
-        playSound('open');
+        document.getElementById('tycoon-shop-grid').innerHTML = sample.map(c => `<div class="cyber-mod-card"><div style="display:flex; justify-content:space-between; align-items:center;"><b style="font-size:13px; color:#FDE047;">${c.icon} ${c.name}</b><span style="font-size:11px; color:#38BDF8; font-family:monospace;">⚙️ ${c.price}</span></div><div style="font-size:10px; color:#CBD5E1; line-height:1.4;">${c.desc}</div><button onclick="TycoonApp.buyCard('${c.id}')" class="scenic-hud-btn" style="justify-content:center; border-color:#F59E0B; color:#FDE047;">购买此卡</button></div>`).join('');
+        document.getElementById('modal-tycoon-shop').classList.remove('hidden'); playSound('open');
       }
-
       function buyCard(cardId) {
-        const p = players[activePlayerIdx];
-        const card = CARD_CATALOG.find(c => c.id === cardId);
-        if (!p || !card) return;
+        const p = players[activePlayerIdx]; const card = CARD_CATALOG.find(c => c.id === cardId); if (!p || !card) return;
         if (p.cards.length >= 6) { setLog('⚠️ 手牌已达上限 6 张！'); return; }
         if (p.cash < card.price) { setLog('⚠️ 齿轮币现金不足！'); return; }
         p.cash -= card.price; p.cards.push({ ...card }); playSound('cash');
         document.getElementById('tycoon-shop-cash').innerText = `⚙️ ${p.cash.toLocaleString()} 齿轮币`;
-        renderPlayerCards(); renderCardHand();
-        setLog(`🛠️【购买道具】成功购入【${card.icon} ${card.name}】！`);
+        renderPlayerCards(); renderCardHand(); setLog(`🛠️【购买道具】成功购入【${card.icon} ${card.name}】！`);
       }
-
-      function closeShopModal() {
-        document.getElementById('modal-tycoon-shop').classList.add('hidden');
-        finishTurn(false);
-      }
+      function closeShopModal() { document.getElementById('modal-tycoon-shop').classList.add('hidden'); finishTurn(false); }
 
       function openBankModal(p) {
         document.getElementById('tycoon-bank-cash').innerText = `⚙️ ${p.cash.toLocaleString()}`;
         document.getElementById('tycoon-bank-dep').innerText = `⚙️ ${p.bankDeposit.toLocaleString()}`;
-        document.getElementById('modal-tycoon-bank').classList.remove('hidden');
-        playSound('open');
+        document.getElementById('modal-tycoon-bank').classList.remove('hidden'); playSound('open');
       }
-
       function bankAction(act, amt) {
-        const p = players[activePlayerIdx];
-        if (!p) return;
+        const p = players[activePlayerIdx]; if (!p) return;
         if (act === 'deposit' && p.cash >= amt) { p.cash -= amt; p.bankDeposit += amt; }
         else if (act === 'withdraw' && p.bankDeposit >= amt) { p.bankDeposit -= amt; p.cash += amt; }
         else if (act === 'deposit_all') { const d = Math.floor(p.cash / 2); p.cash -= d; p.bankDeposit += d; }
@@ -8045,17 +8937,8 @@
         document.getElementById('tycoon-bank-dep').innerText = `⚙️ ${p.bankDeposit.toLocaleString()}`;
         renderPlayerCards();
       }
-
-      function closeBankModal() {
-        document.getElementById('modal-tycoon-bank').classList.add('hidden');
-        finishTurn(false);
-      }
-
-      function closeHospitalModal() {
-        document.getElementById('modal-tycoon-hospital').classList.add('hidden');
-        finishTurn(false);
-      }
-
+      function closeBankModal() { document.getElementById('modal-tycoon-bank').classList.add('hidden'); finishTurn(false); }
+      function closeHospitalModal() { document.getElementById('modal-tycoon-hospital').classList.add('hidden'); finishTurn(false); }
       function showEventModal(icon, title, desc, cb) {
         pendingEventCallback = cb;
         document.getElementById('tycoon-evt-icon').innerText = icon;
@@ -8063,62 +8946,188 @@
         document.getElementById('tycoon-evt-desc').innerText = desc;
         document.getElementById('modal-tycoon-event').classList.remove('hidden');
       }
-
       function closeEventModal() {
         document.getElementById('modal-tycoon-event').classList.add('hidden');
         if (pendingEventCallback) { const cb = pendingEventCallback; pendingEventCallback = null; cb(); }
       }
-
       function triggerTycoonVictory(winner) {
-        playSound('victory'); lastVictoryMode = 'tycoon';
-        const total = winner.cash + winner.bankDeposit;
+        playSound('victory'); lastVictoryMode = 'tycoon'; const total = winner.cash + winner.bankDeposit;
         showVictoryModal({
-          mode: 'tycoon', icon: '👑',
-          title: `【${winner.name}】加冕大富翁！`,
-          subtitle: `凭借卓越投资与策略称霸山路大都会！`,
+          mode: 'tycoon', icon: '👑', title: `【${winner.name}】加冕大富翁！`,
+          subtitle: `凭借卓越投资与策略称霸大都会！`,
           statsHtml: `<div>最终净现金与存款: <b>⚙️ ${total.toLocaleString()} 齿轮币</b><br>名下地产数量: <b>${winner.propertiesCount} 处</b></div>`
         });
       }
 
       // =========================================================================
-      // 11. 鼠标交互与渲染循环
+      // 10. 鼠标射线拾取、拖拽编辑器实体、键盘快捷键 & 渲染循环
       // =========================================================================
+      function getGroundIntersection(clientX, clientY, yPlane = 0) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        const ndc = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
+        raycaster.setFromCamera(ndc, camera);
+        const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -yPlane);
+        const hit = new THREE.Vector3();
+        return raycaster.ray.intersectPlane(plane, hit) ? hit : null;
+      }
+
+      function onEditorKeyDown(e) {
+        const v = document.getElementById('view-game-tycoon');
+        if (!v || v.classList.contains('hidden') || !isEditorMode) return;
+        const tag = document.activeElement ? document.activeElement.tagName : '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        keysHeld[e.code] = true;
+        if (e.code === 'KeyR' && editorTab === 'prop') { e.preventDefault(); editorRotateGhost(); }
+        if (e.code === 'Delete' || e.code === 'Backspace') { e.preventDefault(); editorDeleteSelected(); }
+      }
+
       function bindPointerEvents(domEl) {
+        domEl.addEventListener('contextmenu', (e) => e.preventDefault());
         domEl.addEventListener('pointerdown', (e) => {
-          if (e.button !== 0) return;
-          isDragging = true; ptrDownX = e.clientX; ptrDownY = e.clientY;
-          lastPtrX = e.clientX; lastPtrY = e.clientY; movedDist = 0;
+          isDragging = true; dragButton = e.button;
+          ptrDownX = e.clientX; ptrDownY = e.clientY; lastPtrX = e.clientX; lastPtrY = e.clientY; movedDist = 0;
+          editorDragTarget = null;
+
+          if (isEditorMode && e.button === 0 && (editorTab === 'select' || editorTab === 'road')) {
+            const rect = domEl.getBoundingClientRect();
+            const ndc = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+            raycaster.setFromCamera(ndc, camera);
+            const nodeHits = raycaster.intersectObjects(editorNodeMeshes);
+            if (nodeHits.length > 0 && nodeHits[0].object.userData.nodeIndex !== undefined) {
+              const ni = nodeHits[0].object.userData.nodeIndex;
+              editorSelected = { kind: 'node', index: ni };
+              editorDragTarget = { kind: 'node', index: ni, y: mapProject.roadControlPoints[ni].y || 0 };
+              rebuildEditorNodeMeshes(); renderEditorInspector(); return;
+            }
+            if (editorTab === 'select') {
+              const propHits = raycaster.intersectObjects(editorPropMeshes, true);
+              if (propHits.length > 0) {
+                let obj = propHits[0].object;
+                while (obj && obj.userData.propIndex === undefined) obj = obj.parent;
+                if (obj && obj.userData.propIndex !== undefined) {
+                  const pi = obj.userData.propIndex;
+                  editorSelected = { kind: 'prop', index: pi };
+                  editorDragTarget = { kind: 'prop', index: pi, y: mapProject.props[pi].y || 0 };
+                  renderEditorInspector(); return;
+                }
+              }
+            }
+          }
         });
+
         window.addEventListener('pointermove', (e) => {
           const v = document.getElementById('view-game-tycoon');
           if (!v || v.classList.contains('hidden')) return;
+
+          if (isEditorMode && editorDragTarget) {
+            const hit = getGroundIntersection(e.clientX, e.clientY, editorDragTarget.y);
+            if (hit) {
+              hasUserEditedProject = true;
+              if (editorDragTarget.kind === 'node') {
+                const pt = mapProject.roadControlPoints[editorDragTarget.index];
+                pt.x = Number(hit.x.toFixed(2)); pt.z = Number(hit.z.toFixed(2));
+                rebuildRoadAndTilesOnly();
+              } else if (editorDragTarget.kind === 'prop') {
+                const p = mapProject.props[editorDragTarget.index];
+                p.x = Number(hit.x.toFixed(2)); p.z = Number(hit.z.toFixed(2));
+                if (editorPropMeshes[editorDragTarget.index]) {
+                  editorPropMeshes[editorDragTarget.index].position.set(p.x, p.y || 0, p.z);
+                }
+              }
+              movedDist = 99;
+              renderEditorInspector();
+            }
+            return;
+          }
+
+          if (isEditorMode && editorTab === 'prop' && editorGhostMesh && !isDragging) {
+            const hit = getGroundIntersection(e.clientX, e.clientY, 0);
+            if (hit) {
+              editorGhostMesh.position.set(Number(hit.x.toFixed(2)), 0, Number(hit.z.toFixed(2)));
+              editorGhostMesh.visible = true;
+            }
+          }
+
           if (isDragging) {
             const dx = e.clientX - lastPtrX, dy = e.clientY - lastPtrY;
             movedDist += Math.hypot(dx, dy);
             lastPtrX = e.clientX; lastPtrY = e.clientY;
-            if (movedDist > 6) {
-              if (cameraMode !== 'orbit') { cameraMode = 'orbit'; document.getElementById('btn-tycoon-cam').innerText = '📐 视角: 自由拖拽'; }
+            if (movedDist > 5) {
+              if (!isEditorMode && cameraMode !== 'orbit') {
+                cameraMode = 'orbit';
+                const cbtn = document.getElementById('btn-tycoon-cam'); if (cbtn) cbtn.innerText = '📐 视角: 自由拖拽';
+              }
               targetYaw -= dx * 0.0055;
-              targetPitch = Math.max(0.25, Math.min(1.48, targetPitch + dy * 0.005));
+              targetPitch = Math.max(0.22, Math.min(1.48, targetPitch + dy * 0.005));
             }
           }
         });
+
         window.addEventListener('pointerup', (e) => {
           if (!isDragging) return;
           isDragging = false;
-          if (movedDist < 6 && renderer && camera && raycaster) {
+          if (editorDragTarget) { editorDragTarget = null; return; }
+
+          if (movedDist < 6 && e.button === 0 && renderer && camera && raycaster) {
             const rect = renderer.domElement.getBoundingClientRect();
+            if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) return;
             const ndc = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
             raycaster.setFromCamera(ndc, camera);
-            const hits = raycaster.intersectObjects(tileMeshes);
-            if (hits.length > 0 && hits[0].object.userData.tileIndex !== undefined) {
-              playSound('click'); selectTile(hits[0].object.userData.tileIndex);
+
+            if (isEditorMode) {
+              if (editorTab === 'prop') {
+                const hit = getGroundIntersection(e.clientX, e.clientY, 0);
+                if (hit) {
+                  hasUserEditedProject = true;
+                  mapProject.props.push({
+                    id: `p_${Date.now()}`, kind: editorPropKind,
+                    x: Number(hit.x.toFixed(2)), y: 0, z: Number(hit.z.toFixed(2)),
+                    rotY: editorPropRot, scale: editorPropScale,
+                    textureSlot: editorPropTexSlot, colorHex: PROP_CATALOG[editorPropKind].color,
+                    customTexDataUrl: null
+                  });
+                  rebuildPropsAndGroundOnly();
+                  editorSelected = { kind: 'prop', index: mapProject.props.length - 1 };
+                  renderEditorInspector(); playSound('click');
+                }
+                return;
+              }
+              if (editorTab === 'road' && document.getElementById('ed-chk-append-road')?.checked) {
+                const hit = getGroundIntersection(e.clientX, e.clientY, 0);
+                if (hit) {
+                  hasUserEditedProject = true;
+                  const yVal = parseFloat(document.getElementById('ed-node-height')?.value || '0') || 0;
+                  const insIdx = (editorSelected && editorSelected.kind === 'node') ? editorSelected.index + 1 : mapProject.roadControlPoints.length;
+                  mapProject.roadControlPoints.splice(insIdx, 0, { x: Number(hit.x.toFixed(2)), y: yVal, z: Number(hit.z.toFixed(2)) });
+                  editorSelected = { kind: 'node', index: insIdx };
+                  rebuildRoadAndTilesOnly(); renderEditorInspector(); playSound('click');
+                }
+                return;
+              }
+              const hits = raycaster.intersectObjects(tileMeshes);
+              if (hits.length > 0 && hits[0].object.userData.tileIndex !== undefined) {
+                const ti = hits[0].object.userData.tileIndex;
+                if (editorTab === 'tile') {
+                  if (!mapProject.tileConfigs) mapProject.tileConfigs = {};
+                  mapProject.tileConfigs[ti] = { type: editorTileBrush };
+                  hasUserEditedProject = true;
+                  rebuildRoadAndTilesOnly();
+                }
+                editorSelected = { kind: 'tile', index: ti };
+                selectTile(ti); renderEditorInspector(); playSound('click');
+              }
+            } else {
+              const hits = raycaster.intersectObjects(tileMeshes);
+              if (hits.length > 0 && hits[0].object.userData.tileIndex !== undefined) {
+                playSound('click'); selectTile(hits[0].object.userData.tileIndex);
+              }
             }
           }
         });
+
         domEl.addEventListener('wheel', (e) => {
           e.preventDefault();
-          targetDist = Math.max(14.0, Math.min(cfg.mapSize === 128 ? 105.0 : 72.0, targetDist + e.deltaY * 0.04));
+          targetDist = Math.max(12.0, Math.min(cfg.mapSize >= 120 ? 115.0 : 85.0, targetDist + e.deltaY * 0.04));
         }, { passive: false });
       }
 
@@ -8127,20 +9136,10 @@
         if (animFrameId) cancelAnimationFrame(animFrameId);
         function tick(now) {
           animFrameId = requestAnimationFrame(tick);
-          const dt = Math.min((now - lastTime) / 1000, 0.1);
           lastTime = now;
           const v = document.getElementById('view-game-tycoon');
           if (!v || v.classList.contains('hidden')) return;
           updateCameraPosition();
-          animatedCityObjects.forEach(item => {
-            if (item.type === 'spin') item.mesh.rotation.y += dt * 0.8;
-            else if (item.type === 'ship') {
-              const ang = now * 0.00025;
-              item.mesh.position.x = Math.cos(ang) * item.radius;
-              item.mesh.position.z = Math.sin(ang) * item.radius;
-              item.mesh.rotation.y = -ang + Math.PI / 2;
-            }
-          });
           renderer.render(scene, camera);
         }
         tick(performance.now());
@@ -8148,34 +9147,65 @@
 
       function exitToMenu() {
         playSound('click');
+        isEditorMode = false;
+        clearGhostMesh();
+        document.getElementById('tycoon-editor-overlay').classList.add('hidden');
+        ['tycoon-play-header', 'tycoon-play-body', 'tycoon-play-footer'].forEach(id => {
+          const el = document.getElementById(id); if (el) el.classList.remove('hidden');
+        });
         document.getElementById('view-game-tycoon').classList.add('hidden');
         document.getElementById('view-menu').classList.remove('hidden');
       }
 
-      function launchFromWizard() {
+      async function launchFromWizard() {
         const m = document.querySelector('input[name="tycoon-map-size"]:checked');
-        if (m) cfg.mapSize = parseInt(m.value) || 64;
+        const reqSize = m ? (parseInt(m.value) || 64) : 64;
         const p = document.getElementById('sel-tycoon-player-count');
         if (p) cfg.playerCount = parseInt(p.value) || 4;
         const c = document.getElementById('sel-tycoon-start-cash');
         if (c) cfg.startCash = parseInt(c.value) || 15000;
 
+        // 如果本地存在用户保存的自定义地图工程，且大小匹配或未改动，直接载入
+        const saved = await loadProjectFromDB();
+        if (saved && saved.roadControlPoints) {
+          mapProject = saved;
+          hasUserEditedProject = true;
+        } else if (!hasUserEditedProject || mapProject.mapSize !== reqSize) {
+          mapProject = createDefaultProject(reqSize);
+        }
+        mapProject.mapSize = reqSize;
+        cfg.mapSize = reqSize;
+
         ['view-menu', 'view-game-aero', 'view-game-gomoku'].forEach(id => {
           const el = document.getElementById(id); if (el) el.classList.add('hidden');
+        });
+        isEditorMode = false;
+        document.getElementById('tycoon-editor-overlay').classList.add('hidden');
+        ['tycoon-play-header', 'tycoon-play-body', 'tycoon-play-footer'].forEach(id => {
+          const el = document.getElementById(id); if (el) el.classList.remove('hidden');
         });
         document.getElementById('view-game-tycoon').classList.remove('hidden');
         ensureStageInitialized();
         rebuildBoardScene();
-        setLog(`【机械大亨启动】已加载 ${cfg.mapSize} 格山路十八弯大富翁棋盘！`);
+        setLog(`【机械大亨启动】已加载 ${cfg.mapSize} 格棋盘！点击右上角「🛠️ 地图编辑器」可随时修改地图与贴图！`);
       }
 
       return {
         start: (opts = {}) => {
-          if (opts.mapSize) cfg.mapSize = opts.mapSize;
+          if (opts.mapSize) {
+            cfg.mapSize = opts.mapSize;
+            if (!hasUserEditedProject) mapProject = createDefaultProject(opts.mapSize);
+            else mapProject.mapSize = opts.mapSize;
+          }
           if (opts.playerCount) cfg.playerCount = opts.playerCount;
           if (opts.startCash) cfg.startCash = opts.startCash;
           ['view-menu', 'view-game-aero', 'view-game-gomoku'].forEach(id => {
             const el = document.getElementById(id); if (el) el.classList.add('hidden');
+          });
+          isEditorMode = false;
+          document.getElementById('tycoon-editor-overlay').classList.add('hidden');
+          ['tycoon-play-header', 'tycoon-play-body', 'tycoon-play-footer'].forEach(id => {
+            const el = document.getElementById(id); if (el) el.classList.remove('hidden');
           });
           document.getElementById('view-game-tycoon').classList.remove('hidden');
           ensureStageInitialized();
@@ -8190,8 +9220,21 @@
         buyCard, closeShopModal, bankAction, closeBankModal,
         closeHospitalModal, closeEventModal,
         testForceVictory: () => triggerTycoonVictory(players[0]),
+        // 开发者编辑器 API
+        isEditing: () => isEditorMode,
+        openEditorFromMenu, enterEditorMode, exitEditorAndPlay,
+        editorSetTab, editorSetTileBrush, editorSetPropKind, editorSetPropScale, editorSetPropTexSlot,
+        editorRotateGhost, editorChangeMapSize, editorApplyRoadTemplate, editorSetRoadWidth,
+        editorDuplicateNode, editorDeleteSelected, editorClearProps, editorAutoPopulateProps, editorResetDefault,
+        edUpdateNode, edUpdateTile, edUpdateProp, edDuplicateProp,
+        triggerTexUpload, handleTexFileSelected, clearTex, setGroundRepeat, setRoadRepeat,
+        toggleBuildingEmissive, editorSetLight, editorSetColor,
+        editorSaveLocal, editorExportJson, editorImportJson,
+        getProject: () => mapProject,
         getState: () => ({
-          mapSize: cfg.mapSize, roundCount, lotteryPool, activePlayerIdx, cameraMode,
+          mapSize: cfg.mapSize, roundCount, lotteryPool, activePlayerIdx, cameraMode, isEditorMode,
+          propsCount: (mapProject.props || []).length,
+          roadNodesCount: (mapProject.roadControlPoints || []).length,
           players: players.map(p => ({
             id: p.id, name: p.name, cash: p.cash, bankDeposit: p.bankDeposit,
             pos: p.pos, propertiesCount: p.propertiesCount, cardsCount: p.cards.length,
