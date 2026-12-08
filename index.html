@@ -583,6 +583,16 @@
       width: 100%;
       color: #E0F2FE !important;
     }
+    .cyber-modal-card .glass-btn {
+      background: rgba(15, 23, 42, 0.9) !important;
+      border: 1.5px solid rgba(148, 163, 184, 0.6) !important;
+      color: #F1F5F9 !important;
+    }
+    .cyber-modal-card .glass-btn:hover {
+      background: rgba(30, 41, 59, 0.95) !important;
+      border-color: #38BDF8 !important;
+      color: #FFFFFF !important;
+    }
 
     .cyber-mod-card {
       background: rgba(15, 23, 42, 0.75);
@@ -1369,10 +1379,20 @@
       </div>
     </header>
 
-    <!-- 道具俯视选格战术提示横幅（地雷 / 路障等直接点击地图格子放置） -->
+    <!-- 道具俯视选格战术提示横幅（地雷 / 路障 / 毁建卡直接点击地图格子） -->
     <div id="tycoon-targeting-bar" class="hidden" style="position: fixed; top: 62px; left: 50%; transform: translateX(-50%); z-index: 30; display: flex; align-items: center; gap: 12px; padding: 7px 16px; border-radius: 12px; background: rgba(15, 23, 42, 0.94); border: 2px solid #EF4444; box-shadow: 0 8px 32px rgba(239, 68, 68, 0.35); backdrop-filter: blur(10px); pointer-events: auto; max-width: 92vw;">
       <span id="tycoon-targeting-msg" style="font-size: 12px; font-weight: 900; color: #FDE047; white-space: nowrap;">💣 已切换地图俯视视角！请直接点击地图上高亮的【前 3 格 / 后 3 格】放置！</span>
       <button onclick="TycoonApp.cancelCardTargeting()" class="scenic-hud-btn" style="white-space: nowrap; flex-shrink: 0; padding: 5px 12px; border-color: #EF4444; background: rgba(239, 68, 68, 0.25); color: #FCA5A5; font-weight: 900;">✕ 取消放置</button>
+    </div>
+
+    <!-- 脉冲导弹：追随棋子视角专属火控锁定台（严禁切自由视角） -->
+    <div id="tycoon-missile-bar" class="hidden" style="position: fixed; top: 62px; left: 50%; transform: translateX(-50%); z-index: 31; display: flex; align-items: center; gap: 10px; padding: 8px 16px; border-radius: 14px; background: rgba(15, 23, 42, 0.96); border: 2px solid #F97316; box-shadow: 0 8px 36px rgba(249, 115, 22, 0.45); backdrop-filter: blur(10px); pointer-events: auto; max-width: 94vw;">
+      <span style="font-size: 12px; font-weight: 900; color: #FB923C; white-space: nowrap;">🚀【脉冲导弹 · 追随视角锁定】</span>
+      <button onclick="TycoonApp.cycleMissileTarget(-1)" class="scenic-hud-btn" style="padding: 4px 10px; white-space: nowrap; border-color: #38BDF8; color: #38BDF8;">◀ 上一位</button>
+      <span id="tycoon-missile-target-lbl" style="font-size: 12px; font-weight: 900; color: #FDE047; background: rgba(245, 158, 11, 0.16); padding: 4px 10px; border-radius: 8px; border: 1px solid rgba(245, 158, 11, 0.4); white-space: nowrap;">🎯 目标: --</span>
+      <button onclick="TycoonApp.cycleMissileTarget(1)" class="scenic-hud-btn" style="padding: 4px 10px; white-space: nowrap; border-color: #38BDF8; color: #38BDF8;">下一位 ▶</button>
+      <button onclick="TycoonApp.firePulseMissile()" id="btn-tycoon-fire-missile" class="primary-gold-btn" style="padding: 6px 14px; font-size: 12px; white-space: nowrap; background: linear-gradient(135deg, #EA580C 0%, #DC2626 100%); border-color: #FCA5A5; color: #FFFFFF;">🚀 发射导弹 (住院3回合)</button>
+      <button onclick="TycoonApp.cancelMissileTargeting()" class="scenic-hud-btn" style="padding: 5px 10px; white-space: nowrap; border-color: #EF4444; color: #FCA5A5;">✕ 取消</button>
     </div>
 
     <!-- 中间主体区域：左侧玩家栏 + 右侧地契终端 & 双骰子操作台 -->
@@ -1549,6 +1569,9 @@
               <button class="cs2-tool-chip" data-tile-brush="portal" onclick="TycoonApp.editorSetTileBrush('portal', this)"><span>🌀</span><span>传送门</span></button>
               <button class="cs2-tool-chip" data-tile-brush="lottery" onclick="TycoonApp.editorSetTileBrush('lottery', this)"><span>🎰</span><span>彩票店</span></button>
               <button class="cs2-tool-chip" data-tile-brush="penalty" onclick="TycoonApp.editorSetTileBrush('penalty', this)"><span>⚠️</span><span>惩罚事件</span></button>
+              <button class="cs2-tool-chip" data-tile-brush="corp_forge" onclick="TycoonApp.editorSetTileBrush('corp_forge', this)"><span>🏭</span><span>锻造公司</span></button>
+              <button class="cs2-tool-chip" data-tile-brush="corp_tax" onclick="TycoonApp.editorSetTileBrush('corp_tax', this)"><span>🏛️</span><span>赋税公司</span></button>
+              <button class="cs2-tool-chip" data-tile-brush="corp_build" onclick="TycoonApp.editorSetTileBrush('corp_build', this)"><span>🏗️</span><span>建筑公司</span></button>
             </div>
             <div style="display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: #CBD5E1; flex-wrap: wrap; gap: 8px;">
               <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
@@ -2381,15 +2404,15 @@
     </div>
   </div>
 
-  <!-- 10. 机械大亨：道具店弹窗 (大富翁10手牌商店) -->
+  <!-- 10. 机械大亨：道具店弹窗 (随机货架 + 概率刷出坐骑 + 每件单次限购) -->
   <div id="modal-tycoon-shop" class="modal-backdrop hidden">
-    <div class="cyber-modal-card" style="max-width: 580px; gap: 12px;">
+    <div class="cyber-modal-card" style="max-width: 620px; gap: 12px;">
       <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px dashed rgba(245, 158, 11, 0.4); padding-bottom: 8px;">
-        <span style="font-size: 15px; font-weight: 900; color: #FDE047;">🛠️ 机械黑市道具店 • 战术卡牌补给</span>
+        <span style="font-size: 15px; font-weight: 900; color: #FDE047;">🛠️ 机械黑市道具店 • 随机补给与稀有座驾</span>
         <span id="tycoon-shop-cash" style="font-size: 12px; font-weight: 900; color: #38BDF8;">⚙️ 15,000 齿轮币</span>
       </div>
-      <div style="font-size: 12px; color: #CBD5E1;">挑选大富翁战术道具卡加入你的手牌（掷骰前可点击使用，上限 6 张）：</div>
-      <div id="tycoon-shop-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;"></div>
+      <div style="font-size: 12px; color: #CBD5E1;">每次进店随机刷新货架（概率刷出稀有坐骑），<b>每格商品限购 1 次、不可重复购买</b>（手牌上限 8 张）：</div>
+      <div id="tycoon-shop-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-height: 360px; overflow-y: auto;"></div>
       <button onclick="TycoonApp.closeShopModal()" class="primary-gold-btn" style="width: 100%; justify-content: center; margin-top: 4px;">离开道具店 (结束回合)</button>
     </div>
   </div>
@@ -2515,6 +2538,47 @@
       <div style="font-size: 16px; font-weight: 900; color: #38BDF8;">🧭 抵达分叉路口 • 请选择前进路线</div>
       <div style="font-size: 12px; color: #CBD5E1;">你来到了玩家自定义的分叉路段，请选择接下来要走的方向：</div>
       <div id="tycoon-branch-options" style="display: flex; flex-direction: column; gap: 8px;"></div>
+    </div>
+  </div>
+
+  <!-- 18. 机械大亨：指定目标玩家弹窗 (短路卡 / 均税卡 / 电子镣铐卡) -->
+  <div id="modal-tycoon-target-player" class="modal-backdrop hidden">
+    <div class="cyber-modal-card" style="max-width: 460px; gap: 12px; border-color: #38BDF8 !important;">
+      <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px dashed rgba(56, 189, 248, 0.35); padding-bottom: 8px;">
+        <span id="tycoon-target-player-title" style="font-size: 15px; font-weight: 900; color: #38BDF8;">🎯 选择目标玩家</span>
+        <button onclick="TycoonApp.cancelTargetPlayerModal()" class="cyber-close-x" title="关闭取消">✕</button>
+      </div>
+      <div id="tycoon-target-player-desc" style="font-size: 12px; color: #CBD5E1;">请选择要施加道具效果的目标玩家：</div>
+      <div id="tycoon-target-player-list" style="display: flex; flex-direction: column; gap: 8px; max-height: 300px; overflow-y: auto;"></div>
+      <button onclick="TycoonApp.cancelTargetPlayerModal()" class="glass-btn" style="width: 100%; justify-content: center; border-color: #64748B; color: #CBD5E1;">✕ 取消使用 (保留卡牌)</button>
+    </div>
+  </div>
+
+  <!-- 19. 机械大亨：【掠夺卡】强征收购房屋/无限有限公司裁决弹窗 -->
+  <div id="modal-tycoon-takeover" class="modal-backdrop hidden">
+    <div class="cyber-modal-card" style="max-width: 480px; gap: 12px; border-color: #EF4444 !important;">
+      <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px dashed rgba(239, 68, 68, 0.45); padding-bottom: 8px;">
+        <span style="font-size: 15px; font-weight: 900; color: #FCA5A5;">🏴‍☠️ 持有【掠夺卡】 • 是否强征收购该产业？</span>
+      </div>
+      <div id="tycoon-takeover-summary" style="font-size: 12px; color: #E2E8F0; line-height: 1.5; background: rgba(15, 23, 42, 0.72); padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(248, 113, 113, 0.3);"></div>
+      <div id="tycoon-takeover-bill" style="display: flex; flex-direction: column; gap: 5px; font-size: 12px; background: rgba(7, 13, 26, 0.82); padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(250, 204, 21, 0.35);"></div>
+      <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 2px;">
+        <button id="btn-tycoon-takeover-confirm" onclick="TycoonApp.confirmHostileTakeover(true)" class="primary-gold-btn" style="width: 100%; justify-content: center; background: linear-gradient(135deg, #DC2626 0%, #B91C1C 100%); border-color: #FCA5A5; color: #FFFFFF;">🏴‍☠️ 强征收购此产业 (消耗掠夺卡)</button>
+        <button id="btn-tycoon-takeover-skip" onclick="TycoonApp.confirmHostileTakeover(false)" class="glass-btn" style="width: 100%; justify-content: center; border-color: #94A3B8; color: #E2E8F0;">✕ 不征收，只支付过路租金</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 20. 机械大亨：【锻造无限有限公司】选择要生成的道具卡弹窗 (禁止选坐骑) -->
+  <div id="modal-tycoon-forge-pick" class="modal-backdrop hidden">
+    <div class="cyber-modal-card" style="max-width: 600px; gap: 12px; border-color: #F97316 !important;">
+      <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px dashed rgba(249, 115, 22, 0.45); padding-bottom: 8px;">
+        <span id="tycoon-forge-pick-title" style="font-size: 15px; font-weight: 900; color: #FB923C;">🏭 锻造无限有限公司 • 选择生产线道具图纸</span>
+      </div>
+      <div id="tycoon-forge-pick-desc" style="font-size: 12px; color: #CBD5E1; line-height: 1.45;">
+        请指定本公司周期自动生成的战术道具卡（<b>坐骑不可锻造</b>，每满 8 回合可重新修改一次图纸）：
+      </div>
+      <div id="tycoon-forge-pick-grid" style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; max-height: 340px; overflow-y: auto;"></div>
     </div>
   </div>
 
@@ -7126,16 +7190,24 @@
       ];
 
       const CARD_CATALOG = [
-        { id: 'landmine', name: '力压地雷', icon: '💣', price: 800, desc: '可在格子埋下地雷，走到该格子的人会被炸进赛博医院住院3天！' },
+        { id: 'landmine', name: '力压地雷', icon: '💣', price: 800, desc: '可在前后3格埋下3D悬浮地雷，走到该格子的人会被炸进赛博医院住院3天！' },
         { id: 'remote_dice', name: '遥控骰子', icon: '🎲', price: 600, desc: '自选本回合精确投出 1~6 任意点数！' },
         { id: 'turtle', name: '乌龟卡', icon: '🐢', price: 400, desc: '本回合稳步走 1 格，精准停靠目标地！' },
         { id: 'boost', name: '超级加速卡', icon: '🚀', price: 500, desc: '本回合掷骰总步数额外 +4 步！' },
-        { id: 'roadblock', name: '路障卡', icon: '🚧', price: 500, desc: '在前方 3 格放置路障，经过者强制停步！' },
-        { id: 'swap', name: '量子换位卡', icon: '🛸', price: 700, desc: '立刻与场上领先的随机对手交换位置！' },
+        { id: 'roadblock', name: '路障卡', icon: '🚧', price: 500, desc: '在前后3格表面放置3D立体路障，经过者强制停步！' },
+        { id: 'swap', name: '量子换位卡', icon: '🛸', price: 700, desc: '立刻与场上存活的随机对手交换位置！' },
         { id: 'freeze', name: '停业查封卡', icon: '🛑', price: 600, desc: '查封对手最贵的一处房产 2 轮，路过免租！' },
         { id: 'steal', name: '齿轮掠夺卡', icon: '💸', price: 750, desc: '从最富有的对手手中掠夺 ⚙️1,200 齿轮币！' },
-        { id: 'bail', name: '免罪特赦卡', icon: '🕊️', price: 650, desc: '解除自身当前住院或机械囚笼禁锢状态！' },
-        { id: 'upgrade_card', name: '快速加盖卡', icon: '🏗️', price: 900, desc: '无需路过，立刻将名下一处地产升 1 级！' }
+        { id: 'bail', name: '免罪特赦卡', icon: '🕊️', price: 650, desc: '解除自身当前住院、机械囚笼或短路睡眠状态！' },
+        { id: 'upgrade_card', name: '快速加盖卡', icon: '🏗️', price: 900, desc: '无需路过，立刻将名下一处地产升 1 级！' },
+        { id: 'short_circuit', name: '短路卡', icon: '⚡', price: 700, desc: '选取一名对手使其机体短路，原地睡眠 2 个回合！' },
+        { id: 'equal_tax', name: '均税卡', icon: '⚖️', price: 850, desc: '选取一名玩家，将双方手头现金合池按 6:4 分配（对方60%、自己40%，银行存款不生效）！' },
+        { id: 'pulse_missile', name: '脉冲导弹', icon: '🚀', price: 950, desc: '锁定“追随棋子视角”里的目标玩家发射导弹，使其进医院 3 回合（瞄准期间不可切换自由视角）！' },
+        { id: 'demolish_card', name: '毁建卡', icon: '🏚️', price: 750, desc: '可攻击前 4 格和后 4 格内的玩家房屋，使其房屋降 1 级！' },
+        { id: 'build_here_card', name: '工建卡', icon: '🔨', price: 650, desc: '免费对自己当前所站立格子的自家房屋升 1 级！' },
+        { id: 'energy_shield', name: '电子护罩卡', icon: '🛡️', price: 850, desc: '开启持久全息电子护罩，受到攻击前一直存在，抵挡 1 次伤害后消失！' },
+        { id: 'shackle_card', name: '电子镣铐卡', icon: '⛓️', price: 700, desc: '使玩家在此格子停一回合，重复触发该格功效（如再进道具店、功能格或房屋）！' },
+        { id: 'hostile_takeover', name: '掠夺卡', icon: '🏴‍☠️', price: 1100, desc: '在他人房屋或公司格上可强征收购（支付产业价值+本该付租金+强征税+15%费用），也可选择只付租金不征收！' }
       ];
 
       const STREET_GROUPS = [
@@ -7148,19 +7220,29 @@
       ];
 
       const TILE_TYPE_META = {
-        start:    { name: '起点 (GO)', subType: '发薪枢纽 • 经过+2,000', icon: '🏁', color: '#F59E0B', desc: '每次经过或停驻起点，可领取 ⚙️2,000 齿轮币工资！并触发全城彩票开奖！' },
-        hospital: { name: '赛博医院', subType: '住院3天 / 属性升级', icon: '🏥', color: '#10B981', desc: '①住院机制：被电子笼网电击或力压地雷炸伤时关押3天；②升级属性工位：预留接口！' },
-        bank:     { name: '中央银行', subType: '存取款 • 10%高息', icon: '🏦', color: '#F59E0B', desc: '停驻可领取红利 ⚙️1,000 齿轮币，并可办理存取款，享受每轮 10% 高额利息！' },
-        cage:     { name: '机械囚笼', subType: '困人入狱 • 关2天', icon: '🔒', color: '#EF4444', desc: '困人机械监牢！停驻或连掷3次全同点将被困 2 回合，可掷双数越狱或交 ⚙️800 保释金！' },
-        shop:     { name: '道具店', subType: '力压地雷/坐骑/卡牌', icon: '🛠️', color: '#F97316', desc: '黑市道具商店！可购买【力压地雷】、遥控骰子等 10 种战术卡，也可直通坐骑车行！' },
-        emp_grid: { name: '电子笼网', subType: '高压电击进医院', icon: '⚡', color: '#00E5FF', desc: '高压电击陷阱！踩中直接电进【赛博医院】住院 3 天！（幻工重卡/热力轿跑可抵挡1次）' },
-        reward:   { name: '幸运奖励', subType: '机会翻牌 • 送钱送卡', icon: '🎁', color: '#22C55E', desc: '大富翁幸运机会格！随机获赠齿轮币补贴或稀有道具卡！' },
-        portal:   { name: '传送门', subType: '量子空间折跃', icon: '🌀', color: '#A855F7', desc: '空间虫洞传送门！踩中瞬间量子折跃至其他传送门！' },
-        lottery:  { name: '彩票店', subType: '投注开大奖', icon: '🎰', color: '#EC4899', desc: '大都会彩票投注站！花费 ⚙️200 购买幸运号码，开奖独得巨额齿轮币奖池！' },
-        penalty:  { name: '惩罚事件', subType: '厄运罚款 • 查税', icon: '⚠️', color: '#EF4444', desc: '厄运惩罚格！可能遭遇反应堆过载罚款、城市房产维护税等扣款！' },
-        property: { name: '街区地产', subType: '可购置升级地产', icon: '🏠', color: '#06B6D4', desc: '集齐同色街区全部地皮后，过路租金直接翻倍！' },
-        normal:   { name: '普通格子', subType: '路径过渡 • 无功能', icon: '🛣️', color: '#94A3B8', desc: '纯路径过渡的普通格子，支持自定义名称，踩上去不会触发任何功能或奖惩事件。' }
+        start:      { name: '起点 (GO)', subType: '发薪枢纽 • 经过+2,000', icon: '🏁', color: '#F59E0B', desc: '每次经过或停驻起点，可领取 ⚙️2,000 齿轮币工资！并触发全城彩票开奖！' },
+        hospital:   { name: '赛博医院', subType: '住院3天 / 属性升级', icon: '🏥', color: '#10B981', desc: '①住院机制：被电子笼网、力压地雷或脉冲导弹击中时关押3天；②升级属性工位：预留接口！' },
+        bank:       { name: '中央银行', subType: '存取款 • 10%高息', icon: '🏦', color: '#F59E0B', desc: '停驻可领取红利 ⚙️1,000 齿轮币，并可办理存取款，享受每轮 10% 高额利息！' },
+        cage:       { name: '机械囚笼', subType: '困人入狱 • 关2天', icon: '🔒', color: '#EF4444', desc: '困人机械监牢！停驻或连掷3次全同点将被困 2 回合，可掷双数越狱或交 ⚙️800 保释金！' },
+        shop:       { name: '道具店', subType: '随机货架/坐骑 • 限购1次', icon: '🛠️', color: '#F97316', desc: '每次进店随机刷新货架（概率刷出稀有坐骑与18种战术卡），每件商品当次限购1次！' },
+        emp_grid:   { name: '电子笼网', subType: '高压电击进医院', icon: '⚡', color: '#00E5FF', desc: '高压电击陷阱！踩中直接电进【赛博医院】住院 3 天！（电子护罩/重卡/轿跑可抵挡）' },
+        reward:     { name: '幸运奖励', subType: '机会翻牌 • 送钱送卡', icon: '🎁', color: '#22C55E', desc: '大富翁幸运机会格！随机获赠齿轮币补贴或稀有道具卡！' },
+        portal:     { name: '传送门', subType: '量子空间折跃', icon: '🌀', color: '#A855F7', desc: '空间虫洞传送门！踩中瞬间量子折跃至其他传送门！' },
+        lottery:    { name: '彩票店', subType: '投注开大奖', icon: '🎰', color: '#EC4899', desc: '大都会彩票投注站！花费 ⚙️200 购买幸运号码，开奖独得巨额齿轮币奖池！' },
+        penalty:    { name: '惩罚事件', subType: '厄运罚款 • 查税', icon: '⚠️', color: '#EF4444', desc: '厄运惩罚格！可能遭遇反应堆过载罚款、城市房产维护税等扣款！' },
+        property:   { name: '街区地产', subType: '可购置升级地产', icon: '🏠', color: '#06B6D4', desc: '集齐同色街区全部地皮后，过路租金直接翻倍！' },
+        normal:     { name: '普通格子', subType: '路径过渡 • 无功能', icon: '🛣️', color: '#94A3B8', desc: '纯路径过渡的普通格子，支持自定义名称，踩上去不会触发任何功能或奖惩事件。' },
+        corp_forge: { name: '锻造无限有限公司', subType: '企业总部 • 免过路费', icon: '🏭', color: '#F97316', basePrice: 2600, upgradeCost: 1300, desc: '每6回合生成1张自选道具卡（共可升3级，每升1级减少1回合，最快3回合）；固定每8回合可重选生成道具（坐骑除外）。他人经过免过路费。' },
+        corp_tax:   { name: '赋税无限有限公司', subType: '企业总部 • 免过路费', icon: '🏛️', color: '#EAB308', basePrice: 2800, upgradeCost: 1400, desc: '每8回合对其他所有玩家收3%现金税（不含银行存款），持有人提取其中0.3%现金（共可升3级，每级+0.1%，最高0.6%）。他人经过免过路费。' },
+        corp_build: { name: '建筑无限有限公司', subType: '企业总部 • 免过路费', icon: '🏗️', color: '#38BDF8', basePrice: 2500, upgradeCost: 1200, desc: '每7回合提升自身所持房产租金+0.25%（共可升3级，每级+0.1%，上限8%），且每7回合降低他人对自身房屋租金0.15%（上限8%）。他人经过免过路费。' }
       };
+
+      function isCompanyType(type) {
+        return type === 'corp_forge' || type === 'corp_tax' || type === 'corp_build';
+      }
+      function isCompanyTile(tile) {
+        return !!tile && isCompanyType(tile.type);
+      }
 
       const PROP_CATALOG = {
         skyscraper: { label: '赛博摩天楼', isBuilding: true, w: 2.6, h: 8.0, d: 2.6, color: '#00E5FF' },
@@ -7236,6 +7318,9 @@
           else if (i === S) type = 'hospital';
           else if (i === 2 * S) type = 'bank';
           else if (i === 3 * S) type = 'cage';
+          else if (i === Math.round(S * 0.56)) type = 'corp_forge';
+          else if (i === S + Math.round(S * 0.56)) type = 'corp_tax';
+          else if (i === 2 * S + Math.round(S * 0.56)) type = 'corp_build';
           else {
             const k = i % S;
             if (k === Math.max(1, Math.round(S * 0.16))) type = 'shop';
@@ -7247,6 +7332,7 @@
           }
           const group = STREET_GROUPS[Math.floor((i / count) * STREET_GROUPS.length) % STREET_GROUPS.length];
           const price = 1200 + (i % 6) * 350;
+          const isCorp = isCompanyType(type);
           const name = type === 'property' ? (propNames[pIdx++ % propNames.length] + (count >= 120 ? ` #${Math.floor(pIdx / propNames.length) + 1}` : '')) : TILE_TYPE_META[type].name;
           out.push({
             id: `t_${i}`,
@@ -7256,7 +7342,7 @@
             yaw: Number(Math.atan2(tan.x, tan.z).toFixed(3)),
             type,
             name,
-            price: type === 'property' ? price : 0,
+            price: type === 'property' ? price : (isCorp ? TILE_TYPE_META[type].basePrice : 0),
             rent: type === 'property' ? Math.floor(price * 0.25) : 0,
             groupId: type === 'property' ? group.id : null,
             nextIds: [`t_${(i + 1) % count}`]
@@ -7354,6 +7440,13 @@
       let pendingBranchState = null;
       let pendingConfirmCardIdx = -1;
       let pendingRemoteDiceCardIdx = -1;
+      let pendingTargetPlayerCard = null; // { cardIdx, card }
+      let pendingTakeoverState = null;    // { tile, payer, bill, cardIdx, fromLanding, bonusTurn }
+      let pendingForgePickState = null;   // { tile, onDone }
+      let missileTargetingState = null;   // { cardIdx, targets, cursor, prevCam }
+      let currentShopInventory = [];
+      let animatedTrapEntries = [];
+      let hazardStripeTex = null;
       let itemTargetingState = null;
       let targetHighlightMeshes = [];
       let gameSessionEpoch = 0;
@@ -7613,19 +7706,39 @@
       // =========================================================================
       // 5. 地格贴图与实体构建
       // =========================================================================
-      function calculateRent(tile) {
+      function calculateRent(tile, payer = null) {
         if (!tile || tile.type !== 'property' || !tile.owner) return 0;
         if (tile.frozenTurns > 0) return 0;
-        const mult = [0, 1.0, 2.2, 4.0][tile.level] || 1.0;
-        let r = Math.floor(tile.rent * mult);
-        const groupTiles = tiles.filter(t => t.groupId === tile.groupId);
-        if (groupTiles.length > 0 && groupTiles.every(t => t.owner && t.owner.id === tile.owner.id)) r *= 2;
-        return r;
+        const mult = [0.5, 1.0, 2.2, 4.0][tile.level] ?? 1.0;
+        let r = tile.rent * mult;
+        const groupTiles = tiles.filter(t => t.groupId && t.groupId === tile.groupId);
+        if (groupTiles.length >= 2 && groupTiles.every(t => t.owner && t.owner.id === tile.owner.id)) r *= 2;
+        if (tile.owner.buildingRentBonusPct > 0) {
+          r *= (1 + tile.owner.buildingRentBonusPct / 100);
+        }
+        if (payer && payer.buildingRentDiscountPct > 0) {
+          r *= Math.max(0, 1 - payer.buildingRentDiscountPct / 100);
+        }
+        return Math.max(1, Math.round(r));
       }
 
       function calculateUpgradeCost(tile) {
-        if (!tile || tile.type !== 'property' || tile.level >= 3) return 0;
-        return Math.floor(tile.price * (tile.level === 1 ? 0.6 : 1.0));
+        if (!tile) return 0;
+        if (isCompanyTile(tile)) {
+          if ((tile.corpLevel || 0) >= 3) return 0;
+          const baseUp = TILE_TYPE_META[tile.type]?.upgradeCost || 1300;
+          return Math.floor(baseUp * (1 + (tile.corpLevel || 0) * 0.45));
+        }
+        if (tile.type !== 'property' || tile.level >= 3) return 0;
+        return Math.floor(tile.price * (tile.level <= 0 ? 0.4 : (tile.level === 1 ? 0.6 : 1.0)));
+      }
+
+      function getCompanyStatusBadge(tile) {
+        const lv = tile.corpLevel || 0;
+        if (tile.type === 'corp_forge') return `每${Math.max(3, 6 - lv)}回合产卡`;
+        if (tile.type === 'corp_tax') return `每8回合提税${(0.3 + lv * 0.1).toFixed(1)}%`;
+        if (tile.type === 'corp_build') return `每7回合租+${(0.25 + lv * 0.1).toFixed(2)}%`;
+        return '企业运作中';
       }
 
       function createTileTexture(tile) {
@@ -7642,22 +7755,28 @@
           ctx.strokeStyle = headerColor; ctx.lineWidth = 16; ctx.strokeRect(8, 8, 496, 496);
 
           ctx.fillStyle = '#0F172A'; ctx.font = 'bold 74px sans-serif'; ctx.textAlign = 'left'; ctx.fillText(tile.icon, 24, 98);
-          ctx.font = 'bold 48px monospace'; ctx.textAlign = 'right';
-          ctx.fillText(tile.owner ? `Lv.${tile.level} #${tile.index}` : `#${tile.index}`, 484, 98);
+          ctx.font = 'bold 46px monospace'; ctx.textAlign = 'right';
+          const lvStr = isCompanyTile(tile) ? `Lv.${tile.corpLevel || 0}` : `Lv.${tile.level}`;
+          ctx.fillText(tile.owner ? `${lvStr} #${tile.index}` : `#${tile.index}`, 484, 98);
 
           const displayName = (tile.name || '').replace(' (GO)', '');
           ctx.fillStyle = '#FFFFFF';
-          ctx.font = `bold ${displayName.length > 6 ? 38 : 52}px "PingFang SC", "Microsoft YaHei", sans-serif`;
+          ctx.font = `bold ${displayName.length > 7 ? 34 : (displayName.length > 5 ? 40 : 52)}px "PingFang SC", "Microsoft YaHei", sans-serif`;
           ctx.textAlign = 'center';
-          ctx.fillText(displayName, 256, 255);
+          ctx.fillText(displayName, 256, 252);
 
           if (tile.owner) {
-            ctx.fillStyle = tile.owner.color; ctx.font = 'bold 38px "Microsoft YaHei", sans-serif';
-            ctx.fillText(`[${tile.owner.name.split(' ')[0]}]`, 256, 330);
-            ctx.fillStyle = tile.frozenTurns > 0 ? '#EF4444' : '#FDE047'; ctx.font = 'bold 42px monospace';
-            ctx.fillText(tile.frozenTurns > 0 ? '🛑 查封免租' : `租: ⚙️${calculateRent(tile)}`, 256, 430);
-          } else if (tile.type === 'property') {
-            ctx.fillStyle = '#FDE047'; ctx.font = 'bold 46px monospace'; ctx.fillText(`⚙️ ${tile.price.toLocaleString()}`, 256, 415);
+            ctx.fillStyle = tile.owner.color; ctx.font = 'bold 36px "Microsoft YaHei", sans-serif';
+            ctx.fillText(`[${tile.owner.name.split(' ')[0]}]`, 256, 326);
+            if (isCompanyTile(tile)) {
+              ctx.fillStyle = '#38BDF8'; ctx.font = 'bold 34px "Microsoft YaHei", sans-serif';
+              ctx.fillText(getCompanyStatusBadge(tile), 256, 424);
+            } else {
+              ctx.fillStyle = tile.frozenTurns > 0 ? '#EF4444' : '#FDE047'; ctx.font = 'bold 42px monospace';
+              ctx.fillText(tile.frozenTurns > 0 ? '🛑 查封免租' : `租: ⚙️${calculateRent(tile)}`, 256, 430);
+            }
+          } else if (tile.type === 'property' || isCompanyTile(tile)) {
+            ctx.fillStyle = '#FDE047'; ctx.font = 'bold 44px monospace'; ctx.fillText(`⚙️ ${tile.price.toLocaleString()}`, 256, 415);
           } else if (tile.type === 'normal') {
             ctx.fillStyle = '#94A3B8'; ctx.font = 'bold 34px "Microsoft YaHei", sans-serif';
             ctx.fillText('路径过渡', 256, 415);
@@ -7685,6 +7804,26 @@
 
       function updateTileBuildingMesh(tile) {
         if (tile.buildingMesh) { markersGroup.remove(tile.buildingMesh); tile.buildingMesh = null; }
+        if (isCompanyTile(tile)) {
+          if (!tile.owner) return;
+          const grp = new THREE.Group();
+          const lv = tile.corpLevel || 0;
+          const accentHex = tile.owner.hex;
+          const matOwner = new THREE.MeshStandardMaterial({ color: accentHex, emissive: accentHex, emissiveIntensity: 0.55, metalness: 0.6, roughness: 0.3 });
+          const matDark = new THREE.MeshStandardMaterial({ color: 0x1E293B, metalness: 0.7, roughness: 0.35 });
+          const podium = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.85, 0.35, 8), matDark);
+          podium.position.y = 0.42; grp.add(podium);
+          const h = 0.75 + lv * 0.42;
+          const coreTower = new THREE.Mesh(new THREE.BoxGeometry(0.62, h, 0.62), matDark);
+          coreTower.position.y = 0.58 + h / 2; grp.add(coreTower);
+          const halo = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.06, 10, 24), matOwner);
+          halo.rotation.x = Math.PI / 2; halo.position.y = 0.62 + h; grp.add(halo);
+          const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.24 + lv * 0.04, 0), matOwner);
+          crystal.position.y = 0.92 + h; grp.add(crystal);
+          grp.position.set(tile.x, tile.y, tile.z); grp.rotation.y = tile.yaw;
+          enableShadowsOnGroup(grp); markersGroup.add(grp); tile.buildingMesh = grp;
+          return;
+        }
         if (!tile.owner || tile.level <= 0) return;
         const grp = new THREE.Group();
         const matOwner = new THREE.MeshStandardMaterial({ color: tile.owner.hex, emissive: tile.owner.hex, emissiveIntensity: 0.4 });
@@ -7707,21 +7846,136 @@
         enableShadowsOnGroup(grp); markersGroup.add(grp); tile.buildingMesh = grp;
       }
 
+      function getHazardStripeTexture() {
+        if (hazardStripeTex) return hazardStripeTex;
+        const cvs = document.createElement('canvas'); cvs.width = 256; cvs.height = 64;
+        const ctx = cvs.getContext('2d');
+        ctx.fillStyle = '#FACC15'; ctx.fillRect(0, 0, 256, 64);
+        ctx.fillStyle = '#0F172A';
+        for (let x = -64; x < 320; x += 42) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0); ctx.lineTo(x + 22, 0); ctx.lineTo(x - 10, 64); ctx.lineTo(x - 32, 64);
+          ctx.closePath(); ctx.fill();
+        }
+        const tex = new THREE.CanvasTexture(cvs);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        hazardStripeTex = tex;
+        return tex;
+      }
+
       function updateTileTrapMesh(tile) {
-        if (tile.trapMesh) { trapsGroup.remove(tile.trapMesh); tile.trapMesh = null; }
+        if (tile.trapMesh) {
+          trapsGroup.remove(tile.trapMesh);
+          animatedTrapEntries = animatedTrapEntries.filter(e => e.group !== tile.trapMesh);
+          tile.trapMesh = null;
+        }
         if (!tile.trap) return;
         const grp = new THREE.Group();
+
         if (tile.trap === 'roadblock') {
-          const bar = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.35, 0.28), new THREE.MeshStandardMaterial({ color: 0xF59E0B, emissive: 0xD97706, emissiveIntensity: 0.7 }));
-          bar.position.y = 0.35; grp.add(bar);
+          // 真立体 3D 拒马施工路障：紧贴格子顶面 (y=0.32)，不悬浮！
+          const metalMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.78, roughness: 0.32 });
+          const baseMat = new THREE.MeshStandardMaterial({ color: 0x1E293B, metalness: 0.5, roughness: 0.6 });
+          const stripeMat = new THREE.MeshStandardMaterial({ map: getHazardStripeTexture(), roughness: 0.35, metalness: 0.2 });
+
+          [-0.66, 0.66].forEach(sideX => {
+            // 底部贴合地格表面的重型配重底座
+            const foot = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.10, 0.68), baseMat);
+            foot.position.set(sideX, 0.37, 0);
+            grp.add(foot);
+            // 前后斜撑 A 字金属立柱
+            const legF = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.78, 10), metalMat);
+            legF.position.set(sideX, 0.72, 0.14); legF.rotation.x = -0.22;
+            const legB = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.78, 10), metalMat);
+            legB.position.set(sideX, 0.72, -0.14); legB.rotation.x = 0.22;
+            grp.add(legF, legB);
+          });
+
+          // 上下双层立体黑黄警戒横梁
+          const railTop = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.22, 0.15), stripeMat);
+          railTop.position.set(0, 0.96, 0);
+          const railBot = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.18, 0.14), stripeMat);
+          railBot.position.set(0, 0.62, 0);
+          grp.add(railTop, railBot);
+
+          // 顶部双侧立体爆闪警示灯
+          const beaconMatL = new THREE.MeshStandardMaterial({ color: 0xF59E0B, emissive: 0xF59E0B, emissiveIntensity: 1.1 });
+          const beaconMatR = new THREE.MeshStandardMaterial({ color: 0xEF4444, emissive: 0xEF4444, emissiveIntensity: 0.4 });
+          const beaconL = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.10, 0.16, 14), beaconMatL);
+          beaconL.position.set(-0.62, 1.15, 0);
+          const beaconR = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.10, 0.16, 14), beaconMatR);
+          beaconR.position.set(0.62, 1.15, 0);
+          grp.add(beaconL, beaconR);
+
+          animatedTrapEntries.push({ kind: 'roadblock', group: grp, beaconMatL, beaconMatR });
         } else if (tile.trap === 'landmine') {
-          const mine = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.52, 0.22, 16), new THREE.MeshStandardMaterial({ color: 0xEF4444, emissive: 0xDC2626, emissiveIntensity: 0.9 }));
-          mine.position.y = 0.28;
-          const core = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), new THREE.MeshBasicMaterial({ color: 0xFDE047 }));
-          core.position.y = 0.42; grp.add(mine, core);
+          // 真立体 3D 悬浮力压地雷：底部反重力地面投影环 + 空中悬浮旋转装甲地雷本体！
+          const groundHolo = new THREE.Mesh(
+            new THREE.RingGeometry(0.32, 0.62, 28),
+            new THREE.MeshBasicMaterial({ color: 0x00E5FF, side: THREE.DoubleSide, transparent: true, opacity: 0.65 })
+          );
+          groundHolo.rotation.x = -Math.PI / 2;
+          groundHolo.position.y = 0.34;
+          grp.add(groundHolo);
+
+          const hoverPod = new THREE.Group();
+          hoverPod.position.y = 0.86; // 明显悬浮在格子上空
+
+          const hullMat = new THREE.MeshStandardMaterial({ color: 0x1E293B, metalness: 0.85, roughness: 0.25 });
+          const dangerMat = new THREE.MeshStandardMaterial({ color: 0xDC2626, emissive: 0x991B1B, emissiveIntensity: 0.6, metalness: 0.5, roughness: 0.3 });
+          const spikeMat = new THREE.MeshStandardMaterial({ color: 0xCBD5E1, metalness: 0.9, roughness: 0.2 });
+          const coreMat = new THREE.MeshStandardMaterial({ color: 0xFF2A2A, emissive: 0xFF0000, emissiveIntensity: 1.4 });
+          const thrusterMat = new THREE.MeshBasicMaterial({ color: 0x38BDF8 });
+
+          // 八角装甲主体与红警内环
+          const outerHull = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.72, 0.22, 8), hullMat);
+          const innerPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.48, 0.27, 16), dangerMat);
+          const thrusterRing = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.045, 10, 24), thrusterMat);
+          thrusterRing.rotation.x = Math.PI / 2; thrusterRing.position.y = -0.12;
+          const topCore = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 16), coreMat);
+          topCore.position.y = 0.16;
+          const sensorRing = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.035, 8, 20), coreMat);
+          sensorRing.rotation.x = Math.PI / 2; sensorRing.position.y = 0.13;
+          hoverPod.add(outerHull, innerPlate, thrusterRing, topCore, sensorRing);
+
+          // 8 颗环绕立体战术引信触角刺针
+          for (let k = 0; k < 8; k++) {
+            const ang = (k / 8) * Math.PI * 2;
+            const spike = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.26, 8), spikeMat);
+            spike.position.set(Math.cos(ang) * 0.72, 0.02, Math.sin(ang) * 0.72);
+            spike.rotation.z = -Math.cos(ang) * (Math.PI / 2.3);
+            spike.rotation.x = Math.sin(ang) * (Math.PI / 2.3);
+            hoverPod.add(spike);
+          }
+
+          grp.add(hoverPod);
+          animatedTrapEntries.push({ kind: 'landmine', group: grp, hoverPod, coreMat, groundHolo, phase: tile.index * 0.9 });
         }
+
         grp.position.set(tile.x, tile.y, tile.z); grp.rotation.y = tile.yaw;
         enableShadowsOnGroup(grp); trapsGroup.add(grp); tile.trapMesh = grp;
+      }
+
+      function updatePawnShieldMesh(p) {
+        if (!p || !p.pawnMesh) return;
+        if (p.shieldMesh) {
+          p.pawnMesh.remove(p.shieldMesh);
+          p.shieldMesh = null;
+        }
+        if (!p.hasEnergyShield) return;
+        const shGrp = new THREE.Group();
+        const dome = new THREE.Mesh(
+          new THREE.IcosahedronGeometry(0.95, 1),
+          new THREE.MeshStandardMaterial({ color: 0x00E5FF, emissive: 0x0284C7, emissiveIntensity: 0.65, transparent: true, opacity: 0.26, side: THREE.DoubleSide })
+        );
+        const wire = new THREE.Mesh(
+          new THREE.IcosahedronGeometry(0.97, 1),
+          new THREE.MeshBasicMaterial({ color: 0x38BDF8, wireframe: true, transparent: true, opacity: 0.72 })
+        );
+        shGrp.add(dome, wire);
+        shGrp.position.y = 0.85;
+        p.pawnMesh.add(shGrp);
+        p.shieldMesh = shGrp;
       }
 
       // =========================================================================
@@ -7855,6 +8109,7 @@
         [roadGroup, boardGroup, markersGroup, trapsGroup].forEach(g => {
           while (g.children.length > 0) g.remove(g.children[0]);
         });
+        animatedTrapEntries = [];
         tileMeshes = [];
         tiles = [];
         tileIndexById.clear();
@@ -7867,7 +8122,10 @@
           const type = raw.type || 'property';
           const meta = TILE_TYPE_META[type] || TILE_TYPE_META.property;
           const group = STREET_GROUPS.find(g => g.id === raw.groupId) || STREET_GROUPS[idx % STREET_GROUPS.length];
-          const price = type === 'property' ? (raw.price > 0 ? raw.price : 1500) : 0;
+          const isCorp = isCompanyType(type);
+          const price = type === 'property'
+            ? (raw.price > 0 ? raw.price : 1500)
+            : (isCorp ? (raw.price > 0 ? raw.price : (meta.basePrice || 2600)) : 0);
           const rent = type === 'property' ? (raw.rent > 0 ? raw.rent : Math.floor(price * 0.25)) : 0;
 
           const t = {
@@ -7889,7 +8147,8 @@
             groupId: type === 'property' ? group.id : null,
             groupName: type === 'property' ? group.name : null,
             nextIds: Array.isArray(raw.nextIds) ? [...raw.nextIds] : [],
-            owner: null, level: 0, frozenTurns: 0, trap: null, buildingMesh: null, trapMesh: null
+            owner: null, level: 0, corpLevel: 0, corpTurnCounter: 0, forgeReselectCounter: 0, forgeCardId: 'landmine',
+            frozenTurns: 0, trap: null, buildingMesh: null, trapMesh: null
           };
           tiles.push(t);
           tileIndexById.set(t.id, idx);
@@ -8088,11 +8347,14 @@
         [
           'modal-tycoon-property', 'modal-tycoon-shop', 'modal-tycoon-bank',
           'modal-tycoon-hospital', 'modal-tycoon-event', 'modal-tycoon-branch',
-          'modal-tycoon-garage', 'modal-tycoon-card-confirm', 'modal-tycoon-remote-dice', 'modal-tycoon-mine'
+          'modal-tycoon-garage', 'modal-tycoon-card-confirm', 'modal-tycoon-remote-dice',
+          'modal-tycoon-mine', 'modal-tycoon-target-player', 'modal-tycoon-takeover', 'modal-tycoon-forge-pick'
         ].forEach(id => {
           const el = document.getElementById(id); if (el) el.classList.add('hidden');
         });
+        cancelMissileTargeting(true);
         pendingConfirmCardIdx = -1; pendingRemoteDiceCardIdx = -1;
+        pendingTargetPlayerCard = null; pendingTakeoverState = null; pendingForgePickState = null;
         pendingBranchState = null; pendingPropertyAction = null; pendingEventCallback = null;
       }
 
@@ -8389,7 +8651,10 @@
                 <label>地价 <input type="number" step="100" value="${t.price}" class="cs2-input" onchange="TycoonApp.edUpdateTile('price', this.value)"></label>
                 <label>基础租金 <input type="number" step="50" value="${t.rent}" class="cs2-input" onchange="TycoonApp.edUpdateTile('rent', this.value)"></label>
               </div>
-            ` : (raw.type === 'normal' ? `<div style="font-size:11px; color:#94A3B8; background:rgba(148,163,184,0.12); padding:4px 8px; border-radius:6px;">🛣️ 纯路径过渡格：无任何功能或事件，可在上方自定义名称</div>` : '')}
+            ` : (isCompanyType(raw.type) ? `
+              <label>公司并购底价 <input type="number" step="100" value="${t.price}" class="cs2-input" onchange="TycoonApp.edUpdateTile('price', this.value)"></label>
+              <div style="font-size:11px; color:#38BDF8; background:rgba(56,189,248,0.12); padding:5px 8px; border-radius:6px;">🏢 无限有限公司总部：可升 3 级，他人经过免收过路费，按回合周期触发企业专属增益</div>
+            ` : (raw.type === 'normal' ? `<div style="font-size:11px; color:#94A3B8; background:rgba(148,163,184,0.12); padding:4px 8px; border-radius:6px;">🛣️ 纯路径过渡格：无任何功能或事件，可在上方自定义名称</div>` : ''))}
             <div style="margin-top:4px;">
               <div style="font-weight:800; color:#38BDF8; margin-bottom:3px;">连出路径 (支持分叉路口与弯曲):</div>
               <div style="display:flex; flex-direction:column; gap:3px;">${linksHtml}</div>
@@ -8785,6 +9050,16 @@
         p.diceCount = m.diceCount; p.mountShieldMine = m.shieldMine; p.mountShieldEmp = m.shieldEmp;
       }
 
+      function tryConsumeEnergyShield(victim, attackLabel) {
+        if (!victim || !victim.hasEnergyShield) return false;
+        victim.hasEnergyShield = false;
+        updatePawnShieldMesh(victim);
+        playSound('shield');
+        renderPlayerCards();
+        setLog(`🛡️【电子护罩抵挡】${victim.name} 的电子护罩成功抵挡了 1 次【${attackLabel}】并消失！`);
+        return true;
+      }
+
       function setupPlayers() {
         players = [];
         const texLoader = new THREE.TextureLoader();
@@ -8793,7 +9068,10 @@
           const p = {
             id: i, name: char.name, color: char.color, hex: char.hex, img: char.img, avatar: char.avatar, isAI: char.isAI,
             cash: cfg.startCash, bankDeposit: 3000, lotteryTicket: (10 + Math.floor(Math.random() * 89)).toString(),
-            propertiesCount: 0, hospitalDays: 0, cageDays: 0, pos: 0, pawnMesh: null, isBankrupt: false,
+            propertiesCount: 0, hospitalDays: 0, cageDays: 0, sleepTurns: 0,
+            hasEnergyShield: false, shieldMesh: null, shackledStay: false,
+            buildingRentBonusPct: 0, buildingRentDiscountPct: 0,
+            pos: 0, pawnMesh: null, isBankrupt: false,
             cards: [{ ...CARD_CATALOG[0] }, { ...CARD_CATALOG[1 + Math.floor(Math.random() * 6)] }],
             totalRentCollected: 0, hopOffsetY: 0
           };
@@ -8848,9 +9126,15 @@
           if (p.isBankrupt) statusHtml = `<span style="font-size:10px; color:#EF4444; font-weight:900;">💀 破产</span>`;
           else if (p.hospitalDays > 0) statusHtml = `<span style="font-size:10px; color:#34D399; font-weight:900;">🏥 住院(${p.hospitalDays}天)</span>`;
           else if (p.cageDays > 0) statusHtml = `<span style="font-size:10px; color:#F87171; font-weight:900;">🔒 囚笼(${p.cageDays}天)</span>`;
+          else if (p.sleepTurns > 0) statusHtml = `<span style="font-size:10px; color:#A855F7; font-weight:900;">💤 睡眠(${p.sleepTurns}回合)</span>`;
+          else if (p.shackledStay) statusHtml = `<span style="font-size:10px; color:#FDE047; font-weight:900;">⛓️ 镣铐停留</span>`;
           let shieldBadges = '';
-          if (p.mountShieldMine > 0) shieldBadges += `<span style="color:#F87171;">🛡️防雷×${p.mountShieldMine}</span> `;
-          if (p.mountShieldEmp > 0) shieldBadges += `<span style="color:#00E5FF;">⚡防电×${p.mountShieldEmp}</span>`;
+          if (p.hasEnergyShield) shieldBadges += `<span style="color:#38BDF8; font-weight:900;">🛡️护罩</span> `;
+          if (p.mountShieldMine > 0) shieldBadges += `<span style="color:#F87171;">防雷×${p.mountShieldMine}</span> `;
+          if (p.mountShieldEmp > 0) shieldBadges += `<span style="color:#00E5FF;">防电×${p.mountShieldEmp}</span>`;
+          const rentBuffStr = (p.buildingRentBonusPct > 0 || p.buildingRentDiscountPct > 0)
+            ? `<div style="font-size:9px; color:#38BDF8; background:rgba(56,189,248,0.12); padding:2px 6px; border-radius:4px;">🏗️ 建筑加成: 收租+${p.buildingRentBonusPct}% | 付租-${p.buildingRentDiscountPct}%</div>`
+            : '';
           card.innerHTML = `
             <div style="display:flex; align-items:center; gap:9px;">
               <div class="rm10-avatar-box" style="border-color:${p.color};"><img src="${p.img}" alt="${p.name}"></div>
@@ -8862,8 +9146,9 @@
             <div style="display:flex; justify-content:space-between; align-items:center; font-size:10px; color:#E2E8F0; background:rgba(14,165,233,0.14); padding:3px 7px; border-radius:6px; border:1px solid rgba(56,189,248,0.25);">
               <span>${p.mountIcon} <b>${p.mountName}</b> (🎲×${p.diceCount})</span><span>${shieldBadges || '<span style="color:#64748B;">无护盾</span>'}</span>
             </div>
+            ${rentBuffStr}
             <div style="display:flex; justify-content:space-between; font-size:10px; color:#CBD5E1; background:rgba(7,13,26,0.6); padding:3px 8px; border-radius:6px;">
-              <span>🏠 房产: <b>${p.propertiesCount}</b></span><span>🃏 手牌: <b>${p.cards.length}</b></span><span>🎫 彩票: <b style="color:#EC4899;">#${p.lotteryTicket}</b></span>
+              <span>🏠 产业: <b>${p.propertiesCount}</b></span><span>🃏 手牌: <b>${p.cards.length}</b></span><span>🎫 彩票: <b style="color:#EC4899;">#${p.lotteryTicket}</b></span>
             </div>
           `;
           if (idx < 4 || !rightCol) leftCol.appendChild(card); else rightCol.appendChild(card);
@@ -8895,27 +9180,35 @@
       function updateCameraPosition() {
         if (!camera) return;
         if (!isEditorMode) {
-          const cur = players[activePlayerIdx];
-          if (cameraMode === 'follow' && cur) {
-            // 追随视角：平滑跟踪当前行动玩家棋子坐标，同时完整保留用户手动调整的俯仰/旋转/缩放
-            if (cur.pawnMesh) {
-              targetLookAt.set(
-                cur.pawnMesh.position.x,
-                Math.max(0, cur.pawnMesh.position.y - (cur.hopOffsetY || 0) * 0.65) + 0.35,
-                cur.pawnMesh.position.z
-              );
-            } else if (tiles[cur.pos]) {
-              const t = tiles[cur.pos]; targetLookAt.set(t.x, t.y + 0.5, t.z);
+          if (missileTargetingState && missileTargetingState.targets[missileTargetingState.cursor]) {
+            // 脉冲导弹锁定模式：强制追随所瞄准的目标玩家棋子，禁止切换自由视角
+            const tgt = missileTargetingState.targets[missileTargetingState.cursor];
+            if (tgt.pawnMesh) {
+              targetLookAt.set(tgt.pawnMesh.position.x, tgt.pawnMesh.position.y + 0.4, tgt.pawnMesh.position.z);
+            } else if (tiles[tgt.pos]) {
+              const tt = tiles[tgt.pos]; targetLookAt.set(tt.x, tt.y + 0.5, tt.z);
             }
-          } else if (cameraMode === 'orbit') {
-            // 自由视角下支持 WASD / 方向键自由平移漫游全图
-            const panSpd = Math.max(0.28, targetDist * 0.016);
-            const fwd = new THREE.Vector3(-Math.sin(camYaw), 0, -Math.cos(camYaw));
-            const right = new THREE.Vector3(Math.cos(camYaw), 0, -Math.sin(camYaw));
-            if (keysHeld['KeyW'] || keysHeld['ArrowUp']) targetLookAt.addScaledVector(fwd, panSpd);
-            if (keysHeld['KeyS'] || keysHeld['ArrowDown']) targetLookAt.addScaledVector(fwd, -panSpd);
-            if (keysHeld['KeyA'] || keysHeld['ArrowLeft']) targetLookAt.addScaledVector(right, -panSpd);
-            if (keysHeld['KeyD'] || keysHeld['ArrowRight']) targetLookAt.addScaledVector(right, panSpd);
+          } else {
+            const cur = players[activePlayerIdx];
+            if (cameraMode === 'follow' && cur) {
+              if (cur.pawnMesh) {
+                targetLookAt.set(
+                  cur.pawnMesh.position.x,
+                  Math.max(0, cur.pawnMesh.position.y - (cur.hopOffsetY || 0) * 0.65) + 0.35,
+                  cur.pawnMesh.position.z
+                );
+              } else if (tiles[cur.pos]) {
+                const t = tiles[cur.pos]; targetLookAt.set(t.x, t.y + 0.5, t.z);
+              }
+            } else if (cameraMode === 'orbit') {
+              const panSpd = Math.max(0.28, targetDist * 0.016);
+              const fwd = new THREE.Vector3(-Math.sin(camYaw), 0, -Math.cos(camYaw));
+              const right = new THREE.Vector3(Math.cos(camYaw), 0, -Math.sin(camYaw));
+              if (keysHeld['KeyW'] || keysHeld['ArrowUp']) targetLookAt.addScaledVector(fwd, panSpd);
+              if (keysHeld['KeyS'] || keysHeld['ArrowDown']) targetLookAt.addScaledVector(fwd, -panSpd);
+              if (keysHeld['KeyA'] || keysHeld['ArrowLeft']) targetLookAt.addScaledVector(right, -panSpd);
+              if (keysHeld['KeyD'] || keysHeld['ArrowRight']) targetLookAt.addScaledVector(right, panSpd);
+            }
           }
         } else {
           const panSpd = Math.max(0.25, targetDist * 0.015);
@@ -8927,7 +9220,7 @@
           if (keysHeld['KeyD'] || keysHeld['ArrowRight']) targetLookAt.addScaledVector(right, panSpd);
         }
         camYaw += (targetYaw - camYaw) * 0.12; camPitch += (targetPitch - camPitch) * 0.12; camDist += (targetDist - camDist) * 0.12;
-        curLookAt.lerp(targetLookAt, cameraMode === 'follow' ? 0.22 : 0.16);
+        curLookAt.lerp(targetLookAt, (cameraMode === 'follow' || missileTargetingState) ? 0.22 : 0.16);
         camera.position.set(
           curLookAt.x + camDist * Math.cos(camPitch) * Math.sin(camYaw),
           curLookAt.y + camDist * Math.sin(camPitch),
@@ -8938,6 +9231,11 @@
 
       function toggleCamera() {
         if (itemTargetingState) return;
+        if (missileTargetingState) {
+          playSound('bump');
+          setLog('🔒【脉冲导弹瞄准中】只能选取「追随棋子视角」里的玩家进行攻击，不可切换成自由视角！');
+          return;
+        }
         playSound('click'); const btn = document.getElementById('btn-tycoon-cam');
         if (cameraMode === 'follow') {
           cameraMode = 'orbit';
@@ -8965,13 +9263,27 @@
         document.getElementById('inspector-tile-name').innerText = t.name;
         document.getElementById('inspector-tile-type').innerText = t.subType;
         document.getElementById('inspector-tile-desc').innerText = t.desc;
-        document.getElementById('inspector-tile-props').innerHTML = t.type === 'property'
-          ? `<span>归属: ${t.owner ? t.owner.name.split(' ')[0] + ' Lv.' + t.level : '无主'}</span><span>租金: ⚙️${calculateRent(t) || t.rent}</span>`
-          : (t.type === 'normal' ? `<span>普通过渡格</span><span>无功能事件</span>` : `<span>特殊机制格</span><span>齿轮币体系</span>`);
+        if (t.type === 'property') {
+          document.getElementById('inspector-tile-props').innerHTML =
+            `<span>归属: ${t.owner ? t.owner.name.split(' ')[0] + ' Lv.' + t.level : '无主'}</span><span>租金: ⚙️${calculateRent(t) || t.rent}</span>`;
+        } else if (isCompanyTile(t)) {
+          document.getElementById('inspector-tile-props').innerHTML = t.owner
+            ? `<span>总部: ${t.owner.name.split(' ')[0]} Lv.${t.corpLevel || 0}</span><span>${getCompanyStatusBadge(t)} (免租)</span>`
+            : `<span>收购价: ⚙️${t.price.toLocaleString()}</span><span>可升3级 • 免过路费</span>`;
+        } else {
+          document.getElementById('inspector-tile-props').innerHTML = t.type === 'normal'
+            ? `<span>普通过渡格</span><span>无功能事件</span>`
+            : `<span>特殊机制格</span><span>齿轮币体系</span>`;
+        }
       }
 
       function focusSelectedTile() {
         if (itemTargetingState) return;
+        if (missileTargetingState) {
+          playSound('bump');
+          setLog('🔒【脉冲导弹瞄准中】只能选取「追随棋子视角」里的玩家进行攻击，不可切换成自由视角！');
+          return;
+        }
         const t = tiles[selectedTileIdx]; if (!t) return;
         cameraMode = 'orbit'; targetLookAt.set(t.x, t.y + 0.5, t.z); targetDist = 18.0;
         const btn = document.getElementById('btn-tycoon-cam'); if (btn) btn.innerText = '📐 视角: 自由视角';
@@ -9032,10 +9344,12 @@
 
       let pendingMineCardIdx = -1;
       function useCard(idx) {
-        if (isMoving || isRollingDice || isEditorMode || itemTargetingState) return;
+        if (isMoving || isRollingDice || isEditorMode || itemTargetingState || missileTargetingState) return;
         const p = players[activePlayerIdx]; if (!p || p.isAI || !p.cards[idx]) return;
         const card = p.cards[idx];
-        if ((p.hospitalDays > 0 || p.cageDays > 0) && card.id !== 'bail') { setLog('⚠️ 住院或囚笼中仅可使用【🕊️ 免罪特赦卡】！'); return; }
+        if ((p.hospitalDays > 0 || p.cageDays > 0 || p.sleepTurns > 0) && card.id !== 'bail') {
+          setLog('⚠️ 住院、囚笼或短路睡眠中仅可使用【🕊️ 免罪特赦卡】！'); return;
+        }
         pendingConfirmCardIdx = idx;
         document.getElementById('tycoon-card-confirm-icon').innerText = card.icon;
         document.getElementById('tycoon-card-confirm-name').innerText = card.name;
@@ -9043,10 +9357,16 @@
         let hintText = '点击「⚡ 确认使用」立即激活道具效果；点击右上角 ✕ 可取消使用并保留卡牌。';
         if (card.id === 'landmine' || card.id === 'roadblock') {
           hintText = '确认使用后将自动切换为【地图俯视视角】，可直接在地图上点击前方 3 格或后方 3 格的任意高亮地块放置！';
+        } else if (card.id === 'demolish_card') {
+          hintText = '确认后切换为【地图俯视视角】，可点击前 4 格或后 4 格内有房屋的地块使其房屋降 1 级！';
+        } else if (card.id === 'pulse_missile') {
+          hintText = '确认后进入【追随棋子视角锁定】模式（期间不可切换自由视角），选定目标玩家发射导弹使其进医院 3 回合！';
+        } else if (card.id === 'short_circuit' || card.id === 'equal_tax' || card.id === 'shackle_card') {
+          hintText = '确认后将弹出玩家列表供你指定目标对象（支持随时 ✕ 取消保留手牌）。';
         } else if (card.id === 'remote_dice') {
           hintText = '确认后将打开遥控骰子终端，指定本回合精确前进的 1~6 步点数。';
-        } else if (card.id === 'bail' && p.hospitalDays === 0 && p.cageDays === 0) {
-          hintText = '提示：当前你处于自由行动状态（未住院或进囚笼），确定要现在使用吗？点击 ✕ 可取消保留。';
+        } else if (card.id === 'bail' && p.hospitalDays === 0 && p.cageDays === 0 && p.sleepTurns === 0) {
+          hintText = '提示：当前你处于自由行动状态，确定要现在使用吗？点击 ✕ 可取消保留。';
         }
         document.getElementById('tycoon-card-confirm-hint').innerText = hintText;
         document.getElementById('modal-tycoon-card-confirm').classList.remove('hidden');
@@ -9065,6 +9385,177 @@
         if (m) m.classList.add('hidden');
       }
 
+      function openTargetPlayerModal(cardIdx, card, includeSelf = false) {
+        const p = players[activePlayerIdx];
+        const candidates = players.filter(x => !x.isBankrupt && (includeSelf || x.id !== p.id));
+        if (candidates.length === 0) {
+          setLog('⚠️ 场上没有可选的目标玩家（卡牌已保留）！');
+          return;
+        }
+        pendingTargetPlayerCard = { cardIdx, card };
+        document.getElementById('tycoon-target-player-title').innerText = `${card.icon} ${card.name} • 选择目标玩家`;
+        document.getElementById('tycoon-target-player-desc').innerText = card.desc;
+        const listEl = document.getElementById('tycoon-target-player-list');
+        listEl.innerHTML = candidates.map(tg => {
+          let subNote = `现金: ⚙️${tg.cash.toLocaleString()} | 存款: 🏦${tg.bankDeposit.toLocaleString()} (位于 #${tg.pos} ${tiles[tg.pos]?.name || ''})`;
+          if (card.id === 'equal_tax') {
+            const pool = p.cash + tg.cash;
+            const tgAfter = Math.round(pool * 0.6);
+            const myAfter = pool - tgAfter;
+            subNote = `双方现金合池 ⚙️${pool.toLocaleString()} ➔ 对方6成: ⚙️${tgAfter.toLocaleString()} | 你4成: ⚙️${myAfter.toLocaleString()} (存款不变)`;
+          } else if (card.id === 'shackle_card' && tg.id === p.id) {
+            subNote = `✨ 对自己使用：本回合停在原地，立刻再次触发 #${p.pos}【${tiles[p.pos]?.name || ''}】功效！`;
+          }
+          return `<div class="cyber-mod-card" style="flex-direction:row; align-items:center; justify-content:space-between; gap:10px;">
+            <div style="min-width:0; flex:1;">
+              <div style="font-size:13px; font-weight:900; color:${tg.color};">${tg.avatar} ${tg.name} ${tg.hasEnergyShield ? '🛡️' : ''}</div>
+              <div style="font-size:10px; color:#CBD5E1; margin-top:2px;">${subNote}</div>
+            </div>
+            <button onclick="TycoonApp.selectTargetPlayerForCard(${tg.id})" class="primary-gold-btn" style="padding:6px 12px; font-size:11px; white-space:nowrap;">选定</button>
+          </div>`;
+        }).join('');
+        document.getElementById('modal-tycoon-target-player').classList.remove('hidden');
+        playSound('open');
+      }
+
+      function cancelTargetPlayerModal() {
+        pendingTargetPlayerCard = null;
+        const m = document.getElementById('modal-tycoon-target-player');
+        if (m) m.classList.add('hidden');
+      }
+
+      function selectTargetPlayerForCard(targetId) {
+        const m = document.getElementById('modal-tycoon-target-player');
+        if (m) m.classList.add('hidden');
+        if (!pendingTargetPlayerCard) return;
+        const { cardIdx, card } = pendingTargetPlayerCard;
+        pendingTargetPlayerCard = null;
+        const p = players[activePlayerIdx];
+        const tg = players.find(x => x.id === targetId && !x.isBankrupt);
+        if (!p || !tg || !p.cards[cardIdx]) return;
+
+        p.cards.splice(cardIdx, 1);
+        renderCardHand();
+
+        if (card.id === 'short_circuit') {
+          if (!tryConsumeEnergyShield(tg, '短路卡')) {
+            tg.sleepTurns = 2;
+            playSound('bump');
+            renderPlayerCards();
+            setLog(`⚡【短路卡】${tg.name} 机体短路，将在原地睡眠 2 个回合！`);
+          }
+        } else if (card.id === 'equal_tax') {
+          const pool = p.cash + tg.cash;
+          const tgNew = Math.round(pool * 0.6);
+          const myNew = pool - tgNew;
+          tg.cash = tgNew;
+          p.cash = myNew;
+          playSound('cash');
+          renderPlayerCards();
+          setLog(`⚖️【均税卡】与 ${tg.name} 现金 6:4 均分完成！对方现持 ⚙️${tgNew.toLocaleString()}，你现持 ⚙️${myNew.toLocaleString()}（银行存款未变动）。`);
+        } else if (card.id === 'shackle_card') {
+          if (tg.id === p.id) {
+            playSound('upgrade');
+            renderPlayerCards();
+            setLog(`⛓️【电子镣铐卡】${p.name} 在 #${p.pos}【${tiles[p.pos]?.name}】原地停留一回合，立即重复触发该格功效！`);
+            scheduleGameplayTimeout(() => onPlayerLanded(p, p.pos, false), 320);
+          } else {
+            tg.shackledStay = true;
+            playSound('bump');
+            renderPlayerCards();
+            setLog(`⛓️【电子镣铐卡】已锁定 ${tg.name}！其下回合将停留在 #${tg.pos}【${tiles[tg.pos]?.name}】并重复触发该格功效！`);
+          }
+        }
+      }
+
+      function enterMissileTargeting(cardIdx) {
+        const p = players[activePlayerIdx];
+        const rivals = players.filter(x => x.id !== p.id && !x.isBankrupt);
+        if (rivals.length === 0) {
+          setLog('⚠️ 场上没有可攻击的对手（卡牌已保留）！');
+          return;
+        }
+        const prevCam = {
+          cameraMode,
+          targetLookAt: targetLookAt.clone(),
+          targetDist,
+          targetPitch,
+          targetYaw
+        };
+        missileTargetingState = { cardIdx, targets: rivals, cursor: 0, prevCam };
+        cameraMode = 'follow_target';
+        targetDist = tiles.length >= 120 ? 23.0 : 19.5;
+        targetPitch = 0.60;
+        const camBtn = document.getElementById('btn-tycoon-cam');
+        if (camBtn) camBtn.innerText = '🎯 视角: 追随锁定(禁自由)';
+        syncMissileTargetUI();
+        document.getElementById('tycoon-missile-bar').classList.remove('hidden');
+        playSound('open');
+      }
+
+      function syncMissileTargetUI() {
+        if (!missileTargetingState) return;
+        const { targets, cursor } = missileTargetingState;
+        const tg = targets[cursor];
+        const lbl = document.getElementById('tycoon-missile-target-lbl');
+        if (lbl && tg) {
+          lbl.innerText = `🎯 [${cursor + 1}/${targets.length}] ${tg.name} (#${tg.pos} ${tiles[tg.pos]?.name || ''})`;
+        }
+        if (tg) selectTile(tg.pos);
+        setLog(`🚀【脉冲导弹追随锁定】当前追随瞄准：${tg?.name}（仅限追随棋子视角选目标，不可切换自由视角）。`);
+      }
+
+      function cycleMissileTarget(dir = 1) {
+        if (!missileTargetingState) return;
+        const len = missileTargetingState.targets.length;
+        missileTargetingState.cursor = (missileTargetingState.cursor + dir + len) % len;
+        playSound('click');
+        syncMissileTargetUI();
+      }
+
+      function cancelMissileTargeting(silent = false) {
+        const bar = document.getElementById('tycoon-missile-bar');
+        if (bar) bar.classList.add('hidden');
+        if (!missileTargetingState) return;
+        const prev = missileTargetingState.prevCam;
+        missileTargetingState = null;
+        cameraMode = 'follow';
+        if (prev) {
+          targetDist = prev.targetDist;
+          targetPitch = prev.targetPitch;
+          targetYaw = prev.targetYaw;
+        }
+        const camBtn = document.getElementById('btn-tycoon-cam');
+        if (camBtn) camBtn.innerText = '🎥 视角: 追随棋子';
+        if (!silent) {
+          playSound('click');
+          setLog('已取消发射脉冲导弹，卡牌保留在手牌中，恢复追随棋子视角。');
+        }
+      }
+
+      function firePulseMissile() {
+        if (!missileTargetingState) return;
+        const p = players[activePlayerIdx];
+        const { cardIdx, targets, cursor } = missileTargetingState;
+        const tg = targets[cursor];
+        cancelMissileTargeting(true);
+        if (!p || !tg || !p.cards[cardIdx]) return;
+
+        p.cards.splice(cardIdx, 1);
+        renderCardHand();
+
+        if (!tryConsumeEnergyShield(tg, '脉冲导弹')) {
+          const hospIdx = tiles.findIndex(t => t.type === 'hospital');
+          tg.pos = hospIdx >= 0 ? hospIdx : 0;
+          tg.hospitalDays = 3;
+          playSound('bump');
+          updatePawnsPlacement();
+          renderPlayerCards();
+          selectTile(tg.pos);
+          setLog(`🚀💥【脉冲导弹命中】${p.name} 发射导弹精确命中 ${tg.name}，将其炸进【赛博医院】住院 3 回合！`);
+        }
+      }
+
       function confirmUseCard() {
         const m = document.getElementById('modal-tycoon-card-confirm');
         if (m) m.classList.add('hidden');
@@ -9074,8 +9565,69 @@
         if (!p || p.isAI || idx < 0 || !p.cards[idx]) return;
         const card = p.cards[idx];
 
-        if (card.id === 'landmine' || card.id === 'roadblock') {
+        if (card.id === 'landmine' || card.id === 'roadblock' || card.id === 'demolish_card') {
           enterCardTargeting(idx, card);
+          return;
+        }
+        if (card.id === 'pulse_missile') {
+          enterMissileTargeting(idx);
+          return;
+        }
+        if (card.id === 'short_circuit' || card.id === 'equal_tax') {
+          openTargetPlayerModal(idx, card, false);
+          return;
+        }
+        if (card.id === 'shackle_card') {
+          openTargetPlayerModal(idx, card, true);
+          return;
+        }
+        if (card.id === 'build_here_card') {
+          const curT = tiles[p.pos];
+          if (!curT || curT.type !== 'property' || !curT.owner || curT.owner.id !== p.id) {
+            playSound('bump');
+            setLog('⚠️【工建卡】必须站在自己名下的房屋地产格子上才可免费升级（卡牌已保留）！');
+            return;
+          }
+          if (curT.level >= 3) {
+            playSound('bump');
+            setLog('⚠️【工建卡】脚下房屋已达最高 Lv.3（卡牌已保留）！');
+            return;
+          }
+          p.cards.splice(idx, 1);
+          curT.level++;
+          playSound('upgrade');
+          updateTileBuildingMesh(curT);
+          refreshTileTexture(curT);
+          renderCardHand();
+          renderPlayerCards();
+          selectTile(curT.index);
+          setLog(`🔨【工建卡生效】免费将脚下【${curT.name}】升至 Lv.${curT.level}！`);
+          return;
+        }
+        if (card.id === 'energy_shield') {
+          if (p.hasEnergyShield) {
+            playSound('bump');
+            setLog('⚠️ 你的电子护罩已在持续生效中，无需重复开启（卡牌已保留）！');
+            return;
+          }
+          p.cards.splice(idx, 1);
+          p.hasEnergyShield = true;
+          updatePawnShieldMesh(p);
+          playSound('shield');
+          renderCardHand();
+          renderPlayerCards();
+          setLog(`🛡️【电子护罩开启】${p.name} 已激活全息电子护罩，受到攻击前一直存在，可抵挡 1 次伤害！`);
+          return;
+        }
+        if (card.id === 'hostile_takeover') {
+          const curT = tiles[p.pos];
+          if (curT && curT.owner && curT.owner.id !== p.id && (curT.type === 'property' || isCompanyTile(curT))) {
+            const dueRent = curT.type === 'property' ? calculateRent(curT, p) : 0;
+            openHostileTakeoverModal(curT, p, dueRent, false, false, idx);
+          } else {
+            playSound('click');
+            setLog('🏴‍☠️【掠夺卡已就绪】持有此卡踩在他人房屋或无限有限公司格子上时，将自动弹出强征收购选项（也可站在他人产业格上主动点击使用）！');
+          }
           return;
         }
         if (card.id === 'remote_dice') {
@@ -9093,14 +9645,14 @@
           const rivals = players.filter(x => x.id !== p.id && !x.isBankrupt);
           if (rivals.length > 0) { const tg = rivals[Math.floor(Math.random() * rivals.length)]; const tmp = p.pos; p.pos = tg.pos; tg.pos = tmp; updatePawnsPlacement(); setLog(`🛸【量子换位】${p.name} 与 ${tg.name} 互换位置！`); }
         } else if (card.id === 'freeze') {
-          const rp = tiles.filter(t => t.owner && t.owner.id !== p.id && t.frozenTurns === 0).sort((a, b) => calculateRent(b) - calculateRent(a));
+          const rp = tiles.filter(t => t.owner && t.owner.id !== p.id && t.type === 'property' && t.frozenTurns === 0).sort((a, b) => calculateRent(b) - calculateRent(a));
           if (rp.length > 0) { rp[0].frozenTurns = 2; refreshTileTexture(rp[0]); setLog(`🛑【停业查封】查封了【${rp[0].name}】2轮！`); }
         } else if (card.id === 'steal') {
           const rv = players.filter(x => x.id !== p.id && !x.isBankrupt && x.cash > 0).sort((a, b) => b.cash - a.cash);
           if (rv.length > 0) { const amt = Math.min(1200, rv[0].cash); rv[0].cash -= amt; p.cash += amt; playSound('cash'); renderPlayerCards(); setLog(`💸【齿轮掠夺】抢夺了 ${rv[0].name} ⚙️${amt}！`); }
-        } else if (card.id === 'bail') { p.hospitalDays = 0; p.cageDays = 0; renderPlayerCards(); setLog(`🕊️【免罪特赦】${p.name} 恢复自由行动！`); }
+        } else if (card.id === 'bail') { p.hospitalDays = 0; p.cageDays = 0; p.sleepTurns = 0; renderPlayerCards(); setLog(`🕊️【免罪特赦】${p.name} 恢复自由行动！`); }
         else if (card.id === 'upgrade_card') {
-          const mp = tiles.filter(t => t.owner && t.owner.id === p.id && t.level < 3);
+          const mp = tiles.filter(t => t.type === 'property' && t.owner && t.owner.id === p.id && t.level < 3);
           if (mp.length > 0) { mp[0].level++; updateTileBuildingMesh(mp[0]); refreshTileTexture(mp[0]); setLog(`🏗️【快速加盖】${mp[0].name} 升至 Lv.${mp[0].level}！`); }
           else { p.cash += 800; renderPlayerCards(); setLog('🏗️【快速加盖】折现 +⚙️800！'); }
         }
@@ -9109,8 +9661,24 @@
       function enterCardTargeting(cardIdx, card) {
         const p = players[activePlayerIdx];
         if (!p || !tiles[p.pos]) return;
-        const { fwdDist, bwdDist, validSet } = getNearbyTileOffsets(p.pos, 3);
-        if (validSet.size === 0) { setLog('⚠️ 附近没有可供放置的关联格子！'); return; }
+        const isDemolish = card.id === 'demolish_card';
+        const range = isDemolish ? 4 : 3;
+        const { fwdDist, bwdDist, validSet: rawSet } = getNearbyTileOffsets(p.pos, range);
+        const validSet = new Set();
+        rawSet.forEach(ti => {
+          const tt = tiles[ti];
+          if (!tt) return;
+          if (isDemolish) {
+            if (tt.type === 'property' && tt.owner && tt.level > 0) validSet.add(ti);
+          } else {
+            validSet.add(ti);
+          }
+        });
+        if (validSet.size === 0) {
+          playSound('bump');
+          setLog(isDemolish ? '⚠️ 前 4 格与后 4 格内没有可降级的玩家房屋（卡牌已保留）！' : '⚠️ 附近没有可供放置的关联格子！');
+          return;
+        }
 
         if (targetHighlightsGroup) {
           while (targetHighlightsGroup.children.length > 0) targetHighlightsGroup.remove(targetHighlightsGroup.children[0]);
@@ -9128,7 +9696,6 @@
         const curT = tiles[p.pos];
         let minX = curT.x, maxX = curT.x, minZ = curT.z, maxZ = curT.z, sumY = curT.y || 0, ptCnt = 1;
 
-        // 自身格标出青色定位圈，便于分辨前后 3 格方向
         const selfRing = new THREE.Mesh(
           new THREE.RingGeometry(0.85, 1.15, 24),
           new THREE.MeshBasicMaterial({ color: 0x00E5FF, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
@@ -9137,7 +9704,7 @@
         selfRing.position.set(curT.x, (curT.y || 0) + 0.36, curT.z);
         if (targetHighlightsGroup) targetHighlightsGroup.add(selfRing);
 
-        const highlightHex = card.id === 'landmine' ? 0xEF4444 : 0xF59E0B;
+        const highlightHex = card.id === 'landmine' ? 0xEF4444 : (isDemolish ? 0xA855F7 : 0xF59E0B);
         validSet.forEach(ti => {
           const tt = tiles[ti]; if (!tt) return;
           minX = Math.min(minX, tt.x); maxX = Math.max(maxX, tt.x);
@@ -9163,7 +9730,7 @@
         });
 
         itemTargetingState = {
-          cardIdx, card, trapType: card.id,
+          cardIdx, card, trapType: card.id, range,
           fwdDist, bwdDist, validSet, prevCam
         };
 
@@ -9171,17 +9738,19 @@
         cameraMode = 'topdown';
         targetLookAt.set((minX + maxX) / 2, sumY / ptCnt, (minZ + maxZ) / 2);
         targetPitch = 1.46;
-        targetDist = Math.min(75, Math.max(24, span * 1.48));
+        targetDist = Math.min(82, Math.max(24, span * 1.48));
         const camBtn = document.getElementById('btn-tycoon-cam');
-        if (camBtn) camBtn.innerText = '🗺️ 视角: 俯视布置';
+        if (camBtn) camBtn.innerText = '🗺️ 视角: 俯视选格';
 
         const bar = document.getElementById('tycoon-targeting-bar');
         const msgEl = document.getElementById('tycoon-targeting-msg');
         if (msgEl) {
-          msgEl.innerText = `${card.icon}【${card.name}】已切换俯视地图视角！请直接点击地图上闪烁高亮的【前方 3 格 / 后方 3 格】任意一格放置：`;
+          msgEl.innerText = isDemolish
+            ? `${card.icon}【${card.name}】俯视攻击：请点击地图上高亮的【前 4 格 / 后 4 格】内玩家房屋使其降 1 级：`
+            : `${card.icon}【${card.name}】已切换俯视地图视角！请直接点击地图上闪烁高亮的【前方 3 格 / 后方 3 格】任意一格放置：`;
         }
         if (bar) bar.classList.remove('hidden');
-        setLog(`🗺️ 已进入俯视布置模式！请点击高亮的【前 3 格 / 后 3 格】安置【${card.name}】，或点顶部「✕ 取消放置」。`);
+        setLog(`🗺️ 已进入俯视选格模式！请点击高亮的【前 ${range} 格 / 后 ${range} 格】目标地块，或点顶部「✕ 取消放置」。`);
       }
 
       function cancelCardTargeting(silent = false) {
@@ -9212,20 +9781,37 @@
       function executeTargetTilePlacement(tileIdx) {
         if (!itemTargetingState || !itemTargetingState.validSet.has(tileIdx)) return false;
         const p = players[activePlayerIdx];
-        if (!p || !tiles[tileIdx]) return false;
+        const targetTile = tiles[tileIdx];
+        if (!p || !targetTile) return false;
         const { cardIdx, card, trapType, fwdDist, bwdDist } = itemTargetingState;
         const distLabel = fwdDist.has(tileIdx) ? `前方第 ${fwdDist.get(tileIdx)} 格` : `后方第 ${bwdDist.get(tileIdx)} 格`;
 
         if (cardIdx >= 0 && p.cards[cardIdx]) p.cards.splice(cardIdx, 1);
-        tiles[tileIdx].trap = trapType;
-        updateTileTrapMesh(tiles[tileIdx]);
         cancelCardTargeting(true);
 
+        if (trapType === 'demolish_card') {
+          if (targetTile.owner && targetTile.owner.id !== p.id && tryConsumeEnergyShield(targetTile.owner, '毁建卡')) {
+            renderCardHand();
+            return true;
+          }
+          targetTile.level = Math.max(0, targetTile.level - 1);
+          updateTileBuildingMesh(targetTile);
+          refreshTileTexture(targetTile);
+          playSound('bump');
+          renderCardHand();
+          renderPlayerCards();
+          selectTile(tileIdx);
+          setLog(`🏚️【毁建卡命中】${distLabel} #${tileIdx}【${targetTile.name}】房屋被降级至 Lv.${targetTile.level}！`);
+          return true;
+        }
+
+        targetTile.trap = trapType;
+        updateTileTrapMesh(targetTile);
         playSound('upgrade');
         renderCardHand();
         renderPlayerCards();
         selectTile(tileIdx);
-        setLog(`${card.icon}【${card.name}】已成功布置在 ${distLabel} #${tileIdx}【${tiles[tileIdx].name}】！`);
+        setLog(`${card.icon}【${card.name}】已成功布置在 ${distLabel} #${tileIdx}【${targetTile.name}】！`);
         return true;
       }
 
@@ -9277,11 +9863,19 @@
       }
 
       function rollDice() {
-        if (isMoving || isRollingDice || isEditorMode || itemTargetingState || players.length === 0) return;
-        const blockingModals = ['modal-tycoon-card-confirm', 'modal-tycoon-remote-dice', 'modal-tycoon-branch'];
+        if (isMoving || isRollingDice || isEditorMode || itemTargetingState || missileTargetingState || players.length === 0) return;
+        const blockingModals = [
+          'modal-tycoon-card-confirm', 'modal-tycoon-remote-dice', 'modal-tycoon-branch',
+          'modal-tycoon-target-player', 'modal-tycoon-takeover', 'modal-tycoon-forge-pick'
+        ];
         if (blockingModals.some(id => !document.getElementById(id)?.classList.contains('hidden'))) return;
         const p = players[activePlayerIdx];
         if (p.isBankrupt) { advanceTurn(); return; }
+        if (p.sleepTurns > 0) {
+          p.sleepTurns--; renderPlayerCards(); playSound('click');
+          setLog(p.sleepTurns === 0 ? `⚡【短路苏醒】${p.name} 睡眠结束，恢复行动！` : `💤【短路睡眠】${p.name} 原地睡眠中，剩余 ${p.sleepTurns} 回合！`);
+          scheduleGameplayTimeout(advanceTurn, 850); return;
+        }
         if (p.hospitalDays > 0) {
           p.hospitalDays--; renderPlayerCards(); playSound('click');
           setLog(p.hospitalDays === 0 ? `🏥【赛博医院】${p.name} 出院！` : `🏥【赛博医院】${p.name} 住院休养中，剩余 ${p.hospitalDays} 天！`);
@@ -9293,6 +9887,12 @@
           if (r1 === r2) { p.cageDays = 0; playSound('upgrade'); renderPlayerCards(); setLog(`🔒【越狱成功】${p.name} 挣脱机械囚笼！`); startPawnHopMovement(p, r1 + r2, false); return; }
           if (p.isAI && p.cash >= 2500) { p.cash -= 800; p.cageDays = 0; playSound('cash'); renderPlayerCards(); setLog(`🔒【保释脱困】${p.name} 支付 ⚙️800 脱离机械囚笼！`); startPawnHopMovement(p, r1 + r2, false); return; }
           p.cageDays--; playSound('bump'); renderPlayerCards(); setLog(`🔒【机械囚笼】${p.name} 未能脱困（剩余 ${p.cageDays} 回合）！`); scheduleGameplayTimeout(advanceTurn, 850); return;
+        }
+        if (p.shackledStay) {
+          p.shackledStay = false; renderPlayerCards(); playSound('click');
+          setLog(`⛓️【电子镣铐生效】${p.name} 在此格子停一回合，重复触发 #${p.pos}【${tiles[p.pos]?.name || ''}】功效！`);
+          scheduleGameplayTimeout(() => onPlayerLanded(p, p.pos, false), 420);
+          return;
         }
         const cnt = p.diceCount || 1;
         isRollingDice = true; playSound('dice');
@@ -9365,7 +9965,10 @@
           if (curTile && curTile.trap === 'landmine') {
             curTile.trap = null; updateTileTrapMesh(curTile);
             updatePawnsPlacement(); renderPlayerCards(); selectTile(p.pos);
-            if (p.mountShieldMine > 0) {
+            if (tryConsumeEnergyShield(p, '力压地雷')) {
+              const msg = `🛡️【电子护罩抵挡】${p.name} 的电子护罩成功抵挡了【力压地雷】爆炸并消散！`;
+              if (!p.isAI) showEventModal('🛡️', '电子护罩抵挡地雷！', msg, () => finishTurn(false)); else scheduleGameplayTimeout(() => finishTurn(false), 900);
+            } else if (p.mountShieldMine > 0) {
               p.mountShieldMine--; playSound('shield'); renderPlayerCards();
               const msg = `🚛【幻工重卡硬抗】${p.name} 成功抵挡了 1 次【力压地雷】爆炸！`;
               setLog(msg);
@@ -9415,10 +10018,147 @@
         else { setLog(reasonText); scheduleGameplayTimeout(() => finishTurn(false), 1100); }
       }
 
+      function calcTakeoverBill(tile, dueRent) {
+        let assetVal = tile.price || 1500;
+        if (isCompanyTile(tile)) {
+          const baseUp = TILE_TYPE_META[tile.type]?.upgradeCost || 1300;
+          for (let k = 0; k < (tile.corpLevel || 0); k++) assetVal += Math.floor(baseUp * (1 + k * 0.45));
+        } else {
+          if (tile.level >= 2) assetVal += Math.floor(tile.price * 0.6);
+          if (tile.level >= 3) assetVal += Math.floor(tile.price * 1.0);
+        }
+        const levyTax = 300;
+        const fee15 = Math.round((assetVal + dueRent + levyTax) * 0.15);
+        const totalCost = assetVal + dueRent + levyTax + fee15;
+        return { assetVal, dueRent, levyTax, fee15, totalCost };
+      }
+
+      function openHostileTakeoverModal(tile, payer, dueRent, fromLanding, bonusTurn, explicitCardIdx = -1) {
+        const cardIdx = explicitCardIdx >= 0 ? explicitCardIdx : payer.cards.findIndex(c => c.id === 'hostile_takeover');
+        if (cardIdx < 0) return false;
+        const bill = calcTakeoverBill(tile, dueRent);
+        pendingTakeoverState = { tile, payer, bill, cardIdx, fromLanding, bonusTurn };
+        const isCorp = isCompanyTile(tile);
+        const lvBadge = isCorp ? `公司 Lv.${tile.corpLevel || 0}` : `房屋 Lv.${tile.level}`;
+        document.getElementById('tycoon-takeover-summary').innerHTML =
+          `你正位于 <b>${tile.owner.name}</b> 名下的 ${tile.icon}<b>【${tile.name}】(${lvBadge})</b>。<br>检测到你持有【🏴‍☠️ 掠夺卡】，是否支付全额强征费用直接夺取该${isCorp ? '公司' : '房屋'}产权？`;
+        document.getElementById('tycoon-takeover-bill').innerHTML = `
+          <div style="display:flex; justify-content:space-between; color:#CBD5E1;"><span>① ${isCorp ? '公司' : '房产'}当前价值:</span><b>⚙️ ${bill.assetVal.toLocaleString()}</b></div>
+          <div style="display:flex; justify-content:space-between; color:#CBD5E1;"><span>② 本该付的过路租金:</span><b>⚙️ ${bill.dueRent.toLocaleString()} ${isCorp ? '(公司免过路费)' : ''}</b></div>
+          <div style="display:flex; justify-content:space-between; color:#CBD5E1;"><span>③ 强征行政税:</span><b>⚙️ ${bill.levyTax.toLocaleString()}</b></div>
+          <div style="display:flex; justify-content:space-between; color:#CBD5E1;"><span>④ 额外 15% 强征费用:</span><b>⚙️ ${bill.fee15.toLocaleString()}</b></div>
+          <div style="display:flex; justify-content:space-between; border-top:1px dashed rgba(250,204,21,0.4); padding-top:5px; margin-top:3px; color:#FDE047; font-size:13px;">
+            <b>强征需支付总计:</b><b>⚙️ ${bill.totalCost.toLocaleString()} (你当前现金 ⚙️${payer.cash.toLocaleString()})</b>
+          </div>
+        `;
+        const okBtn = document.getElementById('btn-tycoon-takeover-confirm');
+        const skipBtn = document.getElementById('btn-tycoon-takeover-skip');
+        const canAfford = (payer.cash + payer.bankDeposit) >= bill.totalCost;
+        okBtn.disabled = !canAfford;
+        okBtn.style.opacity = canAfford ? '1' : '0.45';
+        okBtn.innerText = canAfford
+          ? `🏴‍☠️ 强征收购该${isCorp ? '公司' : '房屋'} (支付 ⚙️${bill.totalCost.toLocaleString()})`
+          : `⚠️ 资金不足以强征 (需 ⚙️${bill.totalCost.toLocaleString()})`;
+        skipBtn.innerText = isCorp ? '✕ 不征收（公司免过路费）' : `✕ 不征收，只支付过路租金 (⚙️${bill.dueRent.toLocaleString()})`;
+        document.getElementById('modal-tycoon-takeover').classList.remove('hidden');
+        playSound('open');
+        return true;
+      }
+
+      function confirmHostileTakeover(doTakeover) {
+        document.getElementById('modal-tycoon-takeover').classList.add('hidden');
+        if (!pendingTakeoverState) return;
+        const { tile, payer, bill, cardIdx, fromLanding, bonusTurn } = pendingTakeoverState;
+        pendingTakeoverState = null;
+        const isCorp = isCompanyTile(tile);
+
+        if (doTakeover && (payer.cash + payer.bankDeposit) >= bill.totalCost) {
+          if (payer.cash >= bill.totalCost) {
+            payer.cash -= bill.totalCost;
+          } else {
+            const diff = bill.totalCost - payer.cash;
+            payer.cash = 0;
+            payer.bankDeposit -= diff;
+          }
+          const oldOwner = tile.owner;
+          if (oldOwner) {
+            oldOwner.cash += (bill.assetVal + bill.dueRent);
+            oldOwner.propertiesCount = Math.max(0, oldOwner.propertiesCount - 1);
+          }
+          const cIdx = (cardIdx >= 0 && payer.cards[cardIdx]?.id === 'hostile_takeover')
+            ? cardIdx
+            : payer.cards.findIndex(c => c.id === 'hostile_takeover');
+          if (cIdx >= 0) payer.cards.splice(cIdx, 1);
+
+          tile.owner = payer;
+          payer.propertiesCount++;
+          playSound('upgrade');
+          updateTileBuildingMesh(tile);
+          refreshTileTexture(tile);
+          renderCardHand();
+          renderPlayerCards();
+          selectTile(tile.index);
+          setLog(`🏴‍☠️【强征收购成功】${payer.name} 支付 ⚙️${bill.totalCost.toLocaleString()} 强征夺取了 ${oldOwner ? oldOwner.name : ''} 的【${tile.name}】！`);
+          if (fromLanding) scheduleGameplayTimeout(() => finishTurn(bonusTurn), 750);
+          return;
+        }
+
+        // 选择不征收：不消耗掠夺卡！若为走步踩格触发，则正常支付过路租金（公司格免租金）
+        if (fromLanding) {
+          if (isCorp || bill.dueRent <= 0) {
+            setLog(`🏢【不征收通过】${payer.name} 未强征【${tile.name}】（无限有限公司免过路费）。`);
+            scheduleGameplayTimeout(() => finishTurn(bonusTurn), 550);
+          } else {
+            deductCashOrBankrupt(payer, bill.dueRent, tile.owner, `💸【缴纳过路费】${payer.name} 向 ${tile.owner.name} 支付 ⚙️${bill.dueRent.toLocaleString()}！`, () => finishTurn(bonusTurn));
+          }
+        } else {
+          setLog('已放弃本次强征收购（掠夺卡已保留）。');
+        }
+      }
+
+      function openForgePickModal(tile, onDone = null, isPeriodicReselect = false) {
+        pendingForgePickState = { tile, onDone };
+        document.getElementById('tycoon-forge-pick-title').innerText = isPeriodicReselect
+          ? '🏭 锻造无限有限公司 • 已满 8 回合！请重新指定锻造道具图纸'
+          : '🏭 锻造无限有限公司 • 请选择要周期生产的道具卡（不含坐骑）';
+        const curId = tile.forgeCardId || 'landmine';
+        document.getElementById('tycoon-forge-pick-grid').innerHTML = CARD_CATALOG.map(c => {
+          const isCur = (c.id === curId);
+          return `<div class="cyber-mod-card ${isCur ? 'installed' : ''}" onclick="TycoonApp.selectForgeBlueprint('${c.id}')" style="cursor:pointer; padding:8px; gap:4px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <b style="font-size:12px; color:#FDE047;">${c.icon} ${c.name}</b>
+              ${isCur ? '<span style="font-size:9px; color:#34D399; font-weight:900;">当前</span>' : ''}
+            </div>
+            <div style="font-size:10px; color:#CBD5E1; line-height:1.35;">${c.desc}</div>
+          </div>`;
+        }).join('');
+        document.getElementById('modal-tycoon-forge-pick').classList.remove('hidden');
+        playSound('open');
+      }
+
+      function selectForgeBlueprint(cardId) {
+        document.getElementById('modal-tycoon-forge-pick').classList.add('hidden');
+        if (!pendingForgePickState) return;
+        const { tile, onDone } = pendingForgePickState;
+        pendingForgePickState = null;
+        const card = CARD_CATALOG.find(c => c.id === cardId) || CARD_CATALOG[0];
+        if (tile) {
+          tile.forgeCardId = card.id;
+          refreshTileTexture(tile);
+          playSound('upgrade');
+          setLog(`🏭【锻造图纸设定】【${tile.name}】现已设定为每 ${Math.max(3, 6 - (tile.corpLevel || 0))} 回合生产【${card.icon} ${card.name}】（每8回合可重选）！`);
+        }
+        if (typeof onDone === 'function') onDone();
+      }
+
       function onPlayerLanded(p, tileIdx, bonusTurn) {
         const t = tiles[tileIdx]; if (!t) { finishTurn(bonusTurn); return; }
         if (t.type === 'emp_grid') {
-          if (p.mountShieldEmp > 0) {
+          if (tryConsumeEnergyShield(p, '电子笼网')) {
+            const msg = `🛡️【电子护罩抵挡】${p.name} 的电子护罩抵御了【电子笼网】高压电击并消散！`;
+            if (!p.isAI) showEventModal('🛡️', '电子护罩抵挡电击！', msg, () => finishTurn(bonusTurn));
+            else { setLog(msg); scheduleGameplayTimeout(() => finishTurn(bonusTurn), 950); }
+          } else if (p.mountShieldEmp > 0) {
             p.mountShieldEmp--; playSound('shield'); renderPlayerCards();
             const msg = `🛡️【坐骑绝缘护盾】${p.name} 的【${p.mountName}】抵挡了 1 次【电子笼网】电击！`;
             if (!p.isAI) showEventModal(p.mountIcon, '坐骑抵挡电子笼网！', msg, () => finishTurn(bonusTurn));
@@ -9437,7 +10177,7 @@
           else { if (p.cash > 6000) { p.cash -= 2000; p.bankDeposit += 2000; } setLog(`🏦【中央银行】${p.name} 领红利 +⚙️1,000！`); scheduleGameplayTimeout(() => finishTurn(bonusTurn), 900); }
         } else if (t.type === 'shop') {
           if (!p.isAI) openShopModal(p);
-          else { if (p.cash >= 1500 && p.cards.length < 5) { const c = CARD_CATALOG[Math.floor(Math.random() * CARD_CATALOG.length)]; p.cash -= c.price; p.cards.push({ ...c }); playSound('cash'); } renderPlayerCards(); scheduleGameplayTimeout(() => finishTurn(bonusTurn), 900); }
+          else { if (p.cash >= 1500 && p.cards.length < 8) { const c = CARD_CATALOG[Math.floor(Math.random() * CARD_CATALOG.length)]; p.cash -= c.price; p.cards.push({ ...c }); playSound('cash'); } renderPlayerCards(); scheduleGameplayTimeout(() => finishTurn(bonusTurn), 900); }
         } else if (t.type === 'lottery') {
           if (p.cash >= 200) {
             p.cash -= 200; lotteryPool += 500; p.lotteryTicket = (10 + Math.floor(Math.random() * 89)).toString();
@@ -9454,12 +10194,50 @@
         } else if (t.type === 'reward') {
           let msg = '';
           if (Math.random() < 0.5) { p.cash += 2000; playSound('cash'); msg = `🎁【幸运奖励】获政府补贴 +⚙️2,000！`; }
-          else { const c = CARD_CATALOG[Math.floor(Math.random() * CARD_CATALOG.length)]; if (p.cards.length < 6) p.cards.push({ ...c }); playSound('upgrade'); msg = `🎁【幸运盲盒】获赠【${c.icon} ${c.name}】！`; }
+          else { const c = CARD_CATALOG[Math.floor(Math.random() * CARD_CATALOG.length)]; if (p.cards.length < 8) p.cards.push({ ...c }); playSound('upgrade'); msg = `🎁【幸运盲盒】获赠【${c.icon} ${c.name}】！`; }
           renderPlayerCards(); renderCardHand();
           if (!p.isAI) showEventModal('🎁', '幸运机会奖励！', msg, () => finishTurn(bonusTurn)); else { setLog(msg); scheduleGameplayTimeout(() => finishTurn(bonusTurn), 900); }
         } else if (t.type === 'penalty') {
           const fine = 1000 + p.propertiesCount * 200; playSound('bump');
           deductCashOrBankrupt(p, fine, null, `⚠️【厄运惩罚】排热查税扣除 ⚙️${fine.toLocaleString()}！`, () => finishTurn(bonusTurn));
+        } else if (isCompanyTile(t)) {
+          if (!t.owner) {
+            if (!p.isAI) showPropertyModal(t, 'buy_corp');
+            else {
+              if (p.cash >= t.price * 1.2) {
+                p.cash -= t.price; t.owner = p; t.corpLevel = 0; t.corpTurnCounter = 0; t.forgeReselectCounter = 0;
+                if (t.type === 'corp_forge') t.forgeCardId = 'pulse_missile';
+                p.propertiesCount++; updateTileBuildingMesh(t); refreshTileTexture(t); playSound('cash');
+                setLog(`🏢【企业并购】${p.name} 买下了【${t.name}】！`);
+              }
+              renderPlayerCards(); scheduleGameplayTimeout(() => finishTurn(bonusTurn), 850);
+            }
+          } else if (t.owner.id === p.id) {
+            if ((t.corpLevel || 0) < 3) {
+              if (!p.isAI) showPropertyModal(t, 'upgrade_corp');
+              else {
+                const uc = calculateUpgradeCost(t);
+                if (p.cash >= uc * 1.3) {
+                  p.cash -= uc; t.corpLevel = (t.corpLevel || 0) + 1;
+                  updateTileBuildingMesh(t); refreshTileTexture(t); playSound('upgrade');
+                  setLog(`🏢【企业升级】${p.name} 将【${t.name}】升至 Lv.${t.corpLevel}！`);
+                }
+                renderPlayerCards(); scheduleGameplayTimeout(() => finishTurn(bonusTurn), 850);
+              }
+            } else {
+              setLog(`🏢【视察总部】${p.name} 抵达满级【${t.name}】(Lv.3)。`);
+              scheduleGameplayTimeout(() => finishTurn(bonusTurn), 650);
+            }
+          } else {
+            // 他人持有的无限有限公司：经过免收过路费，但若持有【掠夺卡】可弹出强征窗口！
+            const hasTakeover = p.cards.some(c => c.id === 'hostile_takeover');
+            if (!p.isAI && hasTakeover) {
+              openHostileTakeoverModal(t, p, 0, true, bonusTurn);
+            } else {
+              setLog(`🏢【途经企业】${p.name} 经过 ${t.owner.name} 的【${t.name}】（企业免收过路费）。`);
+              scheduleGameplayTimeout(() => finishTurn(bonusTurn), 600);
+            }
+          }
         } else if (t.type === 'property') {
           if (!t.owner) {
             if (!p.isAI) showPropertyModal(t, 'buy');
@@ -9470,7 +10248,12 @@
               else { const uc = calculateUpgradeCost(t); if (p.cash >= uc * 1.35) { p.cash -= uc; t.level++; updateTileBuildingMesh(t); refreshTileTexture(t); playSound('upgrade'); } renderPlayerCards(); scheduleGameplayTimeout(() => finishTurn(bonusTurn), 850); }
             } else scheduleGameplayTimeout(() => finishTurn(bonusTurn), 700);
           } else {
-            const rent = calculateRent(t);
+            const rent = calculateRent(t, p);
+            const hasTakeover = p.cards.some(c => c.id === 'hostile_takeover');
+            if (!p.isAI && hasTakeover) {
+              openHostileTakeoverModal(t, p, rent, true, bonusTurn);
+              return;
+            }
             if (rent === 0) { setLog(`🛑【停业免租】${t.owner.name} 的【${t.name}】免收租金！`); scheduleGameplayTimeout(() => finishTurn(bonusTurn), 850); }
             else deductCashOrBankrupt(p, rent, t.owner, `💸【缴纳过路费】${p.name} 向 ${t.owner.name} 支付 ⚙️${rent.toLocaleString()}！`, () => finishTurn(bonusTurn));
           }
@@ -9486,7 +10269,7 @@
         else {
           const paid = p.cash + p.bankDeposit; if (creditor) { creditor.cash += paid; creditor.totalRentCollected += paid; }
           p.isBankrupt = true; p.cash = 0; p.bankDeposit = 0; if (p.pawnMesh) p.pawnMesh.visible = false; playSound('bankrupt');
-          tiles.forEach(t => { if (t.owner && t.owner.id === p.id) { t.owner = creditor || null; if (!creditor) t.level = 0; else creditor.propertiesCount++; updateTileBuildingMesh(t); refreshTileTexture(t); } });
+          tiles.forEach(t => { if (t.owner && t.owner.id === p.id) { t.owner = creditor || null; if (!creditor) { t.level = 0; t.corpLevel = 0; t.corpTurnCounter = 0; t.forgeReselectCounter = 0; } else creditor.propertiesCount++; updateTileBuildingMesh(t); refreshTileTexture(t); } });
           msg = `💀【破产清退】${p.name} 宣告破产！`;
         }
         renderPlayerCards(); setLog(msg);
@@ -9504,6 +10287,88 @@
         advanceTurn();
       }
 
+      function processTurnStartCorporations(cur, onReady) {
+        const myCorps = tiles.filter(t => t.owner && t.owner.id === cur.id && isCompanyTile(t));
+        if (myCorps.length === 0) { onReady(); return; }
+
+        let logs = [];
+        let reselectForgeTile = null;
+
+        myCorps.forEach(t => {
+          t.corpTurnCounter = (t.corpTurnCounter || 0) + 1;
+          const lv = t.corpLevel || 0;
+
+          if (t.type === 'corp_forge') {
+            t.forgeReselectCounter = (t.forgeReselectCounter || 0) + 1;
+            const genPeriod = Math.max(3, 6 - lv); // 基础6回合，每升1级减1回合（6/5/4/3）
+            if (t.corpTurnCounter >= genPeriod) {
+              t.corpTurnCounter = 0;
+              const blueprint = CARD_CATALOG.find(c => c.id === t.forgeCardId) || CARD_CATALOG[0];
+              if (cur.cards.length < 8) {
+                cur.cards.push({ ...blueprint });
+                playSound('upgrade');
+                logs.push(`🏭【锻造公司】产出 1 张【${blueprint.icon}${blueprint.name}】`);
+              } else {
+                logs.push(`🏭【锻造公司】手牌已满8张，暂停入库`);
+              }
+            }
+            if (t.forgeReselectCounter >= 8) {
+              t.forgeReselectCounter = 0;
+              if (!cur.isAI) reselectForgeTile = t;
+              else {
+                const pool = ['pulse_missile', 'landmine', 'hostile_takeover', 'energy_shield', 'equal_tax'];
+                t.forgeCardId = pool[Math.floor(Math.random() * pool.length)];
+              }
+            }
+          } else if (t.type === 'corp_tax') {
+            // 每 8 回合对除持有人外所有玩家收取 3% 现金税（不含银行存款），持有人提取其中 0.3% + lv*0.1%（最高0.6%）
+            if (t.corpTurnCounter >= 8) {
+              t.corpTurnCounter = 0;
+              const ownerRate = Math.min(0.6, Number((0.3 + lv * 0.1).toFixed(2))) / 100;
+              let totalTaxed = 0, ownerGain = 0;
+              players.forEach(other => {
+                if (other.id !== cur.id && !other.isBankrupt && other.cash > 0) {
+                  const baseCash = other.cash;
+                  const tax = Math.min(baseCash, Math.max(1, Math.round(baseCash * 0.03)));
+                  const cut = Math.min(tax, Math.max(1, Math.round(baseCash * ownerRate)));
+                  other.cash -= tax;
+                  cur.cash += cut;
+                  totalTaxed += tax;
+                  ownerGain += cut;
+                }
+              });
+              if (totalTaxed > 0) {
+                playSound('cash');
+                logs.push(`🏛️【赋税公司】向全员征收3%现金税共⚙️${totalTaxed}，你提成入账 +⚙️${ownerGain}`);
+              }
+            }
+          } else if (t.type === 'corp_build') {
+            // 每 7 回合增加自身房产租金 +(0.25 + lv*0.1)%（上限8%），降低他人对自身房屋租金 0.15%（上限8%）
+            if (t.corpTurnCounter >= 7) {
+              t.corpTurnCounter = 0;
+              const incPct = Number((0.25 + lv * 0.1).toFixed(2));
+              cur.buildingRentBonusPct = Math.min(8.0, Number(((cur.buildingRentBonusPct || 0) + incPct).toFixed(2)));
+              cur.buildingRentDiscountPct = Math.min(8.0, Number(((cur.buildingRentDiscountPct || 0) + 0.15).toFixed(2)));
+              tiles.forEach(pt => {
+                if (pt.owner && pt.owner.id === cur.id && pt.type === 'property') refreshTileTexture(pt);
+              });
+              playSound('upgrade');
+              logs.push(`🏗️【建筑公司】自身房租累计+${cur.buildingRentBonusPct}%，承租减免-${cur.buildingRentDiscountPct}%`);
+            }
+          }
+        });
+
+        renderPlayerCards();
+        renderCardHand();
+        if (logs.length > 0) setLog(logs.join(' ｜ '));
+
+        if (reselectForgeTile && !cur.isAI) {
+          openForgePickModal(reselectForgeTile, onReady, true);
+          return;
+        }
+        onReady();
+      }
+
       function advanceTurn() {
         let next = (activePlayerIdx + 1) % players.length; let safety = 0;
         while (players[next].isBankrupt && safety < players.length) { next = (next + 1) % players.length; safety++; }
@@ -9513,19 +10378,24 @@
         }
         activePlayerIdx = next; renderPlayerCards(); renderCardHand(); updateTurnBadge(); syncDiceBoxCount();
         const cur = players[activePlayerIdx]; const btn = document.getElementById('btn-tycoon-roll');
-        if (cur.isAI) {
-          if (btn) { btn.disabled = true; btn.innerText = '🤖 AI 思考操作中...'; }
-          scheduleGameplayTimeout(() => {
-            const viewEl = document.getElementById('view-game-tycoon');
-            if (!viewEl || viewEl.classList.contains('hidden') || isEditorMode) return;
-            if (cur.mountId === 'none' && cur.cash >= 4000) { cur.cash -= 3500; equipMountToPlayer(cur, 'truck'); renderPlayerCards(); syncDiceBoxCount(); setLog(`🚛【AI提车】${cur.name} 购置了【幻工重卡】！`); }
-            rollDice();
-          }, 850);
-        } else {
-          if (btn) { btn.disabled = false; btn.innerText = '🎲 启动电子骰屏 (SPACE)'; }
-          updateMultiDiceUI(Array(cur.diceCount || 1).fill('-'), 0, 'READY');
-          setLog(`【你的回合】可使用手牌道具、逛坐骑车行，或按 SPACE 启动电子骰屏前进！`);
-        }
+
+        processTurnStartCorporations(cur, () => {
+          if (cur.isAI) {
+            if (btn) { btn.disabled = true; btn.innerText = '🤖 AI 思考操作中...'; }
+            scheduleGameplayTimeout(() => {
+              const viewEl = document.getElementById('view-game-tycoon');
+              if (!viewEl || viewEl.classList.contains('hidden') || isEditorMode) return;
+              if (cur.mountId === 'none' && cur.cash >= 4000) { cur.cash -= 3500; equipMountToPlayer(cur, 'truck'); renderPlayerCards(); syncDiceBoxCount(); setLog(`🚛【AI提车】${cur.name} 购置了【幻工重卡】！`); }
+              rollDice();
+            }, 850);
+          } else {
+            if (btn) { btn.disabled = false; btn.innerText = '🎲 启动电子骰屏 (SPACE)'; }
+            updateMultiDiceUI(Array(cur.diceCount || 1).fill('-'), 0, 'READY');
+            if (!document.getElementById('tycoon-event-log')?.innerText.includes('公司】')) {
+              setLog(`【你的回合】可使用手牌道具、逛坐骑车行，或按 SPACE 启动电子骰屏前进！`);
+            }
+          }
+        });
       }
 
       function openGarageModal() {
@@ -9549,52 +10419,240 @@
       function closeGarageModal() { document.getElementById('modal-tycoon-garage').classList.add('hidden'); }
 
       function showPropertyModal(tile, mode) {
-        const p = players[activePlayerIdx]; const cost = mode === 'buy' ? tile.price : calculateUpgradeCost(tile);
-        const nextRent = mode === 'buy' ? tile.rent : Math.floor(tile.rent * (tile.level === 1 ? 2.2 : 4.0));
+        const p = players[activePlayerIdx];
+        const isCorp = (mode === 'buy_corp' || mode === 'upgrade_corp');
+        const cost = (mode === 'buy' || mode === 'buy_corp') ? tile.price : calculateUpgradeCost(tile);
         pendingPropertyAction = { tile, mode, cost, player: p };
+
         document.getElementById('tycoon-prop-banner').style.background = tile.color;
-        document.getElementById('tycoon-prop-modal-badge').innerText = mode === 'buy' ? '🏠 地契购置协议' : `🏗️ 产业升级 (Lv.${tile.level + 1})`;
         document.getElementById('tycoon-prop-tile-id').innerText = `#${tile.index}`;
         document.getElementById('tycoon-prop-icon').innerText = tile.icon;
         document.getElementById('tycoon-prop-name').innerText = tile.name;
         document.getElementById('tycoon-prop-type').innerText = tile.subType;
         document.getElementById('tycoon-prop-desc').innerText = tile.desc;
         document.getElementById('tycoon-prop-price').innerText = `⚙️ ${cost.toLocaleString()}`;
-        document.getElementById('tycoon-prop-rent').innerText = `⚙️ ${nextRent.toLocaleString()}`;
         document.getElementById('tycoon-prop-player-cash').innerText = `⚙️ ${p.cash.toLocaleString()} 齿轮币`;
+
+        const rentEl = document.getElementById('tycoon-prop-rent');
+        const rentLbl = rentEl ? rentEl.previousElementSibling : null;
         const btn = document.getElementById('btn-tycoon-prop-confirm');
-        btn.innerText = mode === 'buy' ? `✅ 买下地契 (⚙️${cost.toLocaleString()})` : `🏗️ 升级加盖 (⚙️${cost.toLocaleString()})`;
-        btn.disabled = p.cash < cost; btn.style.opacity = p.cash < cost ? '0.5' : '1.0';
-        document.getElementById('modal-tycoon-property').classList.remove('hidden'); playSound('open');
+
+        if (isCorp) {
+          const nextCorpLv = mode === 'buy_corp' ? 0 : Math.min(3, (tile.corpLevel || 0) + 1);
+          document.getElementById('tycoon-prop-modal-badge').innerText = mode === 'buy_corp'
+            ? '🏢 无限有限公司并购协议'
+            : `🏢 公司总部扩建 (升至 Lv.${nextCorpLv}/3)`;
+          if (rentLbl) rentLbl.innerText = '企业周期特效 (免过路费)';
+          let previewEffect = '企业运作中';
+          if (tile.type === 'corp_forge') previewEffect = `每 ${Math.max(3, 6 - nextCorpLv)} 回合产卡`;
+          else if (tile.type === 'corp_tax') previewEffect = `每8回合提税 ${(0.3 + nextCorpLv * 0.1).toFixed(1)}%`;
+          else if (tile.type === 'corp_build') previewEffect = `每7回合租 +${(0.25 + nextCorpLv * 0.1).toFixed(2)}%`;
+          if (rentEl) rentEl.innerText = previewEffect;
+          btn.innerText = mode === 'buy_corp'
+            ? `✅ 收购公司总部 (⚙️${cost.toLocaleString()})`
+            : `🏢 升级总部 Lv.${nextCorpLv} (⚙️${cost.toLocaleString()})`;
+        } else {
+          const nextLv = mode === 'buy' ? 1 : Math.min(3, (tile.level || 0) + 1);
+          const mult = [0.5, 1.0, 2.2, 4.0][nextLv] ?? 1.0;
+          const nextRent = Math.round(tile.rent * mult);
+          document.getElementById('tycoon-prop-modal-badge').innerText = mode === 'buy'
+            ? '🏠 地契购置协议'
+            : `🏗️ 产业升级 (Lv.${nextLv})`;
+          if (rentLbl) rentLbl.innerText = '收租收益';
+          if (rentEl) rentEl.innerText = `⚙️ ${nextRent.toLocaleString()}`;
+          btn.innerText = mode === 'buy'
+            ? `✅ 买下地契 (⚙️${cost.toLocaleString()})`
+            : `🏗️ 升级加盖 (⚙️${cost.toLocaleString()})`;
+        }
+
+        btn.disabled = p.cash < cost;
+        btn.style.opacity = p.cash < cost ? '0.5' : '1.0';
+        document.getElementById('modal-tycoon-property').classList.remove('hidden');
+        playSound('open');
       }
       function confirmPropertyAction() {
         document.getElementById('modal-tycoon-property').classList.add('hidden');
         if (!pendingPropertyAction) { finishTurn(false); return; }
         const { tile, mode, cost, player } = pendingPropertyAction;
+        pendingPropertyAction = null;
         if (player.cash >= cost) {
           player.cash -= cost;
-          if (mode === 'buy') { tile.owner = player; tile.level = 1; player.propertiesCount++; playSound('cash'); setLog(`🏠【成功置业】买下【${tile.name}】！`); }
-          else { tile.level++; playSound('upgrade'); setLog(`🏗️【扩建成功】【${tile.name}】升至 Lv.${tile.level}！`); }
-          updateTileBuildingMesh(tile); refreshTileTexture(tile); renderPlayerCards(); selectTile(tile.index);
+          if (mode === 'buy_corp') {
+            tile.owner = player;
+            tile.corpLevel = 0;
+            tile.corpTurnCounter = 0;
+            tile.forgeReselectCounter = 0;
+            player.propertiesCount++;
+            playSound('cash');
+            updateTileBuildingMesh(tile); refreshTileTexture(tile); renderPlayerCards(); selectTile(tile.index);
+            setLog(`🏢【企业并购】${player.name} 成功买下【${tile.name}】总部！`);
+            if (tile.type === 'corp_forge' && !player.isAI) {
+              openForgePickModal(tile, () => finishTurn(false), false);
+              return;
+            }
+          } else if (mode === 'upgrade_corp') {
+            tile.corpLevel = Math.min(3, (tile.corpLevel || 0) + 1);
+            playSound('upgrade');
+            updateTileBuildingMesh(tile); refreshTileTexture(tile); renderPlayerCards(); selectTile(tile.index);
+            setLog(`🏢【总部升级】【${tile.name}】升至 Lv.${tile.corpLevel}（${getCompanyStatusBadge(tile)}）！`);
+          } else if (mode === 'buy') {
+            tile.owner = player; tile.level = 1; player.propertiesCount++;
+            playSound('cash');
+            updateTileBuildingMesh(tile); refreshTileTexture(tile); renderPlayerCards(); selectTile(tile.index);
+            setLog(`🏠【成功置业】买下【${tile.name}】！`);
+          } else {
+            tile.level = Math.min(3, (tile.level || 0) + 1);
+            playSound('upgrade');
+            updateTileBuildingMesh(tile); refreshTileTexture(tile); renderPlayerCards(); selectTile(tile.index);
+            setLog(`🏗️【扩建成功】【${tile.name}】升至 Lv.${tile.level}！`);
+          }
         }
-        pendingPropertyAction = null; finishTurn(false);
+        finishTurn(false);
       }
       function cancelPropertyAction() { document.getElementById('modal-tycoon-property').classList.add('hidden'); pendingPropertyAction = null; finishTurn(false); }
 
-      function openShopModal(p) {
-        document.getElementById('tycoon-shop-cash').innerText = `⚙️ ${p.cash.toLocaleString()} 齿轮币`;
-        const others = CARD_CATALOG.filter(c => c.id !== 'landmine').sort(() => Math.random() - 0.5).slice(0, 3);
-        const sample = [CARD_CATALOG[0], ...others];
-        document.getElementById('tycoon-shop-grid').innerHTML = sample.map(c => `<div class="cyber-mod-card"><div style="display:flex; justify-content:space-between; align-items:center;"><b style="font-size:13px; color:#FDE047;">${c.icon} ${c.name}</b><span style="font-size:11px; color:#38BDF8; font-family:monospace;">⚙️ ${c.price}</span></div><div style="font-size:10px; color:#CBD5E1; line-height:1.4;">${c.desc}</div><button onclick="TycoonApp.buyCard('${c.id}')" class="scenic-hud-btn" style="justify-content:center; border-color:#F59E0B; color:#FDE047;">购买此卡</button></div>`).join('');
-        document.getElementById('modal-tycoon-shop').classList.remove('hidden'); playSound('open');
+      function generateRandomShopInventory() {
+        const slots = [];
+        // 随机决定本次进店是否刷出稀有坐骑（70% 概率刷 1 款坐骑，20% 概率刷 2 款坐骑，10% 纯道具卡）
+        const r = Math.random();
+        const mountQuota = r < 0.20 ? 2 : (r < 0.90 ? 1 : 0);
+        const mountPool = ['moto', 'sportscar', 'truck'];
+        for (let i = mountPool.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [mountPool[i], mountPool[j]] = [mountPool[j], mountPool[i]];
+        }
+        mountPool.slice(0, mountQuota).forEach(mid => {
+          const m = MOUNTS[mid];
+          slots.push({
+            slotIdx: slots.length,
+            kind: 'mount',
+            id: m.id,
+            name: m.name,
+            icon: m.icon,
+            price: m.price,
+            diceCount: m.diceCount,
+            desc: m.desc,
+            soldOut: false
+          });
+        });
+
+        const cardPool = [...CARD_CATALOG];
+        for (let i = cardPool.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [cardPool[i], cardPool[j]] = [cardPool[j], cardPool[i]];
+        }
+        const needCards = Math.max(4, 6 - slots.length);
+        cardPool.slice(0, needCards).forEach(c => {
+          slots.push({
+            slotIdx: slots.length,
+            kind: 'card',
+            id: c.id,
+            name: c.name,
+            icon: c.icon,
+            price: c.price,
+            desc: c.desc,
+            soldOut: false
+          });
+        });
+        return slots;
       }
+
+      function renderShopInventoryUI(p) {
+        const cashEl = document.getElementById('tycoon-shop-cash');
+        if (cashEl && p) cashEl.innerText = `⚙️ ${p.cash.toLocaleString()} 齿轮币`;
+        const gridEl = document.getElementById('tycoon-shop-grid');
+        if (!gridEl || !p) return;
+        gridEl.innerHTML = currentShopInventory.map(item => {
+          const isMount = item.kind === 'mount';
+          const alreadyEquip = isMount && p.mountId === item.id;
+          const handFull = !isMount && p.cards.length >= 8;
+          const noCash = p.cash < item.price;
+          const disabled = item.soldOut || alreadyEquip;
+          let btnLabel = `购买 (限购1次)`;
+          if (item.soldOut) btnLabel = '✓ 已购 (限购1次)';
+          else if (alreadyEquip) btnLabel = '✓ 已装备同款';
+          else if (handFull) btnLabel = '手牌已满(8张)';
+          const tagHtml = isMount
+            ? `<span style="font-size:10px; padding:1px 6px; border-radius:99px; background:rgba(245,158,11,0.22); border:1px solid #F59E0B; color:#FDE047;">🚘 稀有坐骑 • ${item.diceCount}骰</span>`
+            : `<span style="font-size:10px; padding:1px 6px; border-radius:99px; background:rgba(56,189,248,0.16); color:#7DD3FC;">🃏 战术道具</span>`;
+          return `<div class="cyber-mod-card" style="opacity:${item.soldOut ? 0.55 : 1}; border-color:${isMount ? 'rgba(245,158,11,0.65)' : 'rgba(56,189,248,0.28)'};">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+              <b style="font-size:13px; color:${isMount ? '#FDE047' : '#E2E8F0'};">${item.icon} ${item.name}</b>
+              <span style="font-size:11px; color:#38BDF8; font-family:monospace; font-weight:900;">⚙️ ${item.price}</span>
+            </div>
+            <div>${tagHtml}</div>
+            <div style="font-size:10px; color:#CBD5E1; line-height:1.4; flex:1;">${item.desc}</div>
+            <button onclick="TycoonApp.buyShopItem(${item.slotIdx})" ${disabled ? 'disabled' : ''} class="scenic-hud-btn" style="justify-content:center; border-color:${item.soldOut ? '#475569' : '#F59E0B'}; color:${item.soldOut ? '#94A3B8' : '#FDE047'}; opacity:${(disabled || noCash || handFull) ? 0.55 : 1};">${btnLabel}</button>
+          </div>`;
+        }).join('');
+      }
+
+      function openShopModal(p) {
+        currentShopInventory = generateRandomShopInventory();
+        renderShopInventoryUI(p);
+        document.getElementById('modal-tycoon-shop').classList.remove('hidden');
+        playSound('open');
+      }
+
+      function buyShopItem(slotIdx) {
+        const p = players[activePlayerIdx];
+        const item = currentShopInventory[slotIdx];
+        if (!p || !item) return;
+        if (item.soldOut) {
+          playSound('bump');
+          setLog(`⚠️【限购拦截】【${item.name}】在本次进店已购买过，每件商品限购 1 次，不可重复购买！`);
+          return;
+        }
+        if (item.kind === 'mount') {
+          if (p.mountId === item.id) {
+            playSound('bump');
+            setLog(`⚠️ 你当前已装备【${item.name}】，无需重复购置！`);
+            return;
+          }
+          if (p.cash < item.price) {
+            playSound('bump');
+            setLog('⚠️ 齿轮币现金不足！');
+            return;
+          }
+          p.cash -= item.price;
+          item.soldOut = true;
+          equipMountToPlayer(p, item.id);
+          playSound('upgrade');
+          renderShopInventoryUI(p);
+          renderPlayerCards();
+          updateTurnBadge();
+          syncDiceBoxCount();
+          setLog(`🚘【黑市提车】成功在道具店买下稀有坐骑【${item.icon} ${item.name}】（骰子数提升至 ${item.diceCount} 颗，该架位已售罄）！`);
+        } else {
+          if (p.cards.length >= 8) {
+            playSound('bump');
+            setLog('⚠️ 手牌已达上限 8 张！');
+            return;
+          }
+          if (p.cash < item.price) {
+            playSound('bump');
+            setLog('⚠️ 齿轮币现金不足！');
+            return;
+          }
+          const card = CARD_CATALOG.find(c => c.id === item.id);
+          if (!card) return;
+          p.cash -= item.price;
+          item.soldOut = true;
+          p.cards.push({ ...card });
+          playSound('cash');
+          renderShopInventoryUI(p);
+          renderPlayerCards();
+          renderCardHand();
+          setLog(`🛠️【购买道具】成功购入【${card.icon} ${card.name}】（单次限购已售罄）！`);
+        }
+      }
+
       function buyCard(cardId) {
-        const p = players[activePlayerIdx]; const card = CARD_CATALOG.find(c => c.id === cardId); if (!p || !card) return;
-        if (p.cards.length >= 6) { setLog('⚠️ 手牌已达上限 6 张！'); return; }
-        if (p.cash < card.price) { setLog('⚠️ 齿轮币现金不足！'); return; }
-        p.cash -= card.price; p.cards.push({ ...card }); playSound('cash');
-        document.getElementById('tycoon-shop-cash').innerText = `⚙️ ${p.cash.toLocaleString()} 齿轮币`;
-        renderPlayerCards(); renderCardHand(); setLog(`🛠️【购买道具】成功购入【${card.icon} ${card.name}】！`);
+        const avail = currentShopInventory.find(it => it.id === cardId && !it.soldOut);
+        if (avail) { buyShopItem(avail.slotIdx); return; }
+        const anySlot = currentShopInventory.find(it => it.id === cardId);
+        if (anySlot) { buyShopItem(anySlot.slotIdx); return; }
+        setLog('⚠️ 当前随机刷新的货架上未上架该商品！');
       }
       function closeShopModal() { document.getElementById('modal-tycoon-shop').classList.add('hidden'); finishTurn(false); }
 
@@ -9657,15 +10715,23 @@
         const tag = document.activeElement ? document.activeElement.tagName : '';
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
         if (e.code === 'Escape') {
+          if (missileTargetingState) { e.preventDefault(); cancelMissileTargeting(); return; }
           if (itemTargetingState) { e.preventDefault(); cancelCardTargeting(); return; }
+          if (pendingTargetPlayerCard) { e.preventDefault(); cancelTargetPlayerModal(); return; }
           if (pendingConfirmCardIdx >= 0) { e.preventDefault(); cancelCardConfirm(); return; }
           if (pendingRemoteDiceCardIdx >= 0) { e.preventDefault(); cancelRemoteDice(); return; }
         }
         keysHeld[e.code] = true;
         if (!isEditorMode) {
-          if (['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code) && cameraMode === 'follow' && !itemTargetingState) {
-            cameraMode = 'orbit';
-            const cb = document.getElementById('btn-tycoon-cam'); if (cb) cb.innerText = '📐 视角: 自由视角';
+          if (['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) {
+            if (missileTargetingState) {
+              setLog('🔒【脉冲导弹瞄准中】只能选取「追随棋子视角」里的玩家进行攻击，不可切换成自由视角！');
+              return;
+            }
+            if (cameraMode === 'follow' && !itemTargetingState) {
+              cameraMode = 'orbit';
+              const cb = document.getElementById('btn-tycoon-cam'); if (cb) cb.innerText = '📐 视角: 自由视角';
+            }
           }
           return;
         }
@@ -9789,6 +10855,10 @@
             movedDist += Math.hypot(dx, dy); lastPtrX = e.clientX; lastPtrY = e.clientY;
             if (movedDist > 5) {
               if (!isEditorMode && ptrDownBtn === 2 && !itemTargetingState) {
+                if (missileTargetingState) {
+                  setLog('🔒【脉冲导弹瞄准中】只能选取「追随棋子视角」里的玩家进行攻击，不可切换成自由视角！');
+                  return;
+                }
                 // 游戏内右键拖拽地图平移 -> 自动切入自由视角漫游，左键拖拽旋转角度则始终保持追随！
                 if (cameraMode !== 'orbit') {
                   cameraMode = 'orbit';
@@ -9927,7 +10997,7 @@
                     id: newId, x: nx, y: yVal, z: nz, yaw,
                     type: editorTileBrush,
                     name: editorTileBrush === 'property' ? `自建街区 #${mapProject.tiles.length + 1}` : meta.name,
-                    price: editorTileBrush === 'property' ? 1500 : 0,
+                    price: editorTileBrush === 'property' ? 1500 : (isCompanyType(editorTileBrush) ? (meta.basePrice || 2600) : 0),
                     rent: editorTileBrush === 'property' ? 380 : 0,
                     groupId: editorTileBrush === 'property' ? grp.id : null,
                     nextIds: [], linkCurves: {}
@@ -9970,7 +11040,8 @@
                   }
                 }
                 playSound('bump');
-                setLog('⚠️ 超出可放范围！请点击地图上闪烁高亮的【前方 3 格 / 后方 3 格】，或点顶部「✕ 取消放置」。');
+                const rng = itemTargetingState.range || 3;
+                setLog(`⚠️ 超出有效目标范围！请点击地图上闪烁高亮的【前方 ${rng} 格 / 后方 ${rng} 格】有效格子，或点顶部「✕ 取消放置」。`);
                 return;
               }
               const hits = raycaster.intersectObjects(tileMeshes);
@@ -9993,12 +11064,35 @@
           animFrameId = requestAnimationFrame(tick);
           const v = document.getElementById('view-game-tycoon');
           if (!v || v.classList.contains('hidden')) return;
+          const nowMs = performance.now();
           if (itemTargetingState && targetHighlightMeshes.length > 0) {
-            const pulse = 0.5 + 0.5 * Math.sin(performance.now() * 0.007);
+            const pulse = 0.5 + 0.5 * Math.sin(nowMs * 0.007);
             targetHighlightMeshes.forEach(m => {
               if (m.material) m.material.opacity = 0.22 + pulse * 0.34;
               if (m.userData && m.userData.baseY !== undefined) m.position.y = m.userData.baseY + pulse * 0.14;
             });
+          }
+          if (animatedTrapEntries.length > 0) {
+            for (let i = 0; i < animatedTrapEntries.length; i++) {
+              const entry = animatedTrapEntries[i];
+              if (entry.kind === 'landmine' && entry.hoverPod) {
+                entry.hoverPod.position.y = 0.86 + Math.sin(nowMs * 0.0045 + entry.phase) * 0.13;
+                entry.hoverPod.rotation.y += 0.024;
+                if (entry.coreMat) entry.coreMat.emissiveIntensity = 0.9 + 0.85 * (0.5 + 0.5 * Math.sin(nowMs * 0.012 + entry.phase));
+                if (entry.groundHolo && entry.groundHolo.material) entry.groundHolo.material.opacity = 0.38 + 0.32 * Math.sin(nowMs * 0.006 + entry.phase);
+              } else if (entry.kind === 'roadblock') {
+                const blink = Math.sin(nowMs * 0.011) > 0;
+                if (entry.beaconMatL) entry.beaconMatL.emissiveIntensity = blink ? 1.35 : 0.25;
+                if (entry.beaconMatR) entry.beaconMatR.emissiveIntensity = blink ? 0.25 : 1.35;
+              }
+            }
+          }
+          for (let i = 0; i < players.length; i++) {
+            const pl = players[i];
+            if (pl && pl.shieldMesh) {
+              pl.shieldMesh.rotation.y += 0.016;
+              pl.shieldMesh.rotation.x += 0.007;
+            }
           }
           updateCameraPosition();
           renderer.render(scene, camera);
@@ -10052,16 +11146,26 @@
         launchFromWizard, exitToMenu, toggleCamera, focusSelectedTile, selectTile,
         rollDice, testRollAndMove: rollDice, chooseBranch,
         useCard, confirmUseCard, cancelCardConfirm, cancelRemoteDice, cancelCardTargeting,
+        selectTargetPlayerForCard, cancelTargetPlayerModal,
+        cycleMissileTarget, firePulseMissile, cancelMissileTargeting,
+        confirmHostileTakeover, selectForgeBlueprint,
         placeTrapAtTile: executeTargetTilePlacement, placeLandmineAt, executeRemoteRoll,
         getTargetingInfo: () => itemTargetingState ? {
           cardId: itemTargetingState.card.id,
+          range: itemTargetingState.range,
           validIndices: [...itemTargetingState.validSet],
           fwd: [...itemTargetingState.fwdDist.entries()],
           bwd: [...itemTargetingState.bwdDist.entries()]
         } : null,
+        getMissileState: () => missileTargetingState ? {
+          cursor: missileTargetingState.cursor,
+          targetId: missileTargetingState.targets[missileTargetingState.cursor]?.id,
+          targetsCount: missileTargetingState.targets.length
+        } : null,
+        getShopInventory: () => currentShopInventory.map(x => ({ ...x })),
         openGarageModal, buyMount, closeGarageModal,
         confirmPropertyAction, cancelPropertyAction,
-        buyCard, closeShopModal, bankAction, closeBankModal,
+        buyShopItem, buyCard, closeShopModal, bankAction, closeBankModal,
         closeHospitalModal, closeEventModal,
         testForceVictory: () => triggerTycoonVictory(players[0]),
         // 开发者编辑器 API
@@ -10086,6 +11190,8 @@
         getState: () => ({
           mapSize: tiles.length, roundCount, lotteryPool, activePlayerIdx, cameraMode, isEditorMode,
           targetingActive: !!itemTargetingState,
+          missileActive: !!missileTargetingState,
+          animatedTrapsCount: animatedTrapEntries.length,
           cameraPitch: Number(targetPitch.toFixed(3)),
           cameraTarget: { x: Number(targetLookAt.x.toFixed(2)), y: Number(targetLookAt.y.toFixed(2)), z: Number(targetLookAt.z.toFixed(2)) },
           propsCount: (mapProject.props || []).length,
@@ -10096,6 +11202,8 @@
             pos: p.pos, propertiesCount: p.propertiesCount, cardsCount: p.cards.length,
             mountId: p.mountId, diceCount: p.diceCount,
             mountShieldMine: p.mountShieldMine, mountShieldEmp: p.mountShieldEmp,
+            hasEnergyShield: !!p.hasEnergyShield, sleepTurns: p.sleepTurns || 0, shackledStay: !!p.shackledStay,
+            buildingRentBonusPct: p.buildingRentBonusPct || 0, buildingRentDiscountPct: p.buildingRentDiscountPct || 0,
             hospitalDays: p.hospitalDays, cageDays: p.cageDays, isBankrupt: p.isBankrupt
           }))
         }),
