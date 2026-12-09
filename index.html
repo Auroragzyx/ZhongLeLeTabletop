@@ -1347,14 +1347,15 @@
         </div>
 
         <!-- 回合数、地图规模与彩票奖池播报 -->
-        <div style="display: flex; align-items: center; gap: 14px; background: rgba(7, 13, 26, 0.85); padding: 5px 18px; border-radius: 999px; border: 1px solid rgba(253, 224, 71, 0.45);">
-          <div style="font-size: 12px; font-weight: 900; color: #38BDF8;" id="tycoon-round-badge">第 1 轮</div>
+        <div style="display: flex; align-items: center; gap: 9px; background: rgba(7, 13, 26, 0.85); padding: 4px 12px; border-radius: 999px; border: 1px solid rgba(253, 224, 71, 0.45); white-space: nowrap; flex-shrink: 0;">
+          <div style="font-size: 11px; font-weight: 900; color: #38BDF8; white-space: nowrap;" id="tycoon-round-badge">第 1 轮</div>
           <span style="color: #475569;">|</span>
-          <div id="tycoon-map-meta" style="font-size: 11px; color: #CBD5E1; font-weight: 700;">中地图 (64格) • 4人</div>
+          <div id="tycoon-map-meta" style="font-size: 11px; color: #CBD5E1; font-weight: 700; white-space: nowrap;">中地图 (64格) • 4人</div>
           <span style="color: #475569;">|</span>
-          <div style="font-size: 12px; font-weight: 900; color: #EC4899; display:flex; align-items:center; gap:4px;">
-            <span>🎰 彩票奖池:</span>
-            <span id="tycoon-lottery-pool" style="color:#FDE047; font-family:monospace;">⚙️ 3,500</span>
+          <div style="font-size: 11px; font-weight: 900; color: #EC4899; display:flex; align-items:center; gap:4px; white-space: nowrap;">
+            <span>🎰 奖池:</span>
+            <span id="tycoon-lottery-pool" style="color:#FDE047; font-family:monospace;">⚙️ 50,000</span>
+            <span id="tycoon-lottery-countdown" style="font-size:10px; color:#F9A8D4; background:rgba(236,72,153,0.18); border:1px solid rgba(236,72,153,0.45); padding:1px 6px; border-radius:999px; font-family:monospace; white-space:nowrap;">12回合开奖</span>
           </div>
         </div>
 
@@ -1434,7 +1435,10 @@
               <span style="width:7px; height:7px; border-radius:50%; background:#10B981; box-shadow:0 0 8px #10B981;" class="animate-pulse"></span>
               HOLO-DICE // LED.MATRIX
             </span>
-            <span id="rm10-dice-status" style="color: #10B981; font-weight: 900; background: rgba(16,185,129,0.14); padding: 1px 6px; border-radius: 4px; border: 1px solid rgba(16,185,129,0.4);">READY</span>
+            <div style="display: flex; align-items: center; gap: 5px; flex-shrink: 0;">
+              <button onclick="TycoonApp.toggleCheatDice()" id="btn-hud-cheat-dice" title="开启/关闭测试用作弊骰子" style="padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 900; cursor: pointer; white-space: nowrap; border: 1px solid rgba(168,85,247,0.5); background: rgba(168,85,247,0.14); color: #D8B4FE;">🧪 作弊</button>
+              <span id="rm10-dice-status" style="color: #10B981; font-weight: 900; white-space: nowrap; background: rgba(16,185,129,0.14); padding: 1px 6px; border-radius: 4px; border: 1px solid rgba(16,185,129,0.4);">READY</span>
+            </div>
           </div>
           <div class="holo-dice-screen">
             <div class="rm10-dual-dice-box">
@@ -1457,6 +1461,25 @@
             <button onclick="TycoonApp.focusSelectedTile()" class="scenic-hud-btn" style="padding: 8px 10px; font-size: 11px;" title="自由聚焦当前选中地格">
               🔍
             </button>
+          </div>
+          <!-- 工坊测试用：作弊骰子精确控步面板 -->
+          <div id="tycoon-cheat-dice-panel" class="hidden" style="background: rgba(88, 28, 135, 0.24); border: 1px solid rgba(192, 132, 252, 0.55); border-radius: 10px; padding: 7px 8px; display: flex; flex-direction: column; gap: 6px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; font-size: 10px; font-weight: 900; color: #E9D5FF;">
+              <span>🧪 工坊作弊骰子 (测试专用)</span>
+              <span style="color: #C084FC; font-family: monospace;">0~30步直达</span>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px;">
+              <button onclick="TycoonApp.cheatRoll(1)" class="scenic-hud-btn" style="justify-content:center; padding:4px 0; font-size:12px; font-weight:900; border-color:#C084FC; color:#F5D0FE;">1</button>
+              <button onclick="TycoonApp.cheatRoll(2)" class="scenic-hud-btn" style="justify-content:center; padding:4px 0; font-size:12px; font-weight:900; border-color:#C084FC; color:#F5D0FE;">2</button>
+              <button onclick="TycoonApp.cheatRoll(3)" class="scenic-hud-btn" style="justify-content:center; padding:4px 0; font-size:12px; font-weight:900; border-color:#C084FC; color:#F5D0FE;">3</button>
+              <button onclick="TycoonApp.cheatRoll(4)" class="scenic-hud-btn" style="justify-content:center; padding:4px 0; font-size:12px; font-weight:900; border-color:#C084FC; color:#F5D0FE;">4</button>
+              <button onclick="TycoonApp.cheatRoll(5)" class="scenic-hud-btn" style="justify-content:center; padding:4px 0; font-size:12px; font-weight:900; border-color:#C084FC; color:#F5D0FE;">5</button>
+              <button onclick="TycoonApp.cheatRoll(6)" class="scenic-hud-btn" style="justify-content:center; padding:4px 0; font-size:12px; font-weight:900; border-color:#C084FC; color:#F5D0FE;">6</button>
+            </div>
+            <div style="display: flex; gap: 5px; align-items: center;">
+              <input id="tycoon-cheat-steps-input" type="number" min="0" max="30" value="1" class="cs2-input" style="flex: 1; padding: 4px 7px; font-size: 11px; font-family: monospace; text-align: center;" title="输入 0~30 任意步数">
+              <button onclick="TycoonApp.cheatRollInput()" id="btn-tycoon-cheat-go" class="primary-gold-btn" style="padding: 5px 10px; font-size: 11px; white-space: nowrap; background: linear-gradient(135deg, #9333EA, #7E22CE); border-color: #D8B4FE; color: #FFFFFF;">⚡ 指定前进</button>
+            </div>
           </div>
         </div>
       </div>
@@ -1506,6 +1529,7 @@
         </div>
 
         <div style="display: flex; align-items: center; gap: 6px;">
+          <button onclick="TycoonApp.toggleCheatDice()" id="btn-ed-cheat-dice" class="scenic-hud-btn" style="padding: 6px 10px; border-color: #A855F7; color: #D8B4FE;" title="开启后进入试玩即可直接指定骰子步数用于测试">🧪 作弊骰子: 关</button>
           <button onclick="TycoonApp.editorSaveLocal()" class="scenic-hud-btn" style="padding: 6px 10px; border-color: #10B981; color: #34D399;">💾 保存本地</button>
           <button onclick="TycoonApp.editorExportJson()" class="scenic-hud-btn" style="padding: 6px 10px;">📤 导出</button>
           <button onclick="document.getElementById('ed-import-json-input').click()" class="scenic-hud-btn" style="padding: 6px 10px;">📥 导入</button>
@@ -2254,6 +2278,17 @@
             <input type="range" min="0" max="100" value="80" oninput="setMasterVolume(this.value)" style="width: 100%; accent-color: #F59E0B;">
           </div>
         </div>
+
+        <div class="night-card-bg" style="background: #F8F5EE; padding: 14px; border-radius: 14px; border: 1px solid rgba(168, 85, 247, 0.35); display: flex; flex-direction: column; gap: 8px;">
+          <h3 class="night-title" style="font-size: 12px; font-weight: 900; color: #7E22CE; text-transform: uppercase;">🧪 工坊测试工具</h3>
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+            <div>
+              <div class="night-text-main" style="font-size: 13px; font-weight: 800; color: #292524;">机械大亨作弊骰子</div>
+              <div class="night-subtext" style="font-size: 11px; color: #78716C;">开启后在电子骰屏下方显示 1~6 快捷点与 0~30 任意步数控制器，方便测试地图机制</div>
+            </div>
+            <button id="btn-settings-cheat-dice" onclick="if (window.TycoonApp) TycoonApp.toggleCheatDice();" class="glass-btn" style="padding: 6px 12px; font-size: 11px; font-weight: 900; white-space: nowrap;">🧪 已关闭</button>
+          </div>
+        </div>
       </div>
 
       <div style="display: flex; justify-content: flex-end; padding-top: 12px; border-top: 1.5px solid rgba(245, 158, 11, 0.3);">
@@ -2414,6 +2449,42 @@
       <div style="font-size: 12px; color: #CBD5E1;">每次进店随机刷新货架（概率刷出稀有坐骑），<b>每格商品限购 1 次、不可重复购买</b>（手牌上限 8 张）：</div>
       <div id="tycoon-shop-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-height: 360px; overflow-y: auto;"></div>
       <button onclick="TycoonApp.closeShopModal()" class="primary-gold-btn" style="width: 100%; justify-content: center; margin-top: 4px;">离开道具店 (结束回合)</button>
+    </div>
+  </div>
+
+  <!-- 10B. 机械大亨：赛博幸运彩票店购买弹窗 (1~30自选号码池 + 单注1500 + 5W底池累加 + 12回合开奖) -->
+  <div id="modal-tycoon-lottery" class="modal-backdrop hidden">
+    <div class="cyber-modal-card" style="max-width: 560px; gap: 12px; border-color: #EC4899 !important;">
+      <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px dashed rgba(236, 72, 153, 0.45); padding-bottom: 8px;">
+        <span id="tycoon-lottery-title" style="font-size: 15px; font-weight: 900; color: #F472B6;">🎰 赛博幸运彩票店 • 第 1 期 (1~30号自选)</span>
+        <span id="tycoon-lottery-cash" style="font-size: 12px; font-weight: 900; color: #FDE047;">⚙️ 15,000 齿轮币</span>
+      </div>
+      <div style="display: grid; grid-template-columns: 1.2fr 0.8fr 1fr; gap: 8px; background: rgba(15, 23, 42, 0.78); padding: 9px 11px; border-radius: 10px; border: 1px solid rgba(236, 72, 153, 0.35);">
+        <div>
+          <div style="font-size: 10px; color: #94A3B8;">当前累计奖池 (5W起+叠加)</div>
+          <b id="tycoon-lottery-modal-pool" style="font-size: 15px; color: #FDE047; font-family: monospace;">⚙️ 50,000</b>
+        </div>
+        <div>
+          <div style="font-size: 10px; color: #94A3B8;">单注购置金额</div>
+          <b style="font-size: 15px; color: #38BDF8; font-family: monospace;">⚙️ 1,500</b>
+        </div>
+        <div>
+          <div style="font-size: 10px; color: #94A3B8;">开奖周期 (每12回合)</div>
+          <b id="tycoon-lottery-modal-left" style="font-size: 13px; color: #F472B6;">还剩 12 回合</b>
+        </div>
+      </div>
+      <div style="font-size: 11px; color: #CBD5E1; line-height: 1.45; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
+        <span>请从下方 <b>1 ~ 30</b> 号码池中挑选一个未售出的幸运号码（每买 1 次奖池 +⚙️1,500，开奖后全部回归号码池）：</span>
+        <span id="tycoon-lottery-selected-lbl" style="font-size: 11px; font-weight: 900; color: #FDE047; background: rgba(245,158,11,0.16); padding: 2px 8px; border-radius: 6px; border: 1px solid rgba(245,158,11,0.4);">已选号码: 未选择</span>
+      </div>
+      <div id="tycoon-lottery-grid" style="display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px;"></div>
+      <div id="tycoon-lottery-mine" style="font-size: 11px; color: #CBD5E1; background: rgba(7, 13, 26, 0.72); padding: 7px 10px; border-radius: 8px; border: 1px solid rgba(56, 189, 248, 0.28);">
+        🎫 你本期已购号码：暂无
+      </div>
+      <div style="display: flex; gap: 10px; margin-top: 2px;">
+        <button id="btn-tycoon-lottery-confirm" onclick="TycoonApp.confirmBuyLottery()" class="primary-gold-btn" style="flex: 1.3; justify-content: center; background: linear-gradient(135deg, #EC4899 0%, #DB2777 100%); border-color: #F9A8D4; color: #FFFFFF;">✅ 确认购买 (⚙️1,500)</button>
+        <button id="btn-tycoon-lottery-close" onclick="TycoonApp.closeLotteryModal()" class="glass-btn" style="flex: 0.9; justify-content: center;">✕ 关闭购买</button>
+      </div>
     </div>
   </div>
 
@@ -7220,7 +7291,7 @@
       ];
 
       const TILE_TYPE_META = {
-        start:      { name: '起点 (GO)', subType: '发薪枢纽 • 经过+2,000', icon: '🏁', color: '#F59E0B', desc: '每次经过或停驻起点，可领取 ⚙️2,000 齿轮币工资！并触发全城彩票开奖！' },
+        start:      { name: '起点 (GO)', subType: '发薪枢纽 • 经过+2,000', icon: '🏁', color: '#F59E0B', desc: '每次经过或停驻起点，可领取 ⚙️2,000 齿轮币工资！' },
         hospital:   { name: '赛博医院', subType: '住院3天 / 属性升级', icon: '🏥', color: '#10B981', desc: '①住院机制：被电子笼网、力压地雷或脉冲导弹击中时关押3天；②升级属性工位：预留接口！' },
         bank:       { name: '中央银行', subType: '存取款 • 10%高息', icon: '🏦', color: '#F59E0B', desc: '停驻可领取红利 ⚙️1,000 齿轮币，并可办理存取款，享受每轮 10% 高额利息！' },
         cage:       { name: '机械囚笼', subType: '困人入狱 • 关2天', icon: '🔒', color: '#EF4444', desc: '困人机械监牢！停驻或连掷3次全同点将被困 2 回合，可掷双数越狱或交 ⚙️800 保释金！' },
@@ -7228,7 +7299,7 @@
         emp_grid:   { name: '电子笼网', subType: '高压电击进医院', icon: '⚡', color: '#00E5FF', desc: '高压电击陷阱！踩中直接电进【赛博医院】住院 3 天！（电子护罩/重卡/轿跑可抵挡）' },
         reward:     { name: '幸运奖励', subType: '机会翻牌 • 送钱送卡', icon: '🎁', color: '#22C55E', desc: '大富翁幸运机会格！随机获赠齿轮币补贴或稀有道具卡！' },
         portal:     { name: '传送门', subType: '量子折跃 • 同点互传', icon: '🌀', color: '#A855F7', desc: '空间虫洞传送门！相同传送点（A / B / C / D）的传送门将互相精准传送！可在地图编辑器信息框中设置传送点链接。' },
-        lottery:    { name: '彩票店', subType: '投注开大奖', icon: '🎰', color: '#EC4899', desc: '大都会彩票投注站！花费 ⚙️200 购买幸运号码，开奖独得巨额齿轮币奖池！' },
+        lottery:    { name: '彩票店', subType: '1~30自选 • 12回合开奖', icon: '🎰', color: '#EC4899', desc: '大都会彩票投注站！花费 ⚙️1,500 自选 1~30 号码，基础奖池 ⚙️50,000 + 每购一次叠加 ⚙️1,500，每 12 回合随机开奖并清空重置号码池！' },
         penalty:    { name: '惩罚事件', subType: '厄运罚款 • 查税', icon: '⚠️', color: '#EF4444', desc: '厄运惩罚格！可能遭遇反应堆过载罚款、城市房产维护税等扣款！' },
         property:   { name: '街区地产', subType: '可购置升级地产', icon: '🏠', color: '#06B6D4', desc: '集齐同色街区全部地皮后，过路租金直接翻倍！' },
         normal:     { name: '普通格子', subType: '路径过渡 • 无功能', icon: '🛣️', color: '#94A3B8', desc: '纯路径过渡的普通格子，支持自定义名称，踩上去不会触发任何功能或奖惩事件。' },
@@ -7472,10 +7543,21 @@
       }
 
       // 游戏运行状态
+      const LOTTERY_BASE_POOL = 50000;
+      const LOTTERY_TICKET_PRICE = 1500;
+      const LOTTERY_DRAW_INTERVAL = 12;
+      const LOTTERY_MAX_NUM = 30;
       let players = [];
       let activePlayerIdx = 0;
       let roundCount = 1;
-      let lotteryPool = 3500;
+      let lotteryPool = LOTTERY_BASE_POOL;
+      let lotteryTotalBought = 0;
+      let lotteryRoundsSinceDraw = 0;
+      let lotteryIssueNo = 1;
+      let lotteryBoughtMap = {}; // { [1..30]: playerId }
+      let selectedLotteryNum = null;
+      let pendingLotteryBonusTurn = false;
+      let cheatDiceEnabled = false;
       let tiles = [];
       let tileIndexById = new Map();
       let tileMeshes = [];
@@ -8434,13 +8516,14 @@
 
       function closeAllGameplayModals() {
         [
-          'modal-tycoon-property', 'modal-tycoon-shop', 'modal-tycoon-bank',
+          'modal-tycoon-property', 'modal-tycoon-shop', 'modal-tycoon-lottery', 'modal-tycoon-bank',
           'modal-tycoon-hospital', 'modal-tycoon-event', 'modal-tycoon-branch',
           'modal-tycoon-garage', 'modal-tycoon-card-confirm', 'modal-tycoon-remote-dice',
           'modal-tycoon-mine', 'modal-tycoon-target-player', 'modal-tycoon-takeover', 'modal-tycoon-forge-pick'
         ].forEach(id => {
           const el = document.getElementById(id); if (el) el.classList.add('hidden');
         });
+        selectedLotteryNum = null; pendingLotteryBonusTurn = false;
         cancelMissileTargeting(true);
         pendingConfirmCardIdx = -1; pendingRemoteDiceCardIdx = -1;
         pendingTargetPlayerCard = null; pendingTakeoverState = null; pendingForgePickState = null;
@@ -8451,7 +8534,14 @@
         clearAllGameplayTimers();
         cfg.mapSize = (mapProject.tiles || []).length || mapProject.mapSize || 64;
         while (pawnsGroup.children.length > 0) pawnsGroup.remove(pawnsGroup.children[0]);
-        roundCount = 1; lotteryPool = 3500;
+        roundCount = 1;
+        lotteryPool = LOTTERY_BASE_POOL;
+        lotteryTotalBought = 0;
+        lotteryRoundsSinceDraw = 0;
+        lotteryIssueNo = 1;
+        lotteryBoughtMap = {};
+        selectedLotteryNum = null;
+        pendingLotteryBonusTurn = false;
         isMoving = false; isRollingDice = false;
 
         applyBackgroundAndLights();
@@ -9199,7 +9289,7 @@
           const char = CHARACTERS[i];
           const p = {
             id: i, name: char.name, color: char.color, hex: char.hex, img: char.img, avatar: char.avatar, isAI: char.isAI,
-            cash: cfg.startCash, bankDeposit: 3000, lotteryTicket: (10 + Math.floor(Math.random() * 89)).toString(),
+            cash: cfg.startCash, bankDeposit: 3000, lotteryTickets: [], lotteryTicket: null,
             propertiesCount: 0, hospitalDays: 0, cageDays: 0, sleepTurns: 0,
             hasEnergyShield: false, shieldMesh: null, shackledStay: false,
             buildingRentBonusPct: 0, buildingRentDiscountPct: 0,
@@ -9224,6 +9314,7 @@
         updateMultiDiceUI(Array(initCnt).fill(6), initCnt * 6, 'READY');
         const rollBtn = document.getElementById('btn-tycoon-roll');
         if (rollBtn) { rollBtn.disabled = false; rollBtn.innerText = '🎲 启动电子骰屏 (SPACE)'; }
+        syncCheatDiceUI();
       }
 
       function syncDiceBoxCount() {
@@ -9280,7 +9371,7 @@
             </div>
             ${rentBuffStr}
             <div style="display:flex; justify-content:space-between; font-size:10px; color:#CBD5E1; background:rgba(7,13,26,0.6); padding:3px 8px; border-radius:6px;">
-              <span>🏠 产业: <b>${p.propertiesCount}</b></span><span>🃏 手牌: <b>${p.cards.length}</b></span><span>🎫 彩票: <b style="color:#EC4899;">#${p.lotteryTicket}</b></span>
+              <span>🏠 产业: <b>${p.propertiesCount}</b></span><span>🃏 手牌: <b>${p.cards.length}</b></span><span>🎫 彩票: <b style="color:#EC4899;">${(p.lotteryTickets && p.lotteryTickets.length > 0) ? p.lotteryTickets.map(n => '#' + n).join(' ') : '未购'}</b></span>
             </div>
           `;
           if (idx < 4 || !rightCol) leftCol.appendChild(card); else rightCol.appendChild(card);
@@ -9303,10 +9394,17 @@
       }
 
       function updateTopMetaUI() {
-        const rEl = document.getElementById('tycoon-round-badge'); const mEl = document.getElementById('tycoon-map-meta'); const lEl = document.getElementById('tycoon-lottery-pool');
+        const rEl = document.getElementById('tycoon-round-badge');
+        const mEl = document.getElementById('tycoon-map-meta');
+        const lEl = document.getElementById('tycoon-lottery-pool');
+        const cEl = document.getElementById('tycoon-lottery-countdown');
         if (rEl) rEl.innerText = `第 ${roundCount} 轮`;
         if (mEl) mEl.innerText = `${tiles.length}格 • ${hasUserEditedProject ? '自由自定义地图' : '山路十八弯'}`;
         if (lEl) lEl.innerText = `⚙️ ${lotteryPool.toLocaleString()}`;
+        if (cEl) {
+          const left = Math.max(1, LOTTERY_DRAW_INTERVAL - lotteryRoundsSinceDraw);
+          cEl.innerText = `${left}回合开奖`;
+        }
       }
 
       function updateCameraPosition() {
@@ -9989,9 +10087,10 @@
         if (stEl && statusText) {
           stEl.innerText = statusText;
           const isRoll = statusText === 'ROLLING';
-          stEl.style.color = isRoll ? '#FDE047' : '#10B981';
-          stEl.style.borderColor = isRoll ? 'rgba(250,204,21,0.55)' : 'rgba(16,185,129,0.4)';
-          stEl.style.background = isRoll ? 'rgba(250,204,21,0.16)' : 'rgba(16,185,129,0.14)';
+          const isCheat = statusText === 'CHEAT';
+          stEl.style.color = isCheat ? '#E9D5FF' : (isRoll ? '#FDE047' : '#10B981');
+          stEl.style.borderColor = isCheat ? 'rgba(192,132,252,0.75)' : (isRoll ? 'rgba(250,204,21,0.55)' : 'rgba(16,185,129,0.4)');
+          stEl.style.background = isCheat ? 'rgba(147,51,234,0.28)' : (isRoll ? 'rgba(250,204,21,0.16)' : 'rgba(16,185,129,0.14)');
         }
         const barEl = document.getElementById('rm10-dice-energy-fill');
         if (barEl) {
@@ -10000,11 +10099,81 @@
         }
       }
 
+      function syncCheatDiceUI() {
+        const panel = document.getElementById('tycoon-cheat-dice-panel');
+        if (panel) panel.classList.toggle('hidden', !cheatDiceEnabled);
+        const edBtn = document.getElementById('btn-ed-cheat-dice');
+        if (edBtn) {
+          edBtn.innerText = cheatDiceEnabled ? '🧪 作弊骰子: 开' : '🧪 作弊骰子: 关';
+          edBtn.style.background = cheatDiceEnabled ? 'rgba(147, 51, 234, 0.35)' : '';
+          edBtn.style.borderColor = cheatDiceEnabled ? '#E9D5FF' : '#A855F7';
+          edBtn.style.color = cheatDiceEnabled ? '#FFFFFF' : '#D8B4FE';
+        }
+        const hudBtn = document.getElementById('btn-hud-cheat-dice');
+        if (hudBtn) {
+          hudBtn.innerText = cheatDiceEnabled ? '🧪 作弊:开' : '🧪 作弊';
+          hudBtn.style.background = cheatDiceEnabled ? 'rgba(147, 51, 234, 0.45)' : 'rgba(168,85,247,0.14)';
+          hudBtn.style.color = cheatDiceEnabled ? '#FFFFFF' : '#D8B4FE';
+        }
+        const setBtn = document.getElementById('btn-settings-cheat-dice');
+        if (setBtn) {
+          setBtn.innerText = cheatDiceEnabled ? '🧪 已开启 (点此关闭)' : '🧪 已关闭 (点此开启)';
+          setBtn.className = cheatDiceEnabled ? 'primary-gold-btn' : 'glass-btn';
+        }
+      }
+
+      function toggleCheatDice(forceVal) {
+        cheatDiceEnabled = (typeof forceVal === 'boolean') ? forceVal : !cheatDiceEnabled;
+        syncCheatDiceUI();
+        playSound('click');
+        if (!isEditorMode) {
+          setLog(cheatDiceEnabled
+            ? '🧪【工坊作弊骰子已开启】可在右下角电子骰屏下方直接指定 1~6 或 0~30 任意步数前进！'
+            : '🧪【工坊作弊骰子已关闭】恢复正常随机骰屏模式。');
+        }
+      }
+
+      function cheatRoll(rawSteps) {
+        if (isMoving || isRollingDice || isEditorMode || itemTargetingState || missileTargetingState || players.length === 0) return;
+        const blockingModals = [
+          'modal-tycoon-card-confirm', 'modal-tycoon-remote-dice', 'modal-tycoon-branch',
+          'modal-tycoon-target-player', 'modal-tycoon-takeover', 'modal-tycoon-forge-pick',
+          'modal-tycoon-lottery', 'modal-tycoon-shop', 'modal-tycoon-property', 'modal-tycoon-bank', 'modal-tycoon-hospital'
+        ];
+        if (blockingModals.some(id => !document.getElementById(id)?.classList.contains('hidden'))) return;
+        const p = players[activePlayerIdx];
+        if (!p || p.isBankrupt || p.isAI) {
+          playSound('bump');
+          setLog('⚠️ 请在你的行动回合使用作弊骰子！');
+          return;
+        }
+        const steps = Math.max(0, Math.min(30, parseInt(rawSteps, 10) || 0));
+        // 测试作弊骰子：若当前处于住院/囚笼/睡眠状态，直接解除以便自由测试
+        if (p.hospitalDays > 0 || p.cageDays > 0 || p.sleepTurns > 0) {
+          p.hospitalDays = 0; p.cageDays = 0; p.sleepTurns = 0;
+          renderPlayerCards();
+        }
+        playSound('dice');
+        const cnt = p.diceCount || 1;
+        const faceArr = Array(cnt).fill('-');
+        faceArr[0] = steps;
+        updateMultiDiceUI(faceArr, steps, 'CHEAT');
+        setLog(`🧪【作弊骰子】${p.name} 指定精确前进 ${steps} 步！`);
+        startPawnHopMovement(p, steps, false);
+      }
+
+      function cheatRollInput() {
+        const inp = document.getElementById('tycoon-cheat-steps-input');
+        const val = inp ? parseInt(inp.value, 10) : 1;
+        cheatRoll(isNaN(val) ? 1 : val);
+      }
+
       function rollDice() {
         if (isMoving || isRollingDice || isEditorMode || itemTargetingState || missileTargetingState || players.length === 0) return;
         const blockingModals = [
           'modal-tycoon-card-confirm', 'modal-tycoon-remote-dice', 'modal-tycoon-branch',
-          'modal-tycoon-target-player', 'modal-tycoon-takeover', 'modal-tycoon-forge-pick'
+          'modal-tycoon-target-player', 'modal-tycoon-takeover', 'modal-tycoon-forge-pick',
+          'modal-tycoon-lottery', 'modal-tycoon-shop', 'modal-tycoon-property', 'modal-tycoon-bank', 'modal-tycoon-hospital'
         ];
         if (blockingModals.some(id => !document.getElementById(id)?.classList.contains('hidden'))) return;
         const p = players[activePlayerIdx];
@@ -10058,11 +10227,13 @@
       }
 
       function startPawnHopMovement(p, remainingSteps, bonusTurn) {
+        isMoving = true;
+        const rollBtn = document.getElementById('btn-tycoon-roll');
+        if (rollBtn) rollBtn.disabled = true;
         if (remainingSteps <= 0) {
           onPlayerLanded(p, p.pos, bonusTurn);
           return;
         }
-        isMoving = true;
         const stepOnce = () => {
           const choices = getNextIndicesForTile(p.pos);
           if (choices.length > 1) {
@@ -10090,7 +10261,7 @@
           p.pos = nextIdx;
           playSound('hop');
           p.hopOffsetY = 0.65; scheduleGameplayTimeout(() => { p.hopOffsetY = 0; updatePawnsPlacement(); }, 100);
-          if (p.pos === 0) { p.cash += 2000; roundCount++; playSound('cash'); setLog(`🏁【经过起点】${p.name} 领取工资 +⚙️2,000！`); triggerLotteryDraw(); }
+          if (p.pos === 0) { p.cash += 2000; playSound('cash'); setLog(`🏁【经过起点】${p.name} 领取工资 +⚙️2,000！`); }
 
           const curTile = tiles[p.pos];
           if (curTile && curTile.trap === 'roadblock') {
@@ -10136,16 +10307,43 @@
         advanceFn(nextIdx);
       }
 
-      function triggerLotteryDraw() {
-        const winNum = (10 + Math.floor(Math.random() * 89)).toString();
-        const winners = players.filter(p => !p.isBankrupt && p.lotteryTicket === winNum);
+      function triggerLotteryDraw(onDone = null) {
+        const issue = lotteryIssueNo;
+        const winNum = Math.floor(Math.random() * LOTTERY_MAX_NUM) + 1;
+        const prizePool = lotteryPool;
+        const boughtCnt = lotteryTotalBought;
+        const winners = players.filter(p => !p.isBankrupt && Array.isArray(p.lotteryTickets) && p.lotteryTickets.includes(winNum));
+
+        let title = `🎰 第 ${issue} 期彩票开奖 · 号码 #${winNum}`;
+        let desc = '';
         if (winners.length > 0) {
-          const prize = Math.floor(lotteryPool / winners.length);
-          winners.forEach(w => { w.cash += prize; }); playSound('victory');
-          setLog(`🎉【彩票开奖】幸运号 #${winNum}！${winners.map(w => w.name).join('、')} 独揽 ⚙️${prize.toLocaleString()}！`);
-          lotteryPool = 3500;
-        } else lotteryPool += 1000;
+          const prize = Math.floor(prizePool / winners.length);
+          winners.forEach(w => { w.cash += prize; });
+          playSound('victory');
+          desc = `🎉 恭喜 ${winners.map(w => w.name).join('、')} 命中本期随机开奖号码【#${winNum}】！独揽累计总奖池 ⚙️${prize.toLocaleString()} 齿轮币（5W底池 + 本期 ${boughtCnt} 次购彩叠加）！\n\n🔄 本期全部购买记录已清空，1~30 号码全部回归号码池，奖池重置为 ⚙️50,000！`;
+          setLog(`🎉【第${issue}期开奖】幸运号 #${winNum}！${winners.map(w => w.name).join('、')} 喜提 ⚙️${prize.toLocaleString()}，全部号码回归号码池！`);
+        } else {
+          playSound('open');
+          desc = `本期随机开奖号码为【#${winNum}】（本期共购彩 ${boughtCnt} 次，累计奖池 ⚙️${prizePool.toLocaleString()}），遗憾无人中奖！\n\n🔄 已清空本期全部购买记录，所有 1~30 号码全部回归号码池，奖池重置为 ⚙️50,000，下一轮 12 回合倒计时开始！`;
+          setLog(`🎰【第${issue}期开奖】幸运号 #${winNum} 无人中奖！购买记录已清空，1~30号回归号码池，奖池重置 ⚙️50,000。`);
+        }
+
+        // 每开奖一次：彻底清空全部购买记录、所有购买号码回归 1~30 号码池、奖池重置 50,000
+        players.forEach(p => { p.lotteryTickets = []; p.lotteryTicket = null; });
+        lotteryBoughtMap = {};
+        lotteryTotalBought = 0;
+        lotteryPool = LOTTERY_BASE_POOL;
+        lotteryRoundsSinceDraw = 0;
+        lotteryIssueNo++;
+        renderPlayerCards();
         updateTopMetaUI();
+
+        const hasHuman = players.some(p => !p.isAI && !p.isBankrupt);
+        if (hasHuman && typeof onDone === 'function') {
+          showEventModal('🎰', title, desc, onDone);
+        } else if (typeof onDone === 'function') {
+          onDone();
+        }
       }
 
       function sendToHospital(p, reasonText) {
@@ -10317,12 +10515,29 @@
           if (!p.isAI) openShopModal(p);
           else { if (p.cash >= 1500 && p.cards.length < 8) { const c = CARD_CATALOG[Math.floor(Math.random() * CARD_CATALOG.length)]; p.cash -= c.price; p.cards.push({ ...c }); playSound('cash'); } renderPlayerCards(); scheduleGameplayTimeout(() => finishTurn(bonusTurn), 900); }
         } else if (t.type === 'lottery') {
-          if (p.cash >= 200) {
-            p.cash -= 200; lotteryPool += 500; p.lotteryTicket = (10 + Math.floor(Math.random() * 89)).toString();
-            playSound('cash'); updateTopMetaUI(); renderPlayerCards();
-            const msg = `🎰 ${p.name} 花费 ⚙️200 购得幸运彩票 #${p.lotteryTicket}！`;
-            if (!p.isAI) showEventModal('🎰', '购入幸运彩票！', msg, () => finishTurn(bonusTurn)); else { setLog(msg); scheduleGameplayTimeout(() => finishTurn(bonusTurn), 900); }
-          } else scheduleGameplayTimeout(() => finishTurn(bonusTurn), 600);
+          if (!p.isAI) {
+            openLotteryModal(p, bonusTurn);
+          } else {
+            const availNums = [];
+            for (let n = 1; n <= LOTTERY_MAX_NUM; n++) {
+              if (lotteryBoughtMap[n] === undefined) availNums.push(n);
+            }
+            if (p.cash >= LOTTERY_TICKET_PRICE && availNums.length > 0) {
+              const pick = availNums[Math.floor(Math.random() * availNums.length)];
+              p.cash -= LOTTERY_TICKET_PRICE;
+              lotteryBoughtMap[pick] = p.id;
+              if (!Array.isArray(p.lotteryTickets)) p.lotteryTickets = [];
+              p.lotteryTickets.push(pick);
+              p.lotteryTicket = String(pick);
+              lotteryTotalBought++;
+              lotteryPool = LOTTERY_BASE_POOL + lotteryTotalBought * LOTTERY_TICKET_PRICE;
+              playSound('cash'); updateTopMetaUI(); renderPlayerCards();
+              setLog(`🎰 ${p.name} 花费 ⚙️${LOTTERY_TICKET_PRICE.toLocaleString()} 买下彩票号 #${pick}（当前奖池 ⚙️${lotteryPool.toLocaleString()}）！`);
+              scheduleGameplayTimeout(() => finishTurn(bonusTurn), 900);
+            } else {
+              scheduleGameplayTimeout(() => finishTurn(bonusTurn), 600);
+            }
+          }
         } else if (t.type === 'portal') {
           const ch = getPortalChannel(t);
           const dest = getPairedPortalDest(t);
@@ -10518,30 +10733,44 @@
       function advanceTurn() {
         let next = (activePlayerIdx + 1) % players.length; let safety = 0;
         while (players[next].isBankrupt && safety < players.length) { next = (next + 1) % players.length; safety++; }
+        let needLotteryDraw = false;
         if (next <= activePlayerIdx) {
+          roundCount++;
+          lotteryRoundsSinceDraw++;
           tiles.forEach(t => { if (t.frozenTurns > 0) { t.frozenTurns--; refreshTileTexture(t); } });
           players.forEach(p => { if (!p.isBankrupt && p.bankDeposit > 0) p.bankDeposit = Math.floor(p.bankDeposit * 1.1); });
+          if (lotteryRoundsSinceDraw >= LOTTERY_DRAW_INTERVAL) {
+            needLotteryDraw = true;
+          }
         }
-        activePlayerIdx = next; renderPlayerCards(); renderCardHand(); updateTurnBadge(); syncDiceBoxCount();
+        activePlayerIdx = next; renderPlayerCards(); renderCardHand(); updateTurnBadge(); syncDiceBoxCount(); updateTopMetaUI();
         const cur = players[activePlayerIdx]; const btn = document.getElementById('btn-tycoon-roll');
 
-        processTurnStartCorporations(cur, () => {
-          if (cur.isAI) {
-            if (btn) { btn.disabled = true; btn.innerText = '🤖 AI 思考操作中...'; }
-            scheduleGameplayTimeout(() => {
-              const viewEl = document.getElementById('view-game-tycoon');
-              if (!viewEl || viewEl.classList.contains('hidden') || isEditorMode) return;
-              if (cur.mountId === 'none' && cur.cash >= 4000) { cur.cash -= 3500; equipMountToPlayer(cur, 'truck'); renderPlayerCards(); syncDiceBoxCount(); setLog(`🚛【AI提车】${cur.name} 购置了【幻工重卡】！`); }
-              rollDice();
-            }, 850);
-          } else {
-            if (btn) { btn.disabled = false; btn.innerText = '🎲 启动电子骰屏 (SPACE)'; }
-            updateMultiDiceUI(Array(cur.diceCount || 1).fill('-'), 0, 'READY');
-            if (!document.getElementById('tycoon-event-log')?.innerText.includes('公司】')) {
-              setLog(`【你的回合】可使用手牌道具、逛坐骑车行，或按 SPACE 启动电子骰屏前进！`);
+        const startCurrentPlayerTurn = () => {
+          processTurnStartCorporations(cur, () => {
+            if (cur.isAI) {
+              if (btn) { btn.disabled = true; btn.innerText = '🤖 AI 思考操作中...'; }
+              scheduleGameplayTimeout(() => {
+                const viewEl = document.getElementById('view-game-tycoon');
+                if (!viewEl || viewEl.classList.contains('hidden') || isEditorMode) return;
+                if (cur.mountId === 'none' && cur.cash >= 4000) { cur.cash -= 3500; equipMountToPlayer(cur, 'truck'); renderPlayerCards(); syncDiceBoxCount(); setLog(`🚛【AI提车】${cur.name} 购置了【幻工重卡】！`); }
+                rollDice();
+              }, 850);
+            } else {
+              if (btn) { btn.disabled = false; btn.innerText = '🎲 启动电子骰屏 (SPACE)'; }
+              updateMultiDiceUI(Array(cur.diceCount || 1).fill('-'), 0, 'READY');
+              if (!document.getElementById('tycoon-event-log')?.innerText.includes('公司】') && !document.getElementById('tycoon-event-log')?.innerText.includes('开奖】')) {
+                setLog(`【你的回合】可使用手牌道具、逛坐骑车行，或按 SPACE 启动电子骰屏前进！`);
+              }
             }
-          }
-        });
+          });
+        };
+
+        if (needLotteryDraw) {
+          triggerLotteryDraw(startCurrentPlayerTurn);
+        } else {
+          startCurrentPlayerTurn();
+        }
       }
 
       function openGarageModal() {
@@ -10801,6 +11030,131 @@
         setLog('⚠️ 当前随机刷新的货架上未上架该商品！');
       }
       function closeShopModal() { document.getElementById('modal-tycoon-shop').classList.add('hidden'); finishTurn(false); }
+
+      function openLotteryModal(p, bonusTurn = false) {
+        selectedLotteryNum = null;
+        pendingLotteryBonusTurn = !!bonusTurn;
+        renderLotteryModalUI(p);
+        document.getElementById('modal-tycoon-lottery').classList.remove('hidden');
+        playSound('open');
+      }
+
+      function renderLotteryModalUI(p) {
+        if (!p) p = players[activePlayerIdx];
+        if (!p) return;
+        const left = Math.max(1, LOTTERY_DRAW_INTERVAL - lotteryRoundsSinceDraw);
+        const titleEl = document.getElementById('tycoon-lottery-title');
+        if (titleEl) titleEl.innerText = `🎰 赛博幸运彩票店 • 第 ${lotteryIssueNo} 期 (1~30号自选)`;
+        const cashEl = document.getElementById('tycoon-lottery-cash');
+        if (cashEl) cashEl.innerText = `⚙️ ${p.cash.toLocaleString()} 齿轮币`;
+        const poolEl = document.getElementById('tycoon-lottery-modal-pool');
+        if (poolEl) poolEl.innerText = `⚙️ ${lotteryPool.toLocaleString()} (已购${lotteryTotalBought}注)`;
+        const leftEl = document.getElementById('tycoon-lottery-modal-left');
+        if (leftEl) leftEl.innerText = `还剩 ${left} 回合`;
+        const selEl = document.getElementById('tycoon-lottery-selected-lbl');
+        if (selEl) selEl.innerText = selectedLotteryNum ? `已选号码: #${selectedLotteryNum}` : '已选号码: 未选择';
+
+        const gridEl = document.getElementById('tycoon-lottery-grid');
+        if (gridEl) {
+          let html = '';
+          for (let n = 1; n <= LOTTERY_MAX_NUM; n++) {
+            const ownerId = lotteryBoughtMap[n];
+            const isSold = (ownerId !== undefined);
+            const isMine = isSold && ownerId === p.id;
+            const isSel = (!isSold && selectedLotteryNum === n);
+            const ownerObj = isSold ? players.find(x => x.id === ownerId) : null;
+            let style = 'padding:8px 4px; border-radius:8px; font-family:monospace; font-weight:900; font-size:13px; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; transition:all 0.15s ease;';
+            let sub = '可选';
+            if (isMine) {
+              style += 'background:rgba(16,185,129,0.22); border:1.5px solid #10B981; color:#6EE7B7; cursor:not-allowed;';
+              sub = '✓ 你已购';
+            } else if (isSold) {
+              const col = ownerObj ? ownerObj.color : '#64748B';
+              style += `background:rgba(15,23,42,0.85); border:1.5px solid ${col}; color:#64748B; opacity:0.65; cursor:not-allowed;`;
+              sub = '已售';
+            } else if (isSel) {
+              style += 'background:linear-gradient(135deg,#F59E0B,#EC4899); border:2px solid #FDE047; color:#FFFFFF; box-shadow:0 0 14px rgba(236,72,153,0.65); transform:scale(1.05);';
+              sub = '已选中';
+            } else {
+              style += 'background:rgba(15,23,42,0.85); border:1px solid rgba(56,189,248,0.4); color:#E2E8F0;';
+            }
+            html += `<button type="button" onclick="TycoonApp.selectLotteryNumber(${n})" ${isSold ? 'disabled' : ''} style="${style}">
+              <span>#${n}</span>
+              <span style="font-size:9px; font-weight:700; opacity:0.9;">${sub}</span>
+            </button>`;
+          }
+          gridEl.innerHTML = html;
+        }
+
+        const mineEl = document.getElementById('tycoon-lottery-mine');
+        if (mineEl) {
+          const myList = Array.isArray(p.lotteryTickets) ? p.lotteryTickets : [];
+          mineEl.innerHTML = myList.length > 0
+            ? `🎫 你本期已购号码（共 ${myList.length} 注）：<b style="color:#F472B6; font-family:monospace;">${myList.map(n => '#' + n).join('、')}</b>`
+            : `🎫 你本期已购号码：<span style="color:#94A3B8;">暂无（选择 1~30 任意空号点击「确认购买」即可下注）</span>`;
+        }
+
+        const okBtn = document.getElementById('btn-tycoon-lottery-confirm');
+        if (okBtn) {
+          const canBuy = !!(selectedLotteryNum && lotteryBoughtMap[selectedLotteryNum] === undefined && p.cash >= LOTTERY_TICKET_PRICE);
+          okBtn.disabled = !canBuy;
+          okBtn.style.opacity = canBuy ? '1' : '0.45';
+          okBtn.innerText = selectedLotteryNum
+            ? (p.cash >= LOTTERY_TICKET_PRICE ? `✅ 确认购买 #${selectedLotteryNum} (⚙️${LOTTERY_TICKET_PRICE.toLocaleString()})` : `⚠️ 齿轮币不足 (需 ⚙️${LOTTERY_TICKET_PRICE.toLocaleString()})`)
+            : `✅ 确认购买 (⚙️${LOTTERY_TICKET_PRICE.toLocaleString()})`;
+        }
+      }
+
+      function selectLotteryNumber(num) {
+        const n = parseInt(num);
+        if (!n || n < 1 || n > LOTTERY_MAX_NUM) return;
+        if (lotteryBoughtMap[n] !== undefined) {
+          playSound('bump');
+          setLog(`⚠️ 号码 #${n} 本期已被买走，请选择其他未售出号码！`);
+          return;
+        }
+        selectedLotteryNum = (selectedLotteryNum === n) ? null : n;
+        playSound('click');
+        renderLotteryModalUI(players[activePlayerIdx]);
+      }
+
+      function confirmBuyLottery() {
+        const p = players[activePlayerIdx];
+        if (!p || p.isAI) return;
+        const n = selectedLotteryNum;
+        if (!n || n < 1 || n > LOTTERY_MAX_NUM || lotteryBoughtMap[n] !== undefined) {
+          playSound('bump');
+          setLog('⚠️ 请先选择一个未售出的 1~30 幸运号码！');
+          return;
+        }
+        if (p.cash < LOTTERY_TICKET_PRICE) {
+          playSound('bump');
+          setLog(`⚠️ 齿轮币现金不足，购买一张彩票需要 ⚙️${LOTTERY_TICKET_PRICE.toLocaleString()}！`);
+          return;
+        }
+        p.cash -= LOTTERY_TICKET_PRICE;
+        lotteryBoughtMap[n] = p.id;
+        if (!Array.isArray(p.lotteryTickets)) p.lotteryTickets = [];
+        p.lotteryTickets.push(n);
+        p.lotteryTicket = String(n);
+        lotteryTotalBought++;
+        lotteryPool = LOTTERY_BASE_POOL + lotteryTotalBought * LOTTERY_TICKET_PRICE;
+        selectedLotteryNum = null;
+        playSound('cash');
+        updateTopMetaUI();
+        renderPlayerCards();
+        renderLotteryModalUI(p);
+        setLog(`🎰【购彩成功】${p.name} 花费 ⚙️${LOTTERY_TICKET_PRICE.toLocaleString()} 购得第 ${lotteryIssueNo} 期号码 #${n}，奖池升至 ⚙️${lotteryPool.toLocaleString()}！`);
+      }
+
+      function closeLotteryModal() {
+        const modal = document.getElementById('modal-tycoon-lottery');
+        if (modal) modal.classList.add('hidden');
+        selectedLotteryNum = null;
+        const bt = pendingLotteryBonusTurn;
+        pendingLotteryBonusTurn = false;
+        finishTurn(bt);
+      }
 
       function openBankModal(p) {
         document.getElementById('tycoon-bank-cash').innerText = `⚙️ ${p.cash.toLocaleString()}`;
@@ -11316,6 +11670,18 @@
         openGarageModal, buyMount, closeGarageModal,
         confirmPropertyAction, cancelPropertyAction,
         buyShopItem, buyCard, closeShopModal, bankAction, closeBankModal,
+        selectLotteryNumber, confirmBuyLottery, closeLotteryModal,
+        toggleCheatDice, cheatRoll, cheatRollInput,
+        getLotteryState: () => ({
+          pool: lotteryPool,
+          basePool: LOTTERY_BASE_POOL,
+          ticketPrice: LOTTERY_TICKET_PRICE,
+          drawInterval: LOTTERY_DRAW_INTERVAL,
+          totalBought: lotteryTotalBought,
+          roundsSinceDraw: lotteryRoundsSinceDraw,
+          issueNo: lotteryIssueNo,
+          boughtMap: { ...lotteryBoughtMap }
+        }),
         closeHospitalModal, closeEventModal,
         testForceVictory: () => triggerTycoonVictory(players[0]),
         // 开发者编辑器 API
@@ -11338,7 +11704,8 @@
         },
         getProject: () => mapProject,
         getState: () => ({
-          mapSize: tiles.length, roundCount, lotteryPool, activePlayerIdx, cameraMode, isEditorMode,
+          mapSize: tiles.length, roundCount, lotteryPool, lotteryTotalBought, lotteryRoundsSinceDraw, lotteryIssueNo,
+          cheatDiceEnabled, activePlayerIdx, cameraMode, isEditorMode,
           targetingActive: !!itemTargetingState,
           missileActive: !!missileTargetingState,
           animatedTrapsCount: animatedTrapEntries.length,
@@ -11350,6 +11717,7 @@
           players: players.map(p => ({
             id: p.id, name: p.name, cash: p.cash, bankDeposit: p.bankDeposit,
             pos: p.pos, propertiesCount: p.propertiesCount, cardsCount: p.cards.length,
+            lotteryTickets: [...(p.lotteryTickets || [])],
             mountId: p.mountId, diceCount: p.diceCount,
             mountShieldMine: p.mountShieldMine, mountShieldEmp: p.mountShieldEmp,
             hasEnergyShield: !!p.hasEnergyShield, sleepTurns: p.sleepTurns || 0, shackledStay: !!p.shackledStay,
