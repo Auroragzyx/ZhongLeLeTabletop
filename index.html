@@ -6,6 +6,8 @@
   <title>众乐乐桌游 - PARTY TABLETOP</title>
   <!-- 本地离线 Three.js r128 3D渲染引擎（零外部网络依赖，file://协议直接支持） -->
   <script src="assets/three.min.js"></script>
+  <!-- 5款Q版人物球面五官内联 Data URI 贴图（解决 file:// 协议下 WebGL 跨域拦截导致角色无脸的问题） -->
+  <script src="assets/characters/chibi_faces_inline.js"></script>
   <style>
     /* ========== 全局基础重置与盒模型 ========== */
     *, *::before, *::after {
@@ -9986,8 +9988,9 @@
         });
 
         let faceMeshRef = null;
-        if (charSpec.faceTex && texLoader) {
-          const faceMap = texLoader.load(charSpec.faceTex);
+        const faceSrc = (window.CHIBI_FACE_DATA_URIS && window.CHIBI_FACE_DATA_URIS[cid]) || charSpec.faceTex;
+        if (faceSrc && texLoader) {
+          const faceMap = texLoader.load(faceSrc);
           faceMap.anisotropy = 8;
           const faceGeo = new THREE.SphereGeometry(0.3635, 32, 26, Math.PI / 2 - 0.74, 1.48, Math.PI * 0.362, Math.PI * 0.438);
           const faceMat = new THREE.MeshStandardMaterial({
@@ -10055,12 +10058,12 @@
               [kx * 1.22, -0.06, -0.42]
             ], 0.058, 0.032);
           }
-          // 精细 3D 侧边金丝镜腿（正面完整呈现原画高精半透明金丝镜框与清澈琥珀双眸，彻底杜绝双层镜框重影！）
+          // 精细 3D 侧边金丝镜腿（贴合太阳穴伸向耳上，正面完整呈现原画半透明金丝镜框与清澈琥珀双眸）
           const glassesGrp = new THREE.Group();
-          [-0.255, 0.255].forEach((tx) => {
-            const temple = new THREE.Mesh(new THREE.CylinderGeometry(0.0055, 0.0055, 0.27, 8), goldMat);
+          [-0.345, 0.345].forEach((tx) => {
+            const temple = new THREE.Mesh(new THREE.CylinderGeometry(0.0048, 0.0048, 0.20, 8), goldMat);
             temple.rotation.x = Math.PI / 2;
-            temple.position.set(tx, headCenterY - 0.025, 0.21);
+            temple.position.set(tx, headCenterY - 0.015, 0.12);
             glassesGrp.add(temple);
           });
           headPivot.add(glassesGrp);
