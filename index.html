@@ -973,6 +973,19 @@
           </svg>
         </button>
 
+        <button onclick="CharacterAppearance.openModal()" class="menu-card-btn" style="border-color: rgba(168, 85, 247, 0.48); background: linear-gradient(135deg, rgba(250, 245, 255, 0.94), rgba(243, 232, 255, 0.96));">
+          <div style="display: flex; align-items: center; gap: 14px;">
+            <img id="menu-selected-char-avatar" src="assets/characters/char1_avatar.png" alt="当前角色" style="width: 46px; height: 46px; border-radius: 12px; object-fit: contain; background: radial-gradient(circle, #FFFFFF 0%, #EDE9FE 100%); border: 2px solid #A855F7; flex-shrink: 0;">
+            <div>
+              <div class="night-text-main" style="font-size: 16px; font-weight: 900; color: #581C87;">角色外观工坊 <span style="font-size: 10px; background: #9333EA; color: #FFF; padding: 1px 7px; border-radius: 999px; margin-left: 4px;">全模式通用</span></div>
+              <div id="menu-selected-char-label" class="night-subtext" style="font-size: 12px; color: #7E22CE; font-weight: 800; margin-top: 2px;">当前出战：星野·澈（温雅智囊）</div>
+            </div>
+          </div>
+          <svg class="menu-arrow-icon" viewBox="0 0 24 24" fill="none" stroke="#9333EA" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+
         <button onclick="TycoonApp.openEditorFromMenu()" class="menu-card-btn" style="border-color: rgba(14, 165, 233, 0.45); background: linear-gradient(135deg, rgba(224, 242, 254, 0.92), rgba(240, 249, 255, 0.95));">
           <div style="display: flex; align-items: center; gap: 16px;">
             <div class="menu-icon-box" style="background: rgba(14, 165, 233, 0.18); border-color: rgba(14, 165, 233, 0.45); color: #0284C7; font-size: 20px;">
@@ -1097,9 +1110,9 @@
         <!-- 2P 晨曦灵雀 (左上黄底座) -->
         <div id="card-player-yellow" class="scenic-hud-card" style="padding: 12px; border-left: 4px solid #F59E0B;">
           <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
-            <img id="hud-portrait-yellow" class="portrait-thumb" alt="2P 晨曦灵雀">
+            <img id="hud-portrait-yellow" class="portrait-thumb" src="assets/characters/char2_avatar.png" alt="2P 头像">
             <div>
-              <div style="font-size: 13px; font-weight: 900; color: #FDE68A;">2P 晨曦灵雀 <span id="seat-status-yellow" style="font-size: 10px; color: #FCD34D;">(AI)</span> <span id="seat-order-yellow" style="font-size: 10px; color: #FDE047;"></span></div>
+              <div style="font-size: 13px; font-weight: 900; color: #FDE68A;"><span id="lbl-aero-name-yellow">2P 绯刃·凛</span> <span id="seat-status-yellow" style="font-size: 10px; color: #FCD34D;">(AI)</span> <span id="seat-order-yellow" style="font-size: 10px; color: #FDE047;"></span></div>
               <div style="font-size: 11px; color: #FCD34D; font-weight: 700;">凯旋加冕: <span id="cnt-yellow-done">0</span>/4</div>
             </div>
           </div>
@@ -1112,9 +1125,9 @@
         <!-- 1P 蓝羽夜鸮 (左下蓝底座) -->
         <div id="card-player-blue" class="scenic-hud-card active-turn-card" style="padding: 12px; border-left: 4px solid #3B82F6;">
           <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
-            <img id="hud-portrait-blue" class="portrait-thumb" alt="1P 蓝羽夜鸮">
+            <img id="hud-portrait-blue" class="portrait-thumb" src="assets/characters/char1_avatar.png" alt="1P 头像">
             <div>
-              <div style="font-size: 13px; font-weight: 900; color: #93C5FD;">1P 蓝羽夜鸮 <span id="seat-status-blue" style="font-size: 10px; color: #60A5FA;">(你)</span> <span id="seat-order-blue" style="font-size: 10px; color: #FDE047;"></span></div>
+              <div style="font-size: 13px; font-weight: 900; color: #93C5FD;"><span id="lbl-aero-name-blue">1P 星野·澈</span> <span id="seat-status-blue" style="font-size: 10px; color: #60A5FA;">(你)</span> <span id="seat-order-blue" style="font-size: 10px; color: #FDE047;"></span></div>
               <div style="font-size: 11px; color: #60A5FA; font-weight: 700;">凯旋加冕: <span id="cnt-blue-done">0</span>/4</div>
             </div>
           </div>
@@ -1131,9 +1144,9 @@
         <!-- 3P 冥夜紫鸦 (右上紫底座) -->
         <div id="card-player-purple" class="scenic-hud-card" style="padding: 12px; border-right: 4px solid #A855F7;">
           <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
-            <img id="hud-portrait-purple" class="portrait-thumb" alt="3P 冥夜紫鸦">
+            <img id="hud-portrait-purple" class="portrait-thumb" src="assets/characters/char3_avatar.png" alt="3P 头像">
             <div>
-              <div style="font-size: 13px; font-weight: 900; color: #E9D5FF;">3P 冥夜紫鸦 <span id="seat-status-purple" style="font-size: 10px; color: #C084FC;">(AI)</span> <span id="seat-order-purple" style="font-size: 10px; color: #FDE047;"></span></div>
+              <div style="font-size: 13px; font-weight: 900; color: #E9D5FF;"><span id="lbl-aero-name-purple">3P 凌·烁</span> <span id="seat-status-purple" style="font-size: 10px; color: #C084FC;">(AI)</span> <span id="seat-order-purple" style="font-size: 10px; color: #FDE047;"></span></div>
               <div style="font-size: 11px; color: #C084FC; font-weight: 700;">凯旋加冕: <span id="cnt-purple-done">0</span>/4</div>
             </div>
           </div>
@@ -1146,9 +1159,9 @@
         <!-- 4P 霞光粉鹦 (右下粉底座) -->
         <div id="card-player-pink" class="scenic-hud-card" style="padding: 12px; border-right: 4px solid #EC4899;">
           <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
-            <img id="hud-portrait-pink" class="portrait-thumb" alt="4P 霞光粉鹦">
+            <img id="hud-portrait-pink" class="portrait-thumb" src="assets/characters/char4_avatar.png" alt="4P 头像">
             <div>
-              <div style="font-size: 13px; font-weight: 900; color: #FBCFE8;">4P 霞光粉鹦 <span id="seat-status-pink" style="font-size: 10px; color: #F472B6;">(AI)</span> <span id="seat-order-pink" style="font-size: 10px; color: #FDE047;"></span></div>
+              <div style="font-size: 13px; font-weight: 900; color: #FBCFE8;"><span id="lbl-aero-name-pink">4P 白夜·零</span> <span id="seat-status-pink" style="font-size: 10px; color: #F472B6;">(AI)</span> <span id="seat-order-pink" style="font-size: 10px; color: #FDE047;"></span></div>
               <div style="font-size: 11px; color: #F472B6; font-weight: 700;">凯旋加冕: <span id="cnt-pink-done">0</span>/4</div>
             </div>
           </div>
@@ -1250,10 +1263,13 @@
       <div style="width: 220px; display: flex; flex-direction: column; gap: 16px; pointer-events: auto;">
         <div id="card-gomoku-black" class="scenic-hud-card active-turn-card" style="padding: 14px; border-left: 4px solid #8B5CF6;">
           <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
-            <div class="gomoku-orb-thumb gomoku-orb-black">✦</div>
-            <div>
-              <div id="gomoku-black-role" style="font-size: 13px; font-weight: 900; color: #DDD6FE;">黑方 • 虚空星核 (你)</div>
-              <div style="font-size: 11px; color: #A78BFA; font-weight: 700;">先手落子</div>
+            <div style="position: relative; flex-shrink: 0;">
+              <img id="hud-gomoku-avatar-black" src="assets/characters/char1_avatar.png" alt="黑方头像" class="portrait-thumb" style="border-color: #A855F7; background: radial-gradient(circle, rgba(168,85,247,0.35), rgba(15,23,42,0.85));">
+              <span style="position: absolute; right: -4px; bottom: -4px; width: 18px; height: 18px; border-radius: 50%; background: #0F172A; border: 1.5px solid #C084FC; display: flex; align-items: center; justify-content: center; font-size: 10px; color: #DDD6FE;">✦</span>
+            </div>
+            <div style="min-width: 0; flex: 1;">
+              <div id="gomoku-black-role" style="font-size: 13px; font-weight: 900; color: #DDD6FE; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">黑方 • 星野·澈 (你)</div>
+              <div style="font-size: 11px; color: #A78BFA; font-weight: 700;">虚空星核 • 先手落子</div>
             </div>
           </div>
           <div style="display: flex; justify-content: space-between; font-size: 11px; color: #CBD5E1; background: rgba(15, 23, 42, 0.58); padding: 5px 10px; border-radius: 8px;">
@@ -1264,9 +1280,12 @@
 
         <div id="card-gomoku-white" class="scenic-hud-card" style="padding: 14px; border-left: 4px solid #FBBF24;">
           <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
-            <div class="gomoku-orb-thumb gomoku-orb-white">☀</div>
-            <div>
-              <div id="gomoku-white-role" style="font-size: 13px; font-weight: 900; color: #FEF08A;">白方 • 耀斑恒星 (AI)</div>
+            <div style="position: relative; flex-shrink: 0;">
+              <img id="hud-gomoku-avatar-white" src="assets/characters/char2_avatar.png" alt="白方头像" class="portrait-thumb" style="border-color: #FBBF24; background: radial-gradient(circle, rgba(251,191,36,0.32), rgba(15,23,42,0.85));">
+              <span style="position: absolute; right: -4px; bottom: -4px; width: 18px; height: 18px; border-radius: 50%; background: #FEF3C7; border: 1.5px solid #F59E0B; display: flex; align-items: center; justify-content: center; font-size: 10px; color: #92400E;">☀</span>
+            </div>
+            <div style="min-width: 0; flex: 1;">
+              <div id="gomoku-white-role" style="font-size: 13px; font-weight: 900; color: #FEF08A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">白方 • 绯刃·凛 (AI)</div>
               <div id="gomoku-ai-badge" style="font-size: 11px; color: #FCD34D; font-weight: 700;">难度: 观星宗师</div>
             </div>
           </div>
@@ -1836,6 +1855,18 @@
       </div>
 
       <div style="flex: 1; overflow-y: auto; padding: 18px 4px;">
+        <!-- 全模式通用：当前出战角色快捷切换栏 -->
+        <div class="night-card-bg" style="margin-bottom: 14px; padding: 10px 14px; border-radius: 12px; background: linear-gradient(135deg, rgba(250, 245, 255, 0.9), rgba(243, 232, 255, 0.9)); border: 1.5px solid rgba(168, 85, 247, 0.4); display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+          <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
+            <img id="wizard-selected-char-avatar" src="assets/characters/char1_avatar.png" alt="角色头像" style="width: 40px; height: 40px; border-radius: 10px; object-fit: contain; background: #FFFFFF; border: 1.5px solid #9333EA; flex-shrink: 0;">
+            <div style="min-width: 0;">
+              <div id="wizard-selected-char-name" class="night-text-main" style="font-size: 13px; font-weight: 900; color: #581C87;">出战外观：星野·澈（温雅智囊）</div>
+              <div class="night-subtext" style="font-size: 11px; color: #7E22CE;">3大模式通用（飞行棋/五子棋头像 • 机械大亨3D立体Q版小人）</div>
+            </div>
+          </div>
+          <button type="button" onclick="CharacterAppearance.openModal()" class="primary-gold-btn" style="padding: 6px 12px; font-size: 11px; white-space: nowrap; background: linear-gradient(135deg, #9333EA, #7E22CE); border-color: #D8B4FE; color: #FFFFFF;">👤 更换外观</button>
+        </div>
+
         <!-- 步骤 1 -->
         <div id="wizard-step-1" style="display: flex; flex-direction: column; gap: 12px;">
           <p class="night-subtext" style="font-size: 12px; font-weight: 700; color: #78716C;">请决定这次对局的接入类型：</p>
@@ -2111,8 +2142,8 @@
                 <select id="sel-tycoon-player-count" style="background: #F0F9FF; border: 1px solid #0284C7; border-radius: 6px; padding: 5px 8px; font-size: 12px; font-weight: 900; color: #0369A1; outline: none;">
                   <option value="2">2 人经典对决 (1P vs 2P)</option>
                   <option value="3">3 人三足鼎立</option>
-                  <option value="4" selected>4 人标准群雄 (推荐)</option>
-                  <option value="5">5 人热血大乱斗</option>
+                  <option value="4">4 人标准群雄</option>
+                  <option value="5" selected>5 人全角色同台 (5款Q版立绘全登场 · 推荐)</option>
                   <option value="6">6 人满编大都会争霸</option>
                 </select>
                 <div class="night-subtext" style="font-size: 10px; color: #64748B;">支持 2~6 位赛博阵营主角登场</div>
@@ -2653,8 +2684,194 @@
     </div>
   </div>
 
+  <!-- 21. 全模式通用：角色外观工坊弹窗 (5款Q版人物立绘选择) -->
+  <div id="modal-character-select" class="modal-backdrop hidden" style="z-index: 120;">
+    <div class="cyber-modal-card" style="max-width: 920px; gap: 14px; border-color: #A855F7 !important;">
+      <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px dashed rgba(168, 85, 247, 0.45); padding-bottom: 10px;">
+        <div>
+          <div style="font-size: 17px; font-weight: 900; color: #E9D5FF;">👤 角色外观工坊 • 挑选你的专属 Q 版主角（全模式通用）</div>
+          <div style="font-size: 12px; color: #CBD5E1; margin-top: 3px;">
+            所选形象将在 <b>✈️《日夜飞行棋》与 ✨《星轨五子棋》</b> 中作为你的专属高清头像登场，并在 <b>⚙️《机械大亨 3D》</b> 中化身为棋盘上的 <b>3D 立体 Q 版人物</b>！（AI 对手将自动分配其余不重复角色）
+          </div>
+        </div>
+        <button onclick="closeModal('modal-character-select')" class="cyber-close-x" title="关闭">✕</button>
+      </div>
+      <div id="character-select-grid" style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; overflow-x: auto; padding: 2px;"></div>
+      <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px dashed rgba(168, 85, 247, 0.35); padding-top: 10px;">
+        <span id="character-select-status" style="font-size: 12px; font-weight: 800; color: #FDE047;">当前已选：星野·澈（温雅智囊）</span>
+        <button onclick="closeModal('modal-character-select')" class="primary-gold-btn" style="padding: 8px 22px; background: linear-gradient(135deg, #9333EA, #7E22CE); border-color: #E9D5FF; color: #FFFFFF;">✓ 确认使用此角色外观</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ======================== 核心游戏引擎脚本 ======================== -->
   <script>
+    // =========================================================================
+    // 0. 全模式通用 5 款 Q 版主角外观配置中心 (飞行棋/五子棋头像 + 机械大亨 3D 立体 Q 版人物)
+    // =========================================================================
+    window.GLOBAL_CHIBI_ROSTER = [
+      {
+        id: 'char1',
+        name: '星野·澈',
+        title: '温雅智囊',
+        color: '#F59E0B',
+        hex: 0xF59E0B,
+        skinHex: 0xF8E5D6,
+        hairHex: 0xCBBAA2,
+        avatar: 'assets/characters/char1_avatar.png',
+        frontImg: 'assets/characters/char1_front.png',
+        faceTex: 'assets/characters/char1_face.png',
+        startMount: 'none',
+        desc: '浅金狼尾配金丝细框眼镜，灰紫卷袖衬衫与黑西裤，沉稳儒雅的策略顾问。'
+      },
+      {
+        id: 'char2',
+        name: '绯刃·凛',
+        title: '绯红猎手',
+        color: '#EF4444',
+        hex: 0xEF4444,
+        skinHex: 0xF4E0D9,
+        hairHex: 0x7A2433,
+        avatar: 'assets/characters/char2_avatar.png',
+        frontImg: 'assets/characters/char2_front.png',
+        faceTex: 'assets/characters/char2_face.png',
+        startMount: 'moto',
+        desc: '暗绯高马尾战术少女，黑机车皮衣配百褶短裙与战术短匕首，果敢飒爽。'
+      },
+      {
+        id: 'char3',
+        name: '凌·烁',
+        title: '机能先锋',
+        color: '#00E5FF',
+        hex: 0x00E5FF,
+        skinHex: 0xF8E4D1,
+        hairHex: 0x2C2F3A,
+        avatar: 'assets/characters/char3_avatar.png',
+        frontImg: 'assets/characters/char3_front.png',
+        faceTex: 'assets/characters/char3_face.png',
+        startMount: 'none',
+        desc: '蓬松黑发阳光少年，米白机能风多口袋夹克配斜跨战术背带，敏捷干练。'
+      },
+      {
+        id: 'char4',
+        name: '白夜·零',
+        title: '银发执行官',
+        color: '#A855F7',
+        hex: 0xA855F7,
+        skinHex: 0xFAEEE6,
+        hairHex: 0xDCE1EC,
+        avatar: 'assets/characters/char4_avatar.png',
+        frontImg: 'assets/characters/char4_front.png',
+        faceTex: 'assets/characters/char4_face.png',
+        startMount: 'sportscar',
+        desc: '银白及腰长发配冰蓝眼眸，黑色长款修身皮风衣与铭牌吊卡，冷静神秘。'
+      },
+      {
+        id: 'char5',
+        name: '夜枭·烬',
+        title: '暗夜游侠',
+        color: '#10B981',
+        hex: 0x10B981,
+        skinHex: 0xF6E2D0,
+        hairHex: 0x242731,
+        avatar: 'assets/characters/char5_avatar.png',
+        frontImg: 'assets/characters/char5_front.png',
+        faceTex: 'assets/characters/char5_face.png',
+        startMount: 'moto',
+        desc: '冷峻黑发街头游侠，黑色连帽皮夹克配银十字吊坠与金属腰链，锋芒内敛。'
+      }
+    ];
+
+    window.CharacterAppearance = (() => {
+      const STORAGE_KEY = 'zll_selected_chibi_id_v1';
+      let selectedId = 'char1';
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved && window.GLOBAL_CHIBI_ROSTER.some(c => c.id === saved)) selectedId = saved;
+      } catch (e) {}
+
+      function getSelected() {
+        return window.GLOBAL_CHIBI_ROSTER.find(c => c.id === selectedId) || window.GLOBAL_CHIBI_ROSTER[0];
+      }
+
+      function getLineup(count = 4) {
+        const hero = getSelected();
+        const others = window.GLOBAL_CHIBI_ROSTER.filter(c => c.id !== hero.id);
+        const list = [hero];
+        for (let i = 1; i < count; i++) {
+          if (i - 1 < others.length) {
+            list.push(others[i - 1]);
+          } else {
+            // 第 6 席替补：复用剩余角色并赋予专属粉霓虹色以区分
+            const base = window.GLOBAL_CHIBI_ROSTER[(i - 1) % window.GLOBAL_CHIBI_ROSTER.length];
+            list.push({ ...base, name: `${base.name}·镜像`, color: '#EC4899', hex: 0xEC4899 });
+          }
+        }
+        return list;
+      }
+
+      function syncGlobalBadges() {
+        const cur = getSelected();
+        const mImg = document.getElementById('menu-selected-char-avatar');
+        const mLbl = document.getElementById('menu-selected-char-label');
+        if (mImg) mImg.src = cur.avatar;
+        if (mLbl) mLbl.innerText = `当前出战：${cur.name}（${cur.title}）`;
+
+        const wImg = document.getElementById('wizard-selected-char-avatar');
+        const wLbl = document.getElementById('wizard-selected-char-name');
+        if (wImg) wImg.src = cur.avatar;
+        if (wLbl) wLbl.innerText = `出战外观：${cur.name}（${cur.title}）`;
+
+        const stEl = document.getElementById('character-select-status');
+        if (stEl) stEl.innerText = `当前已选：${cur.name}（${cur.title}） — 已同步至飞行棋、五子棋与机械大亨！`;
+      }
+
+      function renderGrid() {
+        const grid = document.getElementById('character-select-grid');
+        if (!grid) return;
+        grid.innerHTML = window.GLOBAL_CHIBI_ROSTER.map(c => {
+          const act = (c.id === selectedId);
+          return `<div onclick="CharacterAppearance.select('${c.id}')" class="cyber-mod-card" style="cursor:pointer; padding:10px; align-items:center; text-align:center; border-width:2px; border-color:${act ? '#FDE047' : 'rgba(168,85,247,0.35)'}; background:${act ? 'linear-gradient(180deg, rgba(147,51,234,0.28), rgba(15,23,42,0.92))' : 'rgba(15,23,42,0.78)'}; box-shadow:${act ? '0 0 22px rgba(253,224,71,0.38)' : 'none'};">
+            <div style="width:100%; display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:10px; padding:1px 6px; border-radius:99px; background:rgba(255,255,255,0.1); color:${c.color}; font-weight:900;">${c.title}</span>
+              ${act ? '<span style="font-size:10px; padding:1px 6px; border-radius:99px; background:#FDE047; color:#090D16; font-weight:900;">✓ 当前出战</span>' : ''}
+            </div>
+            <div style="height:175px; width:100%; display:flex; align-items:center; justify-content:center; background:radial-gradient(circle at 50% 55%, rgba(255,255,255,0.16), transparent 72%); border-radius:10px; padding:4px;">
+              <img src="${c.frontImg}" alt="${c.name}" style="max-height:165px; max-width:100%; object-fit:contain; filter:drop-shadow(0 6px 12px rgba(0,0,0,0.55));">
+            </div>
+            <div style="display:flex; align-items:center; gap:6px; justify-content:center;">
+              <img src="${c.avatar}" alt="${c.name}头像" style="width:28px; height:28px; border-radius:50%; border:1.5px solid ${c.color}; background:#0F172A; object-fit:contain;">
+              <b style="font-size:14px; color:#FFFFFF;">${c.name}</b>
+            </div>
+            <div style="font-size:10px; color:#CBD5E1; line-height:1.4; min-height:42px;">${c.desc}</div>
+            <button type="button" class="scenic-hud-btn" style="width:100%; justify-content:center; padding:5px 0; font-size:11px; border-color:${act ? '#FDE047' : c.color}; color:${act ? '#FDE047' : '#E2E8F0'};">${act ? '✓ 已选为主角' : '选择此角色'}</button>
+          </div>`;
+        }).join('');
+      }
+
+      function select(charId) {
+        if (!window.GLOBAL_CHIBI_ROSTER.some(c => c.id === charId)) return;
+        selectedId = charId;
+        try { localStorage.setItem(STORAGE_KEY, charId); } catch (e) {}
+        if (typeof playSound === 'function') playSound('click');
+        syncGlobalBadges();
+        renderGrid();
+        if (typeof applyAeroCharacterPortraits === 'function') applyAeroCharacterPortraits();
+      }
+
+      function openModal() {
+        renderGrid();
+        syncGlobalBadges();
+        const el = document.getElementById('modal-character-select');
+        if (el) el.classList.remove('hidden');
+        if (typeof playSound === 'function') playSound('open');
+      }
+
+      window.addEventListener('DOMContentLoaded', syncGlobalBadges);
+      setTimeout(syncGlobalBadges, 0);
+
+      return { select, openModal, getSelected, getLineup, syncGlobalBadges };
+    })();
     // =========================================================================
     // 1. 音频合成与全局模态向导控制
     // =========================================================================
@@ -3758,34 +3975,36 @@
     // 高亮拾取光环池
     let highlightRings = [];
 
-    // 从 3D 模型现场渲染 HUD 头像肖像（彻底废弃原先的所有 2D PNG 图片）
-    function generateHUDPortraitsFrom3DModels() {
+    // 将全模式通用的 Q 版人物高清头像与名称绑定到日夜飞行棋 4 大席位（保留棋盘 3D 灵禽棋子）
+    function applyAeroCharacterPortraits() {
       try {
-        if (!window.THREE || !renderer) return;
-        const rtScene = new THREE.Scene();
-        const rtCam = new THREE.PerspectiveCamera(35, 1, 0.1, 20);
-        rtCam.position.set(0.55, 0.72, 1.65);
-        rtCam.lookAt(0, 0.42, 0);
-        rtScene.add(new THREE.AmbientLight(0xffffff, 0.95));
-        const dLight = new THREE.DirectionalLight(0xfffbeb, 0.85);
-        dLight.position.set(2, 3, 2);
-        rtScene.add(dLight);
-
-        const offRenderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
-        offRenderer.setSize(128, 128);
-
-        ['blue', 'yellow', 'purple', 'pink'].forEach(c => {
-          const m = createBird3DModel(c);
-          m.rotation.y = c === 'blue' ? 0.12 : -0.52;
-          rtScene.add(m);
-          offRenderer.render(rtScene, rtCam);
-          const url = offRenderer.domElement.toDataURL('image/png');
-          const imgEl = document.getElementById(`hud-portrait-${c}`);
-          if (imgEl) imgEl.src = url;
-          rtScene.remove(m);
+        if (!window.CharacterAppearance) return;
+        const lineup = window.CharacterAppearance.getLineup(4);
+        const seats = [
+          { color: 'blue',   tag: '1P', suffix: '(你)', ch: lineup[0] },
+          { color: 'yellow', tag: '2P', suffix: '(AI)', ch: lineup[1] },
+          { color: 'purple', tag: '3P', suffix: '(AI)', ch: lineup[2] },
+          { color: 'pink',   tag: '4P', suffix: '(AI)', ch: lineup[3] }
+        ];
+        seats.forEach(s => {
+          if (FACTIONS_CONFIG[s.color]) {
+            FACTIONS_CONFIG[s.color].name = `${s.tag} ${s.ch.name} ${s.suffix}`;
+            FACTIONS_CONFIG[s.color].avatar = s.ch.avatar;
+            FACTIONS_CONFIG[s.color].characterId = s.ch.id;
+          }
+          const imgEl = document.getElementById(`hud-portrait-${s.color}`);
+          if (imgEl) {
+            imgEl.src = s.ch.avatar;
+            imgEl.alt = `${s.tag} ${s.ch.name}`;
+          }
+          const lblEl = document.getElementById(`lbl-aero-name-${s.color}`);
+          if (lblEl) lblEl.innerText = `${s.tag} ${s.ch.name}`;
         });
-        offRenderer.dispose();
       } catch (e) {}
+    }
+
+    function generateHUDPortraitsFrom3DModels() {
+      applyAeroCharacterPortraits();
     }
 
     function init3DStage() {
@@ -4519,9 +4738,12 @@
             : (isTied ? `<span style="color:#DC2626;font-weight:900;">⚡ 同点待加赛</span>` : `<span style="color:#78716C;">${rolls.length ? '已掷' : '未掷'}</span>`);
 
           return `<div class="night-card-bg" style="padding:10px 12px;border-radius:12px;background:#F8F5EE;border:1.5px solid ${isTied ? '#EF4444' : clr};display:flex;align-items:center;justify-content:space-between;gap:8px;">
-            <div style="min-width:0;">
-              <div style="font-size:12px;font-weight:900;color:${COLOR_MAP[c].dark};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${fac.name}</div>
-              <div style="font-size:11px;font-weight:700;color:#57534E;margin-top:2px;">${scoreText} · ${badge}</div>
+            <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+              ${fac.avatar ? `<img src="${fac.avatar}" alt="${fac.name}" style="width:32px;height:32px;border-radius:8px;object-fit:contain;background:#FFF;border:1px solid ${clr};flex-shrink:0;">` : ''}
+              <div style="min-width:0;">
+                <div style="font-size:12px;font-weight:900;color:${COLOR_MAP[c].dark};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${fac.name}</div>
+                <div style="font-size:11px;font-weight:700;color:#57534E;margin-top:2px;">${scoreText} · ${badge}</div>
+              </div>
             </div>
             <div style="font-size:28px;line-height:1;flex-shrink:0;">${face}</div>
           </div>`;
@@ -4529,7 +4751,7 @@
       }
 
       if (st.phase === 'waiting_human') {
-        if (statusEl) statusEl.innerText = '请 1P 蓝羽夜鸮 (你) 点击掷骰，随后其余选手依次掷骰定序！';
+        if (statusEl) statusEl.innerText = `请 ${FACTIONS_CONFIG.blue.name} 点击掷骰，随后其余选手依次掷骰定序！`;
         if (summaryEl) summaryEl.classList.add('hidden');
         if (btnEl) { btnEl.disabled = false; btnEl.style.opacity = '1'; btnEl.innerText = '🎲 投掷开局骰子 (SPACE)'; }
       } else if (st.phase === 'rolling') {
@@ -6815,9 +7037,18 @@
 
         const roleB = document.getElementById('gomoku-black-role');
         const roleW = document.getElementById('gomoku-white-role');
+        const avB = document.getElementById('hud-gomoku-avatar-black');
+        const avW = document.getElementById('hud-gomoku-avatar-white');
         const aiBadge = document.getElementById('gomoku-ai-badge');
-        if (roleB) roleB.innerText = cfg.humanColor === 1 ? '黑方 • 虚空星核 (你)' : '黑方 • 虚空星核 (AI)';
-        if (roleW) roleW.innerText = cfg.humanColor === 2 ? '白方 • 耀斑恒星 (你)' : '白方 • 耀斑恒星 (AI)';
+        const gLineup = window.CharacterAppearance ? window.CharacterAppearance.getLineup(2) : null;
+        const humanCh = gLineup ? gLineup[0] : { name: '星野·澈', avatar: 'assets/characters/char1_avatar.png' };
+        const rivalCh = gLineup ? gLineup[1] : { name: '绯刃·凛', avatar: 'assets/characters/char2_avatar.png' };
+        const blackCh = (cfg.humanColor === 1) ? humanCh : rivalCh;
+        const whiteCh = (cfg.humanColor === 2) ? humanCh : rivalCh;
+        if (avB) avB.src = blackCh.avatar;
+        if (avW) avW.src = whiteCh.avatar;
+        if (roleB) roleB.innerText = cfg.humanColor === 1 ? `黑方 • ${blackCh.name} (你)` : `黑方 • ${blackCh.name} (${cfg.vsAI ? 'AI' : '2P'})`;
+        if (roleW) roleW.innerText = cfg.humanColor === 2 ? `白方 • ${whiteCh.name} (你)` : `白方 • ${whiteCh.name} (${cfg.vsAI ? 'AI' : '2P'})`;
         if (aiBadge) aiBadge.innerText = `难度: ${DIFF_LABELS[cfg.difficulty] || '观星宗师'}`;
 
         const modeLbl = document.getElementById('gomoku-mode-label');
@@ -7242,7 +7473,7 @@
       // =========================================================================
       // 1. 核心配置、坐骑、道具与自由拓扑工程数据结构
       // =========================================================================
-      const cfg = { mapSize: 64, playerCount: 4, startCash: 15000 };
+      const cfg = { mapSize: 64, playerCount: 5, startCash: 15000 };
 
       const MOUNTS = {
         none: { id: 'none', name: '步行巡游', icon: '🚶', price: 0, diceCount: 1, shieldMine: 0, shieldEmp: 0, desc: '未装备坐骑，每次投掷 1 颗骰子。' },
@@ -7251,14 +7482,43 @@
         truck: { id: 'truck', name: '幻工重卡', icon: '🚛', price: 3500, diceCount: 3, shieldMine: 1, shieldEmp: 1, desc: '重装霸主！可抵挡 1 次【力压地雷】与 1 次【电子笼网】，骰子高达 3 颗！' }
       };
 
-      const CHARACTERS = [
-        { id: 0, name: '极速跑车 (你)', color: '#00E5FF', hex: 0x00E5FF, img: 'assets/tycoon/13_跑车棋子.png', avatar: '🏎️', isAI: false, startMount: 'none' },
-        { id: 1, name: '黄金绅士 (AI)', color: '#F59E0B', hex: 0xF59E0B, img: 'assets/tycoon/11_绅士帽棋子.png', avatar: '🎩', isAI: true, startMount: 'moto' },
-        { id: 2, name: '招财灵猫 (AI)', color: '#A855F7', hex: 0xA855F7, img: 'assets/tycoon/12_招财猫棋子.png', avatar: '🐱', isAI: true, startMount: 'none' },
-        { id: 3, name: '旺财机械犬 (AI)', color: '#10B981', hex: 0x10B981, img: 'assets/tycoon/16_小狗棋子.png', avatar: '🐶', isAI: true, startMount: 'moto' },
-        { id: 4, name: '皇冠名媛 (AI)', color: '#EC4899', hex: 0xEC4899, img: 'assets/tycoon/14_皇冠手提袋.png', avatar: '👜', isAI: true, startMount: 'sportscar' },
-        { id: 5, name: '暴走战靴 (AI)', color: '#EF4444', hex: 0xEF4444, img: 'assets/tycoon/18_靴子棋子.png', avatar: '👢', isAI: true, startMount: 'none' }
-      ];
+      const CHARACTER_BADGES = { char1: '👓', char2: '🗡️', char3: '🧥', char4: '❄️', char5: '⛓️' };
+
+      function buildActiveRoster(count) {
+        const rawLineup = (window.CharacterAppearance && typeof window.CharacterAppearance.getLineup === 'function')
+          ? window.CharacterAppearance.getLineup(count)
+          : (window.GLOBAL_CHIBI_ROSTER || []).slice(0, count);
+        const seatColors = [
+          { color: '#00E5FF', hex: 0x00E5FF },
+          { color: '#EF4444', hex: 0xEF4444 },
+          { color: '#F59E0B', hex: 0xF59E0B },
+          { color: '#A855F7', hex: 0xA855F7 },
+          { color: '#10B981', hex: 0x10B981 },
+          { color: '#EC4899', hex: 0xEC4899 }
+        ];
+        return Array.from({ length: count }, (_, idx) => {
+          const sp = rawLineup[idx] || window.GLOBAL_CHIBI_ROSTER[idx % 5];
+          const col = seatColors[idx % seatColors.length];
+          const isHuman = (idx === 0);
+          return {
+            id: idx,
+            charId: sp.id,
+            rawName: sp.name,
+            title: sp.title,
+            name: `${sp.name} (${isHuman ? '你' : 'AI'})`,
+            color: col.color,
+            hex: col.hex,
+            skinHex: sp.skinHex || 0xF8E6D7,
+            hairHex: sp.hairHex || 0x27272B,
+            img: sp.avatar,
+            frontImg: sp.frontImg,
+            faceTex: sp.faceTex,
+            avatar: CHARACTER_BADGES[sp.id] || '👤',
+            isAI: !isHuman,
+            startMount: isHuman ? 'none' : (sp.startMount || 'none')
+          };
+        });
+      }
 
       const CARD_CATALOG = [
         { id: 'landmine', name: '力压地雷', icon: '💣', price: 800, desc: '可在前后3格埋下3D悬浮地雷，走到该格子的人会被炸进赛博医院住院3天！' },
@@ -8103,15 +8363,15 @@
         if (!p.hasEnergyShield) return;
         const shGrp = new THREE.Group();
         const dome = new THREE.Mesh(
-          new THREE.IcosahedronGeometry(0.95, 1),
-          new THREE.MeshStandardMaterial({ color: 0x00E5FF, emissive: 0x0284C7, emissiveIntensity: 0.65, transparent: true, opacity: 0.26, side: THREE.DoubleSide })
+          new THREE.IcosahedronGeometry(1.04, 1),
+          new THREE.MeshStandardMaterial({ color: 0x00E5FF, emissive: 0x0284C7, emissiveIntensity: 0.65, transparent: true, opacity: 0.24, side: THREE.DoubleSide })
         );
         const wire = new THREE.Mesh(
-          new THREE.IcosahedronGeometry(0.97, 1),
+          new THREE.IcosahedronGeometry(1.06, 1),
           new THREE.MeshBasicMaterial({ color: 0x38BDF8, wireframe: true, transparent: true, opacity: 0.72 })
         );
         shGrp.add(dome, wire);
-        shGrp.position.y = 0.85;
+        shGrp.position.y = 0.94;
         p.pawnMesh.add(shGrp);
         p.shieldMesh = shGrp;
       }
@@ -9264,12 +9524,666 @@
       }
 
       // =========================================================================
-      // 9. 玩家、坐骑、大富翁游玩 & 自由拓扑分叉寻路
+      // 9. 玩家、5款真3D立体Q版手办人物建模、坐骑、大富翁游玩 & 自由拓扑寻路
       // =========================================================================
+      const chibiOutfitTexCache = {};
+      function getChibiOutfitTexture(cid) {
+        if (chibiOutfitTexCache[cid]) return chibiOutfitTexCache[cid];
+        const cvs = document.createElement('canvas');
+        cvs.width = 256; cvs.height = 256;
+        const ctx = cvs.getContext('2d');
+
+        if (cid === 'char1') {
+          // 灰紫衬衫纹理：门襟线条、精致衬衫扣与胸袋缝线
+          ctx.fillStyle = '#8E91A8'; ctx.fillRect(0, 0, 256, 256);
+          ctx.fillStyle = '#7A7D94'; ctx.fillRect(122, 30, 12, 226);
+          ctx.fillStyle = '#D8DAE8';
+          [75, 125, 175, 220].forEach(y => { ctx.beginPath(); ctx.arc(128, y, 4, 0, Math.PI * 2); ctx.fill(); });
+        } else if (cid === 'char3') {
+          // 米白机能夹克纹理：正面左右双战术口袋 + 背面机能黑铭牌与斜跨黑战术背带（贴合曲面无悬空！）
+          ctx.fillStyle = '#EAE5DC'; ctx.fillRect(0, 0, 256, 256);
+          // 两侧胸前立体感贴袋 (Cylinder open thetaStart=0.64PI..2.36PI -> 两端为胸前门襟，中间 u=0.5 为正后背)
+          ctx.strokeStyle = '#ACA69B'; ctx.lineWidth = 3;
+          ctx.fillStyle = '#E0DAD0';
+          ctx.fillRect(14, 72, 38, 56); ctx.strokeRect(14, 72, 38, 56);
+          ctx.fillRect(204, 72, 38, 56); ctx.strokeRect(204, 72, 38, 56);
+          ctx.fillStyle = '#26272E';
+          ctx.fillRect(30, 76, 7, 26); ctx.fillRect(219, 76, 7, 26);
+          // 正后背 u=0.5 (x=128)：黑色机能竖长标 + 斜跨黑色战术背带
+          ctx.fillStyle = '#1E2026';
+          ctx.fillRect(114, 44, 28, 92);
+          ctx.fillStyle = '#E2E8F0';
+          ctx.fillRect(119, 54, 18, 4); ctx.fillRect(121, 120, 14, 6);
+          ctx.save();
+          ctx.translate(128, 148);
+          ctx.rotate(-0.52);
+          ctx.fillStyle = '#181A20';
+          ctx.fillRect(-95, -11, 190, 22);
+          ctx.fillStyle = '#C8A97E';
+          ctx.fillRect(-16, -11, 10, 22);
+          ctx.restore();
+        } else if (cid === 'char4') {
+          // 黑色修身长皮风衣纹理：皮质光泽接缝、双排扣与后腰风衣束带
+          ctx.fillStyle = '#1A1C23'; ctx.fillRect(0, 0, 256, 256);
+          ctx.fillStyle = '#101217'; ctx.fillRect(74, 138, 108, 22);
+          ctx.strokeStyle = '#64748B'; ctx.lineWidth = 2; ctx.strokeRect(119, 136, 18, 26);
+          ctx.fillStyle = '#334155';
+          [75, 130, 185].forEach(y => {
+            ctx.beginPath(); ctx.arc(22, y, 5, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(234, y, 5, 0, Math.PI * 2); ctx.fill();
+          });
+        } else {
+          // 黑色机车皮衣/连帽夹克纹理：胸袋盖与银色铆钉按扣
+          ctx.fillStyle = '#1B1D24'; ctx.fillRect(0, 0, 256, 256);
+          ctx.strokeStyle = '#2E323E'; ctx.lineWidth = 3;
+          ctx.strokeRect(16, 68, 36, 46); ctx.strokeRect(204, 68, 36, 46);
+          ctx.fillStyle = '#CBD5E1';
+          ctx.beginPath(); ctx.arc(34, 78, 3.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(222, 78, 3.5, 0, Math.PI * 2); ctx.fill();
+        }
+        const tex = new THREE.CanvasTexture(cvs);
+        tex.anisotropy = 4;
+        chibiOutfitTexCache[cid] = tex;
+        return tex;
+      }
+
+      function updatePawnMountMesh(p) {
+        if (!p || !p.chibiRefs || !p.chibiRefs.mountSlot) return;
+        const slot = p.chibiRefs.mountSlot;
+        while (slot.children.length > 0) slot.remove(slot.children[0]);
+        if (!p.mountId || p.mountId === 'none') return;
+
+        const accentMat = new THREE.MeshStandardMaterial({ color: p.hex, emissive: p.hex, emissiveIntensity: 0.45, metalness: 0.65, roughness: 0.28 });
+        const darkMat = new THREE.MeshStandardMaterial({ color: 0x1E293B, metalness: 0.78, roughness: 0.32, side: THREE.DoubleSide });
+        const tireMat = new THREE.MeshStandardMaterial({ color: 0x111318, roughness: 0.85, metalness: 0.1 });
+        const lightMat = new THREE.MeshBasicMaterial({ color: 0xFDE047 });
+
+        if (p.mountId === 'moto') {
+          // 赛轮机车：前后黑色厚实赛博橡胶轮胎 + 霓虹内轮毂 + 紧凑低趴车头整流罩
+          [-0.42, 0.42].forEach(zPos => {
+            const tire = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.042, 10, 18), tireMat);
+            tire.rotation.y = Math.PI / 2; tire.position.set(0, 0.12, zPos);
+            const hub = new THREE.Mesh(new THREE.TorusGeometry(0.072, 0.014, 8, 16), accentMat);
+            hub.rotation.y = Math.PI / 2; hub.position.set(0, 0.12, zPos);
+            slot.add(tire, hub);
+          });
+          const bodyFrame = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.10, 0.72), darkMat);
+          bodyFrame.position.set(0, 0.14, 0);
+          const cowl = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 0.18), darkMat);
+          cowl.rotation.x = -0.35; cowl.position.set(0, 0.22, 0.36);
+          const headLamp = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 10), lightMat);
+          headLamp.position.set(0, 0.24, 0.45);
+          slot.add(bodyFrame, cowl, headLamp);
+        } else if (p.mountId === 'sportscar') {
+          // 热力轿跑：低趴流线碳纤维侧裙包围 + 霓虹灯带 + 尾翼
+          const chassis = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.56, 0.12, 20, 1, true), darkMat);
+          chassis.position.y = 0.14;
+          const trimRing = new THREE.Mesh(new THREE.TorusGeometry(0.54, 0.022, 8, 28), accentMat);
+          trimRing.rotation.x = Math.PI / 2; trimRing.position.y = 0.20;
+          const wing = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.035, 0.12), accentMat);
+          wing.position.set(0, 0.30, -0.46);
+          const postL = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.12, 0.035), darkMat); postL.position.set(-0.20, 0.23, -0.46);
+          const postR = postL.clone(); postR.position.x = 0.20;
+          [-0.18, 0.18].forEach(lx => {
+            const hl = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.035, 0.04), lightMat);
+            hl.position.set(lx, 0.16, 0.53); slot.add(hl);
+          });
+          slot.add(chassis, trimRing, wing, postL, postR);
+        } else if (p.mountId === 'truck') {
+          // 幻工重卡：八角重装护围 + 前防雷撞铲 + 双警示灯
+          const armor = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.62, 0.18, 8, 1, true), darkMat);
+          armor.position.y = 0.16;
+          const bumper = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.14, 0.12), accentMat);
+          bumper.position.set(0, 0.16, 0.56);
+          [-0.26, 0.26].forEach(bx => {
+            const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.042, 0.065, 10), lightMat);
+            beacon.position.set(bx, 0.26, 0.52); slot.add(beacon);
+          });
+          slot.add(armor, bumper);
+        }
+        enableShadowsOnGroup(slot);
+      }
+
+      function buildTaperedHairStrandGeo(pts, widthX, thickZ, centerRef, profileType = 'bang') {
+        const curve = new THREE.CatmullRomCurve3(pts);
+        const tubSegs = 14, radSegs = 10;
+        const positions = [];
+        const indices = [];
+        const cRef = centerRef || new THREE.Vector3(0, 0.345, 0);
+
+        for (let i = 0; i <= tubSegs; i++) {
+          const u = i / tubSegs;
+          const p = curve.getPointAt(u);
+          const t = curve.getTangentAt(u).normalize();
+          const rVec = p.clone().sub(cRef);
+          if (rVec.lengthSq() < 1e-4) rVec.set(0, 0, 1); else rVec.normalize();
+          const side = new THREE.Vector3().crossVectors(t, rVec);
+          if (side.lengthSq() < 1e-4) side.set(1, 0, 0); else side.normalize();
+          const out = new THREE.Vector3().crossVectors(side, t).normalize();
+
+          let env = 1.0;
+          if (profileType === 'ponytail') {
+            env = Math.pow(1 - u, 0.76) * (0.46 + 0.98 * Math.sin(Math.pow(u, 0.62) * Math.PI));
+          } else if (profileType === 'long') {
+            env = Math.pow(1 - u, 0.52) * (0.72 + 0.38 * Math.sin(u * Math.PI * 0.85));
+          } else {
+            env = Math.pow(1 - u, 0.74) * (0.64 + 0.56 * Math.sin(Math.min(1, u * 1.28) * Math.PI * 0.78));
+          }
+          env = Math.max(0.015, env);
+
+          for (let j = 0; j < radSegs; j++) {
+            const th = (j / radSegs) * Math.PI * 2;
+            const cosT = Math.cos(th), sinT = Math.sin(th);
+            // 外表面饱满微拱棱脊，内贴头球面平滑贴合
+            const ridge = sinT > 0 ? (1.0 + 0.18 * sinT * sinT) : 0.70;
+            const wx = widthX * env * cosT;
+            const hz = thickZ * env * ridge * sinT;
+            positions.push(
+              p.x + side.x * wx + out.x * hz,
+              p.y + side.y * wx + out.y * hz,
+              p.z + side.z * wx + out.z * hz
+            );
+          }
+        }
+
+        for (let i = 0; i < tubSegs; i++) {
+          for (let j = 0; j < radSegs; j++) {
+            const jNext = (j + 1) % radSegs;
+            const a = i * radSegs + j;
+            const b = (i + 1) * radSegs + j;
+            const c = i * radSegs + jNext;
+            const d = (i + 1) * radSegs + jNext;
+            indices.push(a, b, c, c, b, d);
+          }
+        }
+
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geo.setIndex(indices);
+        geo.computeVertexNormals();
+        return geo;
+      }
+
+      function createChibi3DCharacterMesh(charSpec, texLoader) {
+        const root = new THREE.Group();
+        const cid = charSpec.charId || 'char1';
+
+        // 1. 阵营霓虹底座 + 坐骑挂载槽
+        const baseDisc = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.44, 0.50, 0.08, 28),
+          new THREE.MeshStandardMaterial({ color: 0x0F172A, metalness: 0.75, roughness: 0.3 })
+        );
+        baseDisc.position.y = 0.04;
+        const baseRing = new THREE.Mesh(
+          new THREE.TorusGeometry(0.475, 0.026, 10, 32),
+          new THREE.MeshStandardMaterial({ color: charSpec.hex, emissive: charSpec.hex, emissiveIntensity: 0.65, metalness: 0.5, roughness: 0.2 })
+        );
+        baseRing.rotation.x = Math.PI / 2;
+        baseRing.position.y = 0.082;
+        const mountSlot = new THREE.Group();
+        root.add(baseDisc, baseRing, mountSlot);
+
+        const bodyRoot = new THREE.Group();
+        bodyRoot.position.y = 0.085;
+        root.add(bodyRoot);
+
+        // 二次元手办级通透暖肤色材质（与球面五官贴片在物理着色方程上 100% 恒等对齐，360° 零色差无暗灰边！）
+        const DIFF_K = 0.56, EMIS_K = 0.46;
+        const rawSkin = new THREE.Color(charSpec.skinHex || 0xF8E5D6);
+        const skinMat = new THREE.MeshStandardMaterial({
+          color: rawSkin.clone().multiplyScalar(DIFF_K),
+          emissive: rawSkin.clone().multiplyScalar(EMIS_K),
+          roughness: 0.90,
+          metalness: 0.0
+        });
+
+        const rawHair = new THREE.Color(charSpec.hairHex || 0x2C2F3A);
+        const isLightHair = (cid === 'char1' || cid === 'char4');
+        const hairMat = new THREE.MeshStandardMaterial({
+          color: rawHair.clone().multiplyScalar(isLightHair ? 0.72 : 0.88),
+          emissive: rawHair.clone().multiplyScalar(isLightHair ? 0.24 : 0.16),
+          roughness: isLightHair ? 0.56 : 0.44,
+          metalness: isLightHair ? 0.04 : 0.08
+        });
+
+        const blackLeatherMat = new THREE.MeshStandardMaterial({ color: 0x1B1E26, roughness: 0.36, metalness: 0.32 });
+        const blackClothMat = new THREE.MeshStandardMaterial({ color: 0x20232C, roughness: 0.78, metalness: 0.03 });
+        const pantsMat = new THREE.MeshStandardMaterial({ color: cid === 'char3' ? 0x242832 : 0x1B1E26, roughness: 0.76, metalness: 0.05 });
+        const shoeMat = cid === 'char3'
+          ? new THREE.MeshStandardMaterial({ color: 0xEAE5DC, roughness: 0.58, metalness: 0.03 })
+          : new THREE.MeshStandardMaterial({ color: 0x15171E, roughness: 0.34, metalness: 0.28 });
+        const silverMat = new THREE.MeshStandardMaterial({ color: 0xE2E8F0, emissive: 0x334155, emissiveIntensity: 0.25, roughness: 0.22, metalness: 0.85 });
+        const goldMat = new THREE.MeshStandardMaterial({ color: 0xE5A93B, emissive: 0x5C3D08, emissiveIntensity: 0.25, roughness: 0.25, metalness: 0.82 });
+        const outfitTex = getChibiOutfitTexture(cid);
+
+        // 2. 双腿与鞋靴关节 (胯部枢轴 y = 0.38)
+        const legLPivot = new THREE.Group(); legLPivot.position.set(-0.105, 0.38, 0);
+        const legRPivot = new THREE.Group(); legRPivot.position.set(0.105, 0.38, 0);
+        [-1, 1].forEach((side, sIdx) => {
+          const piv = sIdx === 0 ? legLPivot : legRPivot;
+          if (cid === 'char2') {
+            const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.074, 0.066, 0.17, 14), skinMat);
+            thigh.position.y = -0.09;
+            piv.add(thigh);
+            if (side === -1) {
+              const garter = new THREE.Mesh(new THREE.TorusGeometry(0.071, 0.012, 8, 18), blackLeatherMat);
+              garter.rotation.x = Math.PI / 2; garter.position.y = -0.10;
+              piv.add(garter);
+            }
+            const bootShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.078, 0.16, 14), blackLeatherMat);
+            bootShaft.position.y = -0.24;
+            piv.add(bootShaft);
+          } else {
+            const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.072, 0.30, 14), pantsMat);
+            leg.position.y = -0.16;
+            piv.add(leg);
+            if (cid === 'char3') {
+              // 凌·烁 两侧立体工装裤口袋
+              const cargoPkt = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.088, 0.072), pantsMat);
+              cargoPkt.position.set(side * 0.074, -0.14, 0.01);
+              piv.add(cargoPkt);
+            }
+          }
+          const shoeFoot = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.068, 0.075, 14), shoeMat);
+          shoeFoot.scale.set(1.0, 1.0, 1.35);
+          shoeFoot.position.set(0, -0.335, 0.025);
+          const shoeToe = new THREE.Mesh(new THREE.SphereGeometry(0.065, 14, 12), shoeMat);
+          shoeToe.scale.set(0.98, 0.66, 1.12);
+          shoeToe.position.set(0, -0.34, 0.095);
+          piv.add(shoeFoot, shoeToe);
+        });
+        bodyRoot.add(legLPivot, legRPivot);
+
+        // 3. 躯干与 5 款角色专属圆润手办级 3D 服装 (y = 0.36 ~ 0.80)
+        const torsoGrp = new THREE.Group();
+        bodyRoot.add(torsoGrp);
+
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.080, 0.090, 0.12, 14), skinMat);
+        neck.position.y = 0.81;
+        torsoGrp.add(neck);
+
+        const addRoundedShoulders = (mat) => {
+          const sh = new THREE.Mesh(new THREE.SphereGeometry(0.175, 18, 12), mat);
+          sh.scale.set(1.12, 0.38, 0.78);
+          sh.position.y = 0.755;
+          torsoGrp.add(sh);
+        };
+
+        if (cid === 'char1') {
+          const shirtMat = new THREE.MeshStandardMaterial({ map: outfitTex, roughness: 0.70, metalness: 0.04 });
+          addRoundedShoulders(shirtMat);
+          const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.170, 0.184, 0.39, 20), shirtMat);
+          torso.rotation.y = Math.PI;
+          torso.scale.z = 0.80; torso.position.y = 0.575;
+          // 微敞 V 领锁骨与衬衫翻领
+          const vNeckSkin = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.11, 10), skinMat);
+          vNeckSkin.rotation.x = Math.PI; vNeckSkin.scale.z = 0.45;
+          vNeckSkin.position.set(0, 0.74, 0.125);
+          const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.188, 0.188, 0.046, 20), blackLeatherMat);
+          belt.scale.z = 0.81; belt.position.y = 0.39;
+          const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.046, 0.028), silverMat);
+          buckle.position.set(0, 0.39, 0.154);
+          torsoGrp.add(torso, vNeckSkin, belt, buckle);
+        } else if (cid === 'char2') {
+          addRoundedShoulders(blackLeatherMat);
+          const cropTop = new THREE.Mesh(new THREE.CylinderGeometry(0.158, 0.148, 0.22, 18), blackClothMat);
+          cropTop.scale.z = 0.78; cropTop.position.y = 0.67;
+          const bareWaist = new THREE.Mesh(new THREE.CylinderGeometry(0.144, 0.154, 0.095, 16), skinMat);
+          bareWaist.scale.z = 0.76; bareWaist.position.y = 0.52;
+          const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.162, 0.246, 0.17, 22), blackClothMat);
+          skirt.scale.z = 0.84; skirt.position.y = 0.41;
+          const jacketMat = new THREE.MeshStandardMaterial({ map: outfitTex, roughness: 0.36, metalness: 0.30, side: THREE.DoubleSide });
+          const jacketShell = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.186, 0.20, 0.25, 20, 1, true, Math.PI * 0.64, Math.PI * 1.72),
+            jacketMat
+          );
+          jacketShell.scale.z = 0.84; jacketShell.position.y = 0.655;
+          [-0.205, 0.205].forEach(px => {
+            const pouch = new THREE.Mesh(new THREE.BoxGeometry(0.064, 0.096, 0.096), blackLeatherMat);
+            pouch.position.set(px, 0.42, 0.02); torsoGrp.add(pouch);
+          });
+          const choker = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.013, 8, 18), blackLeatherMat);
+          choker.rotation.x = Math.PI / 2; choker.position.y = 0.805;
+          const crossPend = new THREE.Mesh(new THREE.BoxGeometry(0.010, 0.036, 0.010), silverMat);
+          crossPend.position.set(0, 0.70, 0.132);
+          torsoGrp.add(cropTop, bareWaist, skirt, jacketShell, choker, crossPend);
+        } else if (cid === 'char3') {
+          const creamPlainMat = new THREE.MeshStandardMaterial({ color: 0xEAE5DC, roughness: 0.66, side: THREE.DoubleSide });
+          const creamJacketMat = new THREE.MeshStandardMaterial({ map: outfitTex, roughness: 0.66, metalness: 0.03, side: THREE.DoubleSide });
+          addRoundedShoulders(creamPlainMat);
+          const innerTop = new THREE.Mesh(new THREE.CylinderGeometry(0.164, 0.176, 0.40, 18), blackClothMat);
+          innerTop.scale.z = 0.78; innerTop.position.y = 0.58;
+          const turtleNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.11, 0.07, 16), blackClothMat);
+          turtleNeck.position.y = 0.79;
+          const jacket = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.196, 0.218, 0.40, 24, 1, true, Math.PI * 0.64, Math.PI * 1.72),
+            creamJacketMat
+          );
+          jacket.scale.z = 0.85; jacket.position.y = 0.575;
+          const collar = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.148, 0.168, 0.075, 18, 1, true, Math.PI * 0.66, Math.PI * 1.68),
+            creamPlainMat
+          );
+          collar.position.y = 0.788;
+          const dogTag = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.048, 0.014), silverMat);
+          dogTag.position.set(0, 0.63, 0.144);
+          torsoGrp.add(innerTop, turtleNeck, jacket, collar, dogTag);
+        } else if (cid === 'char4') {
+          addRoundedShoulders(blackLeatherMat);
+          const innerTop = new THREE.Mesh(new THREE.CylinderGeometry(0.160, 0.174, 0.40, 18), blackClothMat);
+          innerTop.scale.z = 0.78; innerTop.position.y = 0.58;
+          const idCard = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.066, 0.015), silverMat);
+          idCard.position.set(0, 0.61, 0.143);
+          const trenchMat = new THREE.MeshStandardMaterial({ map: outfitTex, roughness: 0.38, metalness: 0.28, side: THREE.DoubleSide });
+          const trenchCoat = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.190, 0.292, 0.65, 24, 1, true, Math.PI * 0.65, Math.PI * 1.70),
+            trenchMat
+          );
+          trenchCoat.scale.z = 0.86; trenchCoat.position.y = 0.45;
+          torsoGrp.add(innerTop, idCard, trenchCoat);
+        } else {
+          addRoundedShoulders(blackLeatherMat);
+          const innerTop = new THREE.Mesh(new THREE.CylinderGeometry(0.166, 0.180, 0.40, 18), blackClothMat);
+          innerTop.scale.z = 0.78; innerTop.position.y = 0.58;
+          const jacketMat = new THREE.MeshStandardMaterial({ map: outfitTex, roughness: 0.40, metalness: 0.28, side: THREE.DoubleSide });
+          const jacket = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.194, 0.206, 0.38, 22, 1, true, Math.PI * 0.63, Math.PI * 1.74),
+            jacketMat
+          );
+          jacket.scale.z = 0.85; jacket.position.y = 0.58;
+          const hood = new THREE.Mesh(new THREE.SphereGeometry(0.155, 16, 12), blackClothMat);
+          hood.scale.set(1.16, 0.62, 0.86);
+          hood.position.set(0, 0.76, -0.135);
+          const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.050, 0.012), silverMat); crossV.position.set(0, 0.65, 0.144);
+          const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.012, 0.012), silverMat); crossH.position.set(0, 0.66, 0.144);
+          const waistChain = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.009, 8, 18, Math.PI * 0.95), silverMat);
+          waistChain.rotation.y = Math.PI * 0.32; waistChain.rotation.z = Math.PI;
+          waistChain.position.set(0.142, 0.38, 0.088);
+          torsoGrp.add(innerTop, jacket, hood, crossV, crossH, waistChain);
+        }
+
+        // 4. 圆润双臂与手持道具关节 (肩部枢轴 y = 0.73)
+        const sleeveMat = cid === 'char1'
+          ? new THREE.MeshStandardMaterial({ color: 0x8E91A8, roughness: 0.70 })
+          : (cid === 'char3' ? new THREE.MeshStandardMaterial({ color: 0xEAE5DC, roughness: 0.66 }) : blackLeatherMat);
+        const armLPivot = new THREE.Group(); armLPivot.position.set(-0.20, 0.73, 0); armLPivot.rotation.z = 0.18;
+        const armRPivot = new THREE.Group(); armRPivot.position.set(0.20, 0.73, 0); armRPivot.rotation.z = -0.18;
+        [-1, 1].forEach((side, aIdx) => {
+          const piv = aIdx === 0 ? armLPivot : armRPivot;
+          const shoulderCap = new THREE.Mesh(new THREE.SphereGeometry(0.062, 12, 10), sleeveMat);
+          piv.add(shoulderCap);
+          if (cid === 'char1') {
+            const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.060, 0.064, 0.15, 12), sleeveMat);
+            upper.position.y = -0.075;
+            const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.060, 0.013, 8, 14), sleeveMat);
+            cuff.rotation.x = Math.PI / 2; cuff.position.y = -0.145;
+            const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.044, 0.12, 12), skinMat);
+            forearm.position.y = -0.205;
+            const bracelet = new THREE.Mesh(new THREE.TorusGeometry(0.047, 0.008, 6, 14), blackLeatherMat);
+            bracelet.rotation.x = Math.PI / 2; bracelet.position.y = -0.255;
+            piv.add(upper, cuff, forearm, bracelet);
+          } else {
+            const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.054, 0.26, 12), sleeveMat);
+            sleeve.position.y = -0.13;
+            piv.add(sleeve);
+          }
+          const handMat = (cid === 'char2') ? blackLeatherMat : skinMat;
+          const hand = new THREE.Mesh(new THREE.SphereGeometry(0.052, 12, 12), handMat);
+          hand.position.y = -0.278;
+          piv.add(hand);
+
+          if (cid === 'char2' && side === -1) {
+            const daggerGrp = new THREE.Group();
+            daggerGrp.position.set(-0.02, -0.288, 0.03);
+            daggerGrp.rotation.z = -0.56;
+            daggerGrp.rotation.x = 0.22;
+            const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.095, 8), blackLeatherMat);
+            const guard = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.014, 0.022), blackLeatherMat);
+            guard.position.y = -0.048;
+            const blade = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.21, 4), silverMat);
+            blade.scale.set(1.0, 1.0, 0.22);
+            blade.rotation.x = Math.PI;
+            blade.position.y = -0.155;
+            daggerGrp.add(hilt, guard, blade);
+            piv.add(daggerGrp);
+          }
+        });
+        bodyRoot.add(armLPivot, armRPivot);
+
+        // 5. Q版黏土人大头颅 + 零色差原画球面五官 + 柳叶弧面立体发束系统
+        const headPivot = new THREE.Group();
+        headPivot.position.y = 0.85;
+        bodyRoot.add(headPivot);
+
+        const headCenterY = 0.345;
+        const headCenterVec = new THREE.Vector3(0, headCenterY, 0);
+        const headSphere = new THREE.Mesh(new THREE.SphereGeometry(0.36, 32, 26), skinMat);
+        headSphere.scale.set(1.06, 0.98, 0.96);
+        headSphere.position.y = headCenterY;
+        headPivot.add(headSphere);
+
+        // 两侧立体小耳朵与专属耳饰
+        [-0.375, 0.375].forEach((ex, eIdx) => {
+          const ear = new THREE.Mesh(new THREE.SphereGeometry(0.064, 12, 12), skinMat);
+          ear.scale.set(0.52, 0.90, 0.68);
+          ear.position.set(ex, headCenterY - 0.03, 0.01);
+          headPivot.add(ear);
+          if (eIdx === 1 && cid === 'char1') {
+            const drop = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.095, 8), goldMat);
+            drop.position.set(ex + 0.01, headCenterY - 0.11, 0.03);
+            headPivot.add(drop);
+          } else if (eIdx === 1 && (cid === 'char4' || cid === 'char5')) {
+            const cV = new THREE.Mesh(new THREE.BoxGeometry(0.011, 0.058, 0.011), silverMat);
+            cV.position.set(ex + 0.015, headCenterY - 0.105, 0.03);
+            const cH = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.011, 0.011), silverMat);
+            cH.position.set(ex + 0.015, headCenterY - 0.095, 0.03);
+            headPivot.add(cV, cH);
+          } else if (eIdx === 0 && cid === 'char2') {
+            const cuffRing = new THREE.Mesh(new THREE.TorusGeometry(0.028, 0.007, 6, 12), silverMat);
+            cuffRing.position.set(ex - 0.012, headCenterY - 0.02, 0.03);
+            headPivot.add(cuffRing);
+          }
+        });
+
+        let faceMeshRef = null;
+        if (charSpec.faceTex && texLoader) {
+          const faceMap = texLoader.load(charSpec.faceTex);
+          faceMap.anisotropy = 8;
+          const faceGeo = new THREE.SphereGeometry(0.3635, 32, 26, Math.PI / 2 - 0.74, 1.48, Math.PI * 0.362, Math.PI * 0.438);
+          const faceMat = new THREE.MeshStandardMaterial({
+            map: faceMap,
+            color: new THREE.Color(DIFF_K, DIFF_K, DIFF_K),
+            emissive: new THREE.Color(EMIS_K, EMIS_K, EMIS_K),
+            emissiveMap: faceMap,
+            roughness: 0.90,
+            metalness: 0.0,
+            transparent: true,
+            alphaTest: 0.01,
+            depthWrite: false
+          });
+          faceMeshRef = new THREE.Mesh(faceGeo, faceMat);
+          faceMeshRef.scale.set(1.06, 0.98, 0.96);
+          faceMeshRef.position.y = headCenterY;
+          faceMeshRef.renderOrder = 3;
+          headPivot.add(faceMeshRef);
+        }
+
+        // 光滑一体包覆式后脑勺与头顶 3D 发壳基底（零疙瘩鼓包，压合贴片上边缘）
+        const hairShellMat = hairMat.clone();
+        hairShellMat.side = THREE.DoubleSide;
+        const hairBackCap = new THREE.Mesh(
+          new THREE.SphereGeometry(0.388, 32, 26, Math.PI * 0.68, Math.PI * 1.64, 0, Math.PI * 0.84),
+          hairShellMat
+        );
+        hairBackCap.scale.set(1.07, 1.02, 1.03);
+        hairBackCap.position.set(0, headCenterY + 0.012, -0.008);
+        const hairTopCrown = new THREE.Mesh(
+          new THREE.SphereGeometry(0.390, 30, 20, 0, Math.PI * 2, 0, Math.PI * 0.34),
+          hairMat
+        );
+        hairTopCrown.scale.set(1.07, 1.02, 1.03);
+        hairTopCrown.position.set(0, headCenterY + 0.015, 0);
+        headPivot.add(hairBackCap, hairTopCrown);
+
+        // 便捷柳叶发束挂载器（pts 传入 [x, y, z] 数组，自动贴合头球法向）
+        const addStrand = (rawPts, wX, tZ, parentGrp = headPivot, refVec = headCenterVec, pType = 'bang') => {
+          const vecs = rawPts.map(a => new THREE.Vector3(a[0], a[1], a[2]));
+          const geo = buildTaperedHairStrandGeo(vecs, wX, tZ, refVec, pType);
+          const m = new THREE.Mesh(geo, hairMat);
+          parentGrp.add(m);
+          return m;
+        };
+
+        let hairSwingNode = null;
+
+        if (cid === 'char1') {
+          // 星野·澈：亚麻金中分微卷八字柳叶刘海 + 耳前柔顺鬓发 + 后颈微翘层次狼尾 + 精细金丝眼镜
+          addStrand([[-0.01, 0.71, 0.14], [-0.11, 0.63, 0.32], [-0.21, 0.51, 0.37], [-0.28, 0.41, 0.33]], 0.095, 0.046);
+          addStrand([[ 0.01, 0.71, 0.14], [ 0.11, 0.63, 0.32], [ 0.21, 0.51, 0.37], [ 0.28, 0.41, 0.33]], 0.095, 0.046);
+          addStrand([[-0.01, 0.70, 0.17], [-0.05, 0.59, 0.35], [-0.03, 0.46, 0.38]], 0.044, 0.030);
+          addStrand([[-0.18, 0.66, 0.22], [-0.31, 0.53, 0.29], [-0.37, 0.38, 0.25]], 0.072, 0.040);
+          addStrand([[ 0.18, 0.66, 0.22], [ 0.31, 0.53, 0.29], [ 0.37, 0.38, 0.25]], 0.072, 0.040);
+          // 耳前修脸侧鬓发
+          addStrand([[-0.28, 0.58, 0.18], [-0.39, 0.40, 0.18], [-0.40, 0.22, 0.14], [-0.37, 0.08, 0.11]], 0.066, 0.038, headPivot, headCenterVec, 'long');
+          addStrand([[ 0.28, 0.58, 0.18], [ 0.39, 0.40, 0.18], [ 0.40, 0.22, 0.14], [ 0.37, 0.08, 0.11]], 0.066, 0.038, headPivot, headCenterVec, 'long');
+          // 后颈外翘层次狼尾发梢
+          for (let k = -3; k <= 3; k++) {
+            const kx = k * 0.082;
+            addStrand([
+              [kx * 0.9, 0.28, -0.34],
+              [kx * 1.05, 0.10, -0.37],
+              [kx * 1.22, -0.06, -0.42]
+            ], 0.058, 0.032);
+          }
+          // 精细 3D 侧边金丝镜腿（正面完整呈现原画高精半透明金丝镜框与清澈琥珀双眸，彻底杜绝双层镜框重影！）
+          const glassesGrp = new THREE.Group();
+          [-0.255, 0.255].forEach((tx) => {
+            const temple = new THREE.Mesh(new THREE.CylinderGeometry(0.0055, 0.0055, 0.27, 8), goldMat);
+            temple.rotation.x = Math.PI / 2;
+            temple.position.set(tx, headCenterY - 0.025, 0.21);
+            glassesGrp.add(temple);
+          });
+          headPivot.add(glassesGrp);
+
+        } else if (cid === 'char2') {
+          // 绯刃·凛：酒红齐眉层次柳叶刘海 + 垂胸修长鬓发 + 丝滑变径 S 型多股飞扬高马尾！
+          addStrand([[ 0.00, 0.70, 0.16], [ 0.01, 0.58, 0.35], [ 0.00, 0.42, 0.38]], 0.072, 0.038);
+          addStrand([[-0.06, 0.70, 0.15], [-0.12, 0.59, 0.33], [-0.14, 0.45, 0.36]], 0.074, 0.038);
+          addStrand([[ 0.06, 0.70, 0.15], [ 0.12, 0.59, 0.33], [ 0.14, 0.45, 0.36]], 0.074, 0.038);
+          addStrand([[-0.15, 0.68, 0.18], [-0.25, 0.56, 0.29], [-0.30, 0.42, 0.30]], 0.072, 0.038);
+          addStrand([[ 0.15, 0.68, 0.18], [ 0.25, 0.56, 0.29], [ 0.30, 0.42, 0.30]], 0.072, 0.038);
+          // 两侧垂胸修脸长鬓发
+          addStrand([[-0.26, 0.59, 0.20], [-0.39, 0.39, 0.19], [-0.41, 0.15, 0.16], [-0.36, -0.10, 0.18]], 0.072, 0.040, headPivot, headCenterVec, 'long');
+          addStrand([[ 0.26, 0.59, 0.20], [ 0.39, 0.39, 0.19], [ 0.41, 0.15, 0.16], [ 0.36, -0.10, 0.18]], 0.072, 0.040, headPivot, headCenterVec, 'long');
+          // 头顶飒爽微翘呆毛
+          addStrand([[0.0, 0.71, -0.02], [0.03, 0.80, -0.05], [0.08, 0.83, -0.11]], 0.042, 0.026);
+
+          const ponyPivot = new THREE.Group();
+          ponyPivot.position.set(0, headCenterY + 0.27, -0.27);
+          const scrunch = new THREE.Mesh(new THREE.TorusGeometry(0.076, 0.024, 10, 20), blackLeatherMat);
+          scrunch.rotation.x = Math.PI * 0.32;
+          ponyPivot.add(scrunch);
+
+          const ponyRef = new THREE.Vector3(0, -0.25, 0.25);
+          // 主高马尾丝滑变径 S 束（零圆球串接感！）
+          addStrand([
+            [0, 0.02, -0.02],
+            [0, 0.14, -0.17],
+            [0, -0.08, -0.33],
+            [0, -0.40, -0.37],
+            [0, -0.68, -0.29],
+            [0, -0.88, -0.38]
+          ], 0.165, 0.125, ponyPivot, ponyRef, 'ponytail');
+          // 左右飞扬分叉副马尾束，还原原画蓬松飘逸发梢
+          [-1, 1].forEach(s => {
+            addStrand([
+              [s * 0.03, 0.03, -0.03],
+              [s * 0.11, 0.11, -0.18],
+              [s * 0.17, -0.14, -0.31],
+              [s * 0.20, -0.46, -0.33],
+              [s * 0.26, -0.74, -0.26]
+            ], 0.082, 0.052, ponyPivot, ponyRef, 'ponytail');
+          });
+          headPivot.add(ponyPivot);
+          hairSwingNode = ponyPivot;
+
+        } else if (cid === 'char3') {
+          // 凌·烁：阳光少年蓬松柳叶碎黑发（光滑头壳 + 层次刘海与微翘发梢，彻底告别头顶圆球疙瘩！）
+          addStrand([[ 0.01, 0.70, 0.15], [-0.01, 0.58, 0.35], [-0.02, 0.42, 0.38]], 0.078, 0.040);
+          addStrand([[-0.08, 0.70, 0.15], [-0.14, 0.59, 0.33], [-0.15, 0.45, 0.36]], 0.076, 0.038);
+          addStrand([[ 0.08, 0.70, 0.15], [ 0.14, 0.59, 0.33], [ 0.16, 0.45, 0.36]], 0.076, 0.038);
+          addStrand([[-0.18, 0.67, 0.19], [-0.28, 0.55, 0.29], [-0.33, 0.41, 0.28]], 0.074, 0.038);
+          addStrand([[ 0.18, 0.67, 0.19], [ 0.28, 0.55, 0.29], [ 0.33, 0.41, 0.28]], 0.074, 0.038);
+          // 双侧少年感微翘层次鬓发
+          addStrand([[-0.28, 0.58, 0.16], [-0.39, 0.42, 0.17], [-0.41, 0.25, 0.13]], 0.068, 0.038);
+          addStrand([[ 0.28, 0.58, 0.16], [ 0.39, 0.42, 0.17], [ 0.41, 0.25, 0.13]], 0.068, 0.038);
+          addStrand([[-0.30, 0.56, 0.02], [-0.43, 0.44, -0.02], [-0.46, 0.34, -0.06]], 0.056, 0.032);
+          addStrand([[ 0.30, 0.56, 0.02], [ 0.43, 0.44, -0.02], [ 0.46, 0.34, -0.06]], 0.056, 0.032);
+          // 头顶阳光少年呆毛
+          addStrand([[-0.02, 0.71, 0.02], [0.04, 0.79, 0.00], [0.11, 0.81, -0.05]], 0.046, 0.028);
+
+        } else if (cid === 'char4') {
+          // 白夜·零：柔顺银白斜分柳叶刘海 + 双肩垂胸银白长发束 + 7 股分叉层次及腰银白长发披肩！
+          addStrand([[-0.02, 0.70, 0.16], [-0.03, 0.57, 0.35], [-0.01, 0.415, 0.38]], 0.082, 0.040);
+          addStrand([[-0.10, 0.70, 0.15], [-0.15, 0.58, 0.33], [-0.16, 0.45, 0.36]], 0.076, 0.038);
+          addStrand([[ 0.09, 0.70, 0.15], [ 0.15, 0.58, 0.33], [ 0.16, 0.45, 0.36]], 0.076, 0.038);
+          addStrand([[-0.19, 0.67, 0.18], [-0.29, 0.54, 0.28], [-0.34, 0.40, 0.27]], 0.074, 0.038);
+          addStrand([[ 0.19, 0.67, 0.18], [ 0.29, 0.54, 0.28], [ 0.34, 0.40, 0.27]], 0.074, 0.038);
+          // 两侧贴颊垂胸柔顺银发束
+          addStrand([[-0.27, 0.58, 0.19], [-0.40, 0.38, 0.19], [-0.41, 0.12, 0.16], [-0.36, -0.16, 0.18]], 0.076, 0.042, headPivot, headCenterVec, 'long');
+          addStrand([[ 0.27, 0.58, 0.19], [ 0.40, 0.38, 0.19], [ 0.41, 0.12, 0.16], [ 0.36, -0.16, 0.18]], 0.076, 0.042, headPivot, headCenterVec, 'long');
+
+          // 后背丰盈及腰分叉层次银白长发
+          const backHairPivot = new THREE.Group();
+          backHairPivot.position.set(0, headCenterY + 0.05, 0);
+          const backRef = new THREE.Vector3(0, -0.15, 0.20);
+          for (let k = -3; k <= 3; k++) {
+            const ang = (Math.PI * 1.0) + k * 0.23; // 覆盖整个后背扇面
+            const rx0 = Math.sin(ang) * 0.36, rz0 = Math.cos(ang) * 0.36;
+            const rx1 = Math.sin(ang) * 0.39, rz1 = Math.cos(ang) * 0.38;
+            const rx2 = Math.sin(ang) * 0.43 + (k * 0.015), rz2 = Math.cos(ang) * 0.41 - 0.04;
+            addStrand([
+              [rx0 * 0.88, 0.26, rz0 * 0.88],
+              [rx0, 0.04, rz0],
+              [rx1, -0.26, rz1],
+              [rx2, -0.54 + Math.abs(k) * 0.025, rz2]
+            ], 0.115, 0.048, backHairPivot, backRef, 'long');
+          }
+          headPivot.add(backHairPivot);
+          hairSwingNode = backHairPivot;
+
+        } else {
+          // 夜枭·烬 (char5)：冷峻交叉锐利柳叶黑刘海 + 修脸鬓发 + 微扬层次碎发
+          addStrand([[-0.03, 0.70, 0.16], [-0.02, 0.57, 0.35], [ 0.02, 0.415, 0.38]], 0.072, 0.038);
+          addStrand([[ 0.05, 0.70, 0.16], [ 0.03, 0.58, 0.34], [-0.04, 0.43, 0.375]], 0.062, 0.035);
+          addStrand([[-0.11, 0.69, 0.16], [-0.17, 0.58, 0.32], [-0.19, 0.44, 0.35]], 0.074, 0.038);
+          addStrand([[ 0.11, 0.69, 0.16], [ 0.17, 0.58, 0.32], [ 0.19, 0.44, 0.35]], 0.074, 0.038);
+          addStrand([[-0.20, 0.66, 0.18], [-0.31, 0.53, 0.27], [-0.35, 0.39, 0.26]], 0.072, 0.038);
+          addStrand([[ 0.20, 0.66, 0.18], [ 0.31, 0.53, 0.27], [ 0.35, 0.39, 0.26]], 0.072, 0.038);
+          // 冷峻修长耳鬓与侧翘发尖
+          addStrand([[-0.29, 0.57, 0.15], [-0.39, 0.40, 0.16], [-0.40, 0.21, 0.13]], 0.068, 0.038);
+          addStrand([[ 0.29, 0.57, 0.15], [ 0.39, 0.40, 0.16], [ 0.40, 0.21, 0.13]], 0.068, 0.038);
+          addStrand([[-0.31, 0.55, 0.00], [-0.44, 0.43, -0.04], [-0.47, 0.33, -0.08]], 0.056, 0.032);
+          addStrand([[ 0.31, 0.55, 0.00], [ 0.44, 0.43, -0.04], [ 0.47, 0.33, -0.08]], 0.056, 0.032);
+          addStrand([[ 0.02, 0.71, 0.00], [-0.05, 0.79, -0.02], [-0.11, 0.81, -0.07]], 0.044, 0.026);
+        }
+
+        enableShadowsOnGroup(root);
+        // 避免刘海在二次元大眼睛与脸颊上投下硬锯齿阴影斑块，保持黏土手办通透粉嫩脸庞！
+        headSphere.receiveShadow = false;
+        if (faceMeshRef) { faceMeshRef.castShadow = false; faceMeshRef.receiveShadow = false; }
+
+        return {
+          root,
+          refs: { bodyRoot, headPivot, armLPivot, armRPivot, legLPivot, legRPivot, hairSwingNode, mountSlot }
+        };
+      }
+
       function equipMountToPlayer(p, mountId) {
         const m = MOUNTS[mountId] || MOUNTS.none;
         p.mountId = m.id; p.mountName = m.name; p.mountIcon = m.icon;
         p.diceCount = m.diceCount; p.mountShieldMine = m.shieldMine; p.mountShieldEmp = m.shieldEmp;
+        updatePawnMountMesh(p);
       }
 
       function tryConsumeEnergyShield(victim, attackLabel) {
@@ -9285,27 +10199,28 @@
       function setupPlayers() {
         players = [];
         const texLoader = new THREE.TextureLoader();
+        const roster = buildActiveRoster(cfg.playerCount);
         for (let i = 0; i < cfg.playerCount; i++) {
-          const char = CHARACTERS[i];
+          const char = roster[i];
           const p = {
-            id: i, name: char.name, color: char.color, hex: char.hex, img: char.img, avatar: char.avatar, isAI: char.isAI,
+            id: i, charId: char.charId, rawName: char.rawName, title: char.title,
+            name: char.name, color: char.color, hex: char.hex, img: char.img, avatar: char.avatar, isAI: char.isAI,
             cash: cfg.startCash, bankDeposit: 3000, lotteryTickets: [], lotteryTicket: null,
             propertiesCount: 0, hospitalDays: 0, cageDays: 0, sleepTurns: 0,
             hasEnergyShield: false, shieldMesh: null, shackledStay: false,
             buildingRentBonusPct: 0, buildingRentDiscountPct: 0,
-            pos: 0, pawnMesh: null, isBankrupt: false,
+            pos: 0, pawnMesh: null, chibiRefs: null, facingYaw: 0, walkAnimUntil: 0, walkStepSign: 1,
+            isBankrupt: false,
             cards: [{ ...CARD_CATALOG[0] }, { ...CARD_CATALOG[1 + Math.floor(Math.random() * 6)] }],
             totalRentCollected: 0, hopOffsetY: 0
           };
-          equipMountToPlayer(p, char.startMount || 'none');
 
-          const pawn = new THREE.Group();
-          const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 0.18, 24), new THREE.MeshStandardMaterial({ color: p.hex, emissive: p.hex, emissiveIntensity: 0.45, metalness: 0.7 }));
-          disc.position.y = 0.09; pawn.add(disc);
-          const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texLoader.load(p.img), transparent: true }));
-          sprite.scale.set(1.45, 1.45, 1.45); sprite.position.y = 0.95; pawn.add(sprite);
-          enableShadowsOnGroup(pawn);
-          pawnsGroup.add(pawn); p.pawnMesh = pawn;
+          const built = createChibi3DCharacterMesh(char, texLoader);
+          p.pawnMesh = built.root;
+          p.chibiRefs = built.refs;
+          equipMountToPlayer(p, char.startMount || 'none');
+          if (tiles[0]) p.facingYaw = tiles[0].yaw || 0;
+          pawnsGroup.add(p.pawnMesh);
           players.push(p);
         }
         activePlayerIdx = 0;
@@ -9331,8 +10246,17 @@
           const list = buckets[posStr]; const t = tiles[parseInt(posStr)]; if (!t) return;
           list.forEach((p, k) => {
             let ox = 0, oz = 0;
-            if (list.length > 1) { const ang = (k / list.length) * Math.PI * 2; ox = Math.cos(ang) * (t.tileW * 0.25); oz = Math.sin(ang) * (t.tileW * 0.25); }
-            if (p.pawnMesh) { p.pawnMesh.position.set(t.x + ox, t.y + 0.25 + (p.hopOffsetY || 0), t.z + oz); p.pawnMesh.visible = !p.isBankrupt; }
+            if (list.length > 1) {
+              const radMul = list.length >= 4 ? 0.37 : (list.length === 3 ? 0.31 : 0.27);
+              const ang = (k / list.length) * Math.PI * 2;
+              ox = Math.cos(ang) * (t.tileW * radMul);
+              oz = Math.sin(ang) * (t.tileW * radMul);
+            }
+            if (p.pawnMesh) {
+              p.pawnMesh.position.set(t.x + ox, t.y + 0.30 + (p.hopOffsetY || 0), t.z + oz);
+              if (p.facingYaw !== undefined) p.pawnMesh.rotation.y = p.facingYaw;
+              p.pawnMesh.visible = !p.isBankrupt;
+            }
           });
         });
       }
@@ -9644,7 +10568,7 @@
           }
           return `<div class="cyber-mod-card" style="flex-direction:row; align-items:center; justify-content:space-between; gap:10px;">
             <div style="min-width:0; flex:1;">
-              <div style="font-size:13px; font-weight:900; color:${tg.color};">${tg.avatar} ${tg.name} ${tg.hasEnergyShield ? '🛡️' : ''}</div>
+              <div style="font-size:13px; font-weight:900; color:${tg.color}; display:flex; align-items:center; gap:6px;"><img src="${tg.img}" alt="${tg.name}" style="width:22px;height:22px;border-radius:50%;object-fit:contain;background:#0F172A;border:1px solid ${tg.color};">${tg.name} ${tg.hasEnergyShield ? '🛡️' : ''}</div>
               <div style="font-size:10px; color:#CBD5E1; margin-top:2px;">${subNote}</div>
             </div>
             <button onclick="TycoonApp.selectTargetPlayerForCard(${tg.id})" class="primary-gold-btn" style="padding:6px 12px; font-size:11px; white-space:nowrap;">选定</button>
@@ -10258,6 +11182,15 @@
 
         const advanceToNextTile = (nextIdx) => {
           remainingSteps--;
+          const prevTile = tiles[p.pos];
+          const nextTile = tiles[nextIdx];
+          if (prevTile && nextTile && (Math.abs(nextTile.x - prevTile.x) > 0.05 || Math.abs(nextTile.z - prevTile.z) > 0.05)) {
+            p.facingYaw = Math.atan2(nextTile.x - prevTile.x, nextTile.z - prevTile.z);
+          } else if (nextTile) {
+            p.facingYaw = nextTile.yaw || 0;
+          }
+          p.walkAnimUntil = performance.now() + 210;
+          p.walkStepSign = (p.walkStepSign || 1) * -1;
           p.pos = nextIdx;
           playSound('hop');
           p.hopOffsetY = 0.65; scheduleGameplayTimeout(() => { p.hopOffsetY = 0; updatePawnsPlacement(); }, 100);
@@ -11558,7 +12491,7 @@
 
         domEl.addEventListener('wheel', (e) => {
           e.preventDefault();
-          targetDist = Math.max(12.0, Math.min(130.0, targetDist + e.deltaY * 0.04));
+          targetDist = Math.max(4.5, Math.min(130.0, targetDist + e.deltaY * 0.04));
         }, { passive: false });
       }
 
@@ -11593,9 +12526,34 @@
           }
           for (let i = 0; i < players.length; i++) {
             const pl = players[i];
-            if (pl && pl.shieldMesh) {
+            if (!pl) continue;
+            if (pl.shieldMesh) {
               pl.shieldMesh.rotation.y += 0.016;
               pl.shieldMesh.rotation.x += 0.007;
+            }
+            if (pl.chibiRefs && !pl.isBankrupt) {
+              const r = pl.chibiRefs;
+              const isWalking = nowMs < (pl.walkAnimUntil || 0);
+              if (isWalking) {
+                const swing = Math.sin(nowMs * 0.032) * 0.62 * (pl.walkStepSign || 1);
+                r.legLPivot.rotation.x = swing;
+                r.legRPivot.rotation.x = -swing;
+                r.armLPivot.rotation.x = -swing * 0.85;
+                r.armRPivot.rotation.x = swing * 0.85;
+                r.headPivot.rotation.y = 0;
+                r.headPivot.rotation.z = swing * 0.08;
+                if (r.hairSwingNode) r.hairSwingNode.rotation.x = 0.16 + Math.abs(swing) * 0.18;
+              } else {
+                const ph = i * 1.37;
+                r.bodyRoot.position.y = 0.09 + Math.sin(nowMs * 0.0032 + ph) * 0.022;
+                r.legLPivot.rotation.x *= 0.82;
+                r.legRPivot.rotation.x *= 0.82;
+                r.armLPivot.rotation.x = Math.sin(nowMs * 0.0024 + ph) * 0.06;
+                r.armRPivot.rotation.x = -Math.sin(nowMs * 0.0024 + ph) * 0.06;
+                r.headPivot.rotation.y = Math.sin(nowMs * 0.0016 + ph) * 0.14;
+                r.headPivot.rotation.z = Math.sin(nowMs * 0.0012 + ph) * 0.04;
+                if (r.hairSwingNode) r.hairSwingNode.rotation.x = Math.sin(nowMs * 0.0028 + ph) * 0.06;
+              }
             }
           }
           updateCameraPosition();
@@ -11715,7 +12673,8 @@
           tilesCount: (mapProject.tiles || []).length,
           atmosphere: mapProject.atmosphere,
           players: players.map(p => ({
-            id: p.id, name: p.name, cash: p.cash, bankDeposit: p.bankDeposit,
+            id: p.id, charId: p.charId, name: p.name, avatarImg: p.img, is3DChibi: !!p.chibiRefs,
+            cash: p.cash, bankDeposit: p.bankDeposit,
             pos: p.pos, propertiesCount: p.propertiesCount, cardsCount: p.cards.length,
             lotteryTickets: [...(p.lotteryTickets || [])],
             mountId: p.mountId, diceCount: p.diceCount,
