@@ -7227,7 +7227,7 @@
         shop:       { name: '道具店', subType: '随机货架/坐骑 • 限购1次', icon: '🛠️', color: '#F97316', desc: '每次进店随机刷新货架（概率刷出稀有坐骑与18种战术卡），每件商品当次限购1次！' },
         emp_grid:   { name: '电子笼网', subType: '高压电击进医院', icon: '⚡', color: '#00E5FF', desc: '高压电击陷阱！踩中直接电进【赛博医院】住院 3 天！（电子护罩/重卡/轿跑可抵挡）' },
         reward:     { name: '幸运奖励', subType: '机会翻牌 • 送钱送卡', icon: '🎁', color: '#22C55E', desc: '大富翁幸运机会格！随机获赠齿轮币补贴或稀有道具卡！' },
-        portal:     { name: '传送门', subType: '量子空间折跃', icon: '🌀', color: '#A855F7', desc: '空间虫洞传送门！踩中瞬间量子折跃至其他传送门！' },
+        portal:     { name: '传送门', subType: '量子折跃 • 同点互传', icon: '🌀', color: '#A855F7', desc: '空间虫洞传送门！相同传送点（A / B / C / D）的传送门将互相精准传送！可在地图编辑器信息框中设置传送点链接。' },
         lottery:    { name: '彩票店', subType: '投注开大奖', icon: '🎰', color: '#EC4899', desc: '大都会彩票投注站！花费 ⚙️200 购买幸运号码，开奖独得巨额齿轮币奖池！' },
         penalty:    { name: '惩罚事件', subType: '厄运罚款 • 查税', icon: '⚠️', color: '#EF4444', desc: '厄运惩罚格！可能遭遇反应堆过载罚款、城市房产维护税等扣款！' },
         property:   { name: '街区地产', subType: '可购置升级地产', icon: '🏠', color: '#06B6D4', desc: '集齐同色街区全部地皮后，过路租金直接翻倍！' },
@@ -7236,6 +7236,50 @@
         corp_tax:   { name: '赋税无限有限公司', subType: '企业总部 • 免过路费', icon: '🏛️', color: '#EAB308', basePrice: 2800, upgradeCost: 1400, desc: '每8回合对其他所有玩家收3%现金税（不含银行存款），持有人提取其中0.3%现金（共可升3级，每级+0.1%，最高0.6%）。他人经过免过路费。' },
         corp_build: { name: '建筑无限有限公司', subType: '企业总部 • 免过路费', icon: '🏗️', color: '#38BDF8', basePrice: 2500, upgradeCost: 1200, desc: '每7回合提升自身所持房产租金+0.25%（共可升3级，每级+0.1%，上限8%），且每7回合降低他人对自身房屋租金0.15%（上限8%）。他人经过免过路费。' }
       };
+
+      const PORTAL_CHANNELS = {
+        A: { id: 'A', label: '传送点 A', color: '#A855F7', hex: 0xA855F7 },
+        B: { id: 'B', label: '传送点 B', color: '#00E5FF', hex: 0x00E5FF },
+        C: { id: 'C', label: '传送点 C', color: '#F59E0B', hex: 0xF59E0B },
+        D: { id: 'D', label: '传送点 D', color: '#EC4899', hex: 0xEC4899 }
+      };
+      const PORTAL_CHANNEL_KEYS = ['A', 'B', 'C', 'D'];
+
+      function getPortalChannel(tile) {
+        if (!tile || tile.type !== 'portal') return null;
+        return PORTAL_CHANNELS[tile.portalChannel] ? tile.portalChannel : 'A';
+      }
+
+      function getPortalPeers(tile) {
+        if (!tile || tile.type !== 'portal') return [];
+        const ch = getPortalChannel(tile);
+        return tiles.filter(x => x.type === 'portal' && x.index !== tile.index && getPortalChannel(x) === ch);
+      }
+
+      function getPairedPortalDest(tile) {
+        const peers = getPortalPeers(tile);
+        if (peers.length === 0) return null;
+        if (peers.length === 1) return peers[0];
+        // 若超过 2 个同通道传送门，按索引顺位确定性循环传送，杜绝随机乱跳
+        const nextPeer = peers.find(x => x.index > tile.index);
+        return nextPeer || peers[0];
+      }
+
+      function suggestPortalChannelForNew(rawList) {
+        const counts = { A: 0, B: 0, C: 0, D: 0 };
+        (rawList || []).forEach(r => {
+          if (r.type === 'portal') {
+            const ch = PORTAL_CHANNELS[r.portalChannel] ? r.portalChannel : 'A';
+            counts[ch]++;
+          }
+        });
+        // 优先配对已有 1 个（奇数落单）的通道，其次选尚未使用的空通道
+        const single = PORTAL_CHANNEL_KEYS.find(k => counts[k] === 1);
+        if (single) return single;
+        const empty = PORTAL_CHANNEL_KEYS.find(k => counts[k] === 0);
+        if (empty) return empty;
+        return PORTAL_CHANNEL_KEYS.slice().sort((a, b) => counts[a] - counts[b])[0];
+      }
 
       function isCompanyType(type) {
         return type === 'corp_forge' || type === 'corp_tax' || type === 'corp_build';
@@ -7309,6 +7353,8 @@
         const S = Math.max(4, Math.floor(count / 4));
         const out = [];
         let pIdx = 0;
+        let portalSeq = 0;
+        const defaultPortalPairs = ['A', 'B', 'A', 'B', 'C', 'D', 'C', 'D'];
         for (let i = 0; i < count; i++) {
           const u = i / count;
           const pt = curve.getPointAt(u);
@@ -7333,6 +7379,7 @@
           const group = STREET_GROUPS[Math.floor((i / count) * STREET_GROUPS.length) % STREET_GROUPS.length];
           const price = 1200 + (i % 6) * 350;
           const isCorp = isCompanyType(type);
+          const portalChannel = type === 'portal' ? defaultPortalPairs[portalSeq++ % defaultPortalPairs.length] : null;
           const name = type === 'property' ? (propNames[pIdx++ % propNames.length] + (count >= 120 ? ` #${Math.floor(pIdx / propNames.length) + 1}` : '')) : TILE_TYPE_META[type].name;
           out.push({
             id: `t_${i}`,
@@ -7345,6 +7392,7 @@
             price: type === 'property' ? price : (isCorp ? TILE_TYPE_META[type].basePrice : 0),
             rent: type === 'property' ? Math.floor(price * 0.25) : 0,
             groupId: type === 'property' ? group.id : null,
+            portalChannel,
             nextIds: [`t_${(i + 1) % count}`]
           });
         }
@@ -7491,7 +7539,7 @@
       let cameraMode = 'follow';
       let scene, camera, renderer, raycaster;
       let hemiLight, dirLight, sunOrbMesh, pointLightsGroup;
-      let boardGroup, roadGroup, editorCtrlGroup, cityGroup, pawnsGroup, markersGroup, trapsGroup, targetHighlightsGroup;
+      let boardGroup, roadGroup, editorCtrlGroup, portalArcsGroup, cityGroup, pawnsGroup, markersGroup, trapsGroup, targetHighlightsGroup;
       let selectionBoxMesh;
 
       let camYaw = 0.65, camPitch = 0.62, camDist = 23.0;
@@ -7780,6 +7828,14 @@
           } else if (tile.type === 'normal') {
             ctx.fillStyle = '#94A3B8'; ctx.font = 'bold 34px "Microsoft YaHei", sans-serif';
             ctx.fillText('路径过渡', 256, 415);
+          } else if (tile.type === 'portal') {
+            const ch = getPortalChannel(tile);
+            const chMeta = PORTAL_CHANNELS[ch] || PORTAL_CHANNELS.A;
+            ctx.fillStyle = chMeta.color; ctx.font = 'bold 54px "Microsoft YaHei", monospace, sans-serif';
+            ctx.fillText(`传送点 [${ch}]`, 256, 368);
+            const dest = getPairedPortalDest(tile);
+            ctx.fillStyle = dest ? '#E2E8F0' : '#F87171'; ctx.font = 'bold 34px "Microsoft YaHei", monospace, sans-serif';
+            ctx.fillText(dest ? `⇄ #${dest.index} 互传` : '待配对', 256, 438);
           } else {
             ctx.fillStyle = tile.color; ctx.font = 'bold 40px "Microsoft YaHei", sans-serif';
             ctx.fillText(tile.subType.split('•')[0].trim(), 256, 415);
@@ -8024,13 +8080,14 @@
         pointLightsGroup = new THREE.Group();
         roadGroup = new THREE.Group();
         editorCtrlGroup = new THREE.Group();
+        portalArcsGroup = new THREE.Group();
         boardGroup = new THREE.Group();
         cityGroup = new THREE.Group();
         markersGroup = new THREE.Group();
         trapsGroup = new THREE.Group();
         pawnsGroup = new THREE.Group();
         targetHighlightsGroup = new THREE.Group();
-        scene.add(pointLightsGroup, roadGroup, editorCtrlGroup, boardGroup, cityGroup, markersGroup, trapsGroup, pawnsGroup, targetHighlightsGroup);
+        scene.add(pointLightsGroup, roadGroup, editorCtrlGroup, portalArcsGroup, boardGroup, cityGroup, markersGroup, trapsGroup, pawnsGroup, targetHighlightsGroup);
 
         selectionBoxMesh = new THREE.Mesh(
           new THREE.BoxGeometry(2.48, 0.46, 2.48),
@@ -8123,6 +8180,8 @@
           const meta = TILE_TYPE_META[type] || TILE_TYPE_META.property;
           const group = STREET_GROUPS.find(g => g.id === raw.groupId) || STREET_GROUPS[idx % STREET_GROUPS.length];
           const isCorp = isCompanyType(type);
+          const portalChannel = type === 'portal' ? (PORTAL_CHANNELS[raw.portalChannel] ? raw.portalChannel : 'A') : null;
+          if (type === 'portal' && !PORTAL_CHANNELS[raw.portalChannel]) raw.portalChannel = portalChannel;
           const price = type === 'property'
             ? (raw.price > 0 ? raw.price : 1500)
             : (isCorp ? (raw.price > 0 ? raw.price : (meta.basePrice || 2600)) : 0);
@@ -8139,13 +8198,14 @@
             tileD: tileSize,
             type,
             name: raw.name || meta.name,
-            subType: type === 'property' ? `${group.name} • 可建房` : meta.subType,
+            subType: type === 'property' ? `${group.name} • 可建房` : (type === 'portal' ? `传送点 [${portalChannel}] • 同点互传` : meta.subType),
             icon: meta.icon,
-            color: type === 'property' ? group.color : meta.color,
+            color: type === 'property' ? group.color : (type === 'portal' ? PORTAL_CHANNELS[portalChannel].color : meta.color),
             desc: type === 'property' ? `属于【${group.name}】。集齐同色街区全部地皮后，过路租金直接翻倍！` : meta.desc,
             price, rent,
             groupId: type === 'property' ? group.id : null,
             groupName: type === 'property' ? group.name : null,
+            portalChannel,
             nextIds: Array.isArray(raw.nextIds) ? [...raw.nextIds] : [],
             owner: null, level: 0, corpLevel: 0, corpTurnCounter: 0, forgeReselectCounter: 0, forgeCardId: 'landmine',
             frozenTurns: 0, trap: null, buildingMesh: null, trapMesh: null
@@ -8179,6 +8239,34 @@
         if (editorCtrlGroup) {
           editorCtrlGroup.visible = isEditorMode && (editorTab === 'select' || editorTab === 'connect_path');
         }
+        if (portalArcsGroup) {
+          portalArcsGroup.visible = isEditorMode;
+        }
+      }
+
+      function rebuildPortalArcs() {
+        if (!portalArcsGroup) return;
+        while (portalArcsGroup.children.length > 0) portalArcsGroup.remove(portalArcsGroup.children[0]);
+        if (!isEditorMode) return;
+        PORTAL_CHANNEL_KEYS.forEach(ch => {
+          const list = tiles.filter(t => t.type === 'portal' && getPortalChannel(t) === ch);
+          if (list.length < 2) return;
+          const chMeta = PORTAL_CHANNELS[ch];
+          const mat = new THREE.LineBasicMaterial({ color: chMeta.hex, transparent: true, opacity: 0.88 });
+          const pairsCount = list.length === 2 ? 1 : list.length;
+          for (let i = 0; i < pairsCount; i++) {
+            const a = list[i];
+            const b = list[(i + 1) % list.length];
+            const pA = new THREE.Vector3(a.x, (a.y || 0) + 0.45, a.z);
+            const pB = new THREE.Vector3(b.x, (b.y || 0) + 0.45, b.z);
+            const dist = pA.distanceTo(pB);
+            const mid = pA.clone().add(pB).multiplyScalar(0.5);
+            mid.y += Math.min(12, Math.max(3.2, dist * 0.28));
+            const curve = new THREE.QuadraticBezierCurve3(pA, mid, pB);
+            const geo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(28));
+            portalArcsGroup.add(new THREE.Line(geo, mat));
+          }
+        });
       }
 
       function rebuildRoadMeshesOnly() {
@@ -8271,6 +8359,7 @@
           });
         });
 
+        rebuildPortalArcs();
         syncEditorCtrlVisibility();
       }
 
@@ -8654,7 +8743,32 @@
             ` : (isCompanyType(raw.type) ? `
               <label>公司并购底价 <input type="number" step="100" value="${t.price}" class="cs2-input" onchange="TycoonApp.edUpdateTile('price', this.value)"></label>
               <div style="font-size:11px; color:#38BDF8; background:rgba(56,189,248,0.12); padding:5px 8px; border-radius:6px;">🏢 无限有限公司总部：可升 3 级，他人经过免收过路费，按回合周期触发企业专属增益</div>
-            ` : (raw.type === 'normal' ? `<div style="font-size:11px; color:#94A3B8; background:rgba(148,163,184,0.12); padding:4px 8px; border-radius:6px;">🛣️ 纯路径过渡格：无任何功能或事件，可在上方自定义名称</div>` : ''))}
+            ` : (raw.type === 'portal' ? (() => {
+              const curCh = getPortalChannel(t);
+              const peers = getPortalPeers(t);
+              const chOpts = PORTAL_CHANNEL_KEYS.map(k => `<option value="${k}" ${curCh === k ? 'selected' : ''}>🌀 传送点 ${k}</option>`).join('');
+              const chBtns = PORTAL_CHANNEL_KEYS.map(k => {
+                const cm = PORTAL_CHANNELS[k];
+                const act = (curCh === k);
+                return `<button onclick="TycoonApp.edUpdateTile('portalChannel','${k}')" style="flex:1; padding:5px 0; border-radius:6px; cursor:pointer; font-weight:900; font-size:12px; border:1.5px solid ${act ? cm.color : 'rgba(148,163,184,0.35)'}; background:${act ? cm.color : 'rgba(15,23,42,0.75)'}; color:${act ? '#070D1A' : cm.color};">${k}</button>`;
+              }).join('');
+              let linkNote = `<div style="font-size:11px; color:#FCA5A5; margin-top:4px;">⚠️ 未配对：请将另一个传送门也设为「传送点 ${curCh}」即可互相传送</div>`;
+              if (peers.length === 1) {
+                linkNote = `<div style="font-size:11px; color:#34D399; margin-top:4px; display:flex; align-items:center; justify-content:space-between; gap:4px;">
+                  <span>🔗 已双向链接 ⇄ <b>#${peers[0].index} ${peers[0].name}</b></span>
+                  <button onclick="TycoonApp.edFocusPortalTile(${peers[0].index})" style="background:rgba(52,211,153,0.18); border:1px solid #34D399; border-radius:4px; color:#6EE7B7; cursor:pointer; font-size:10px; padding:1px 5px; font-weight:800;">查看</button>
+                </div>`;
+              } else if (peers.length > 1) {
+                const nextDest = getPairedPortalDest(t);
+                linkNote = `<div style="font-size:11px; color:#38BDF8; margin-top:4px;">🔄 同通道共 ${peers.length + 1} 个门，按序传送至 ➔ <b>#${nextDest.index} ${nextDest.name}</b></div>`;
+              }
+              return `<div style="background:rgba(168,85,247,0.12); border:1px solid ${PORTAL_CHANNELS[curCh].color}; border-radius:8px; padding:7px 8px; display:flex; flex-direction:column; gap:5px;">
+                <div style="font-size:11px; font-weight:900; color:${PORTAL_CHANNELS[curCh].color};">🌀 传送门链接器（同传送点互相传送）</div>
+                <label style="font-size:11px;">传送点选择<select id="ed-portal-channel-sel" class="cs2-input" onchange="TycoonApp.edUpdateTile('portalChannel', this.value)">${chOpts}</select></label>
+                <div style="display:flex; gap:5px;">${chBtns}</div>
+                ${linkNote}
+              </div>`;
+            })() : (raw.type === 'normal' ? `<div style="font-size:11px; color:#94A3B8; background:rgba(148,163,184,0.12); padding:4px 8px; border-radius:6px;">🛣️ 纯路径过渡格：无任何功能或事件，可在上方自定义名称</div>` : '')))}
             <div style="margin-top:4px;">
               <div style="font-weight:800; color:#38BDF8; margin-bottom:3px;">连出路径 (支持分叉路口与弯曲):</div>
               <div style="display:flex; flex-direction:column; gap:3px;">${linksHtml}</div>
@@ -8741,13 +8855,31 @@
         const raw = mapProject.tiles[editorSelected.index]; if (!raw) return;
         if (key === 'x' || key === 'y' || key === 'z') raw[key] = parseFloat(val) || 0;
         else if (key === 'price' || key === 'rent') raw[key] = parseInt(val) || 0;
-        else {
+        else if (key === 'portalChannel') {
+          raw.portalChannel = PORTAL_CHANNELS[val] ? val : 'A';
+        } else {
           raw[key] = val;
-          if (key === 'type') raw.name = TILE_TYPE_META[val]?.name || raw.name;
+          if (key === 'type') {
+            raw.name = TILE_TYPE_META[val]?.name || raw.name;
+            if (val === 'portal' && !PORTAL_CHANNELS[raw.portalChannel]) {
+              raw.portalChannel = suggestPortalChannelForNew(mapProject.tiles.filter(x => x.id !== raw.id));
+            }
+          }
         }
         hasUserEditedProject = true;
         rebuildRoadAndTilesOnly();
+        if (tiles[editorSelected.index]) selectTile(editorSelected.index);
         renderEditorInspector();
+      }
+
+      function edFocusPortalTile(tileIdx) {
+        if (!tiles[tileIdx]) return;
+        editorSelected = { kind: 'tile', index: tileIdx };
+        selectTile(tileIdx);
+        targetLookAt.set(tiles[tileIdx].x, (tiles[tileIdx].y || 0) + 0.5, tiles[tileIdx].z);
+        rebuildRoadMeshesOnly();
+        renderEditorInspector();
+        playSound('click');
       }
 
       function edSelectLink(fromId, toId) {
@@ -9270,6 +9402,12 @@
           document.getElementById('inspector-tile-props').innerHTML = t.owner
             ? `<span>总部: ${t.owner.name.split(' ')[0]} Lv.${t.corpLevel || 0}</span><span>${getCompanyStatusBadge(t)} (免租)</span>`
             : `<span>收购价: ⚙️${t.price.toLocaleString()}</span><span>可升3级 • 免过路费</span>`;
+        } else if (t.type === 'portal') {
+          const ch = getPortalChannel(t);
+          const chMeta = PORTAL_CHANNELS[ch];
+          const dest = getPairedPortalDest(t);
+          document.getElementById('inspector-tile-props').innerHTML =
+            `<span style="color:${chMeta.color}; font-weight:900;">🌀 传送点: ${ch}</span><span>${dest ? `互相传送 ⇄ #${dest.index}` : '⚠️ 暂无配对门'}</span>`;
         } else {
           document.getElementById('inspector-tile-props').innerHTML = t.type === 'normal'
             ? `<span>普通过渡格</span><span>无功能事件</span>`
@@ -10186,11 +10324,19 @@
             if (!p.isAI) showEventModal('🎰', '购入幸运彩票！', msg, () => finishTurn(bonusTurn)); else { setLog(msg); scheduleGameplayTimeout(() => finishTurn(bonusTurn), 900); }
           } else scheduleGameplayTimeout(() => finishTurn(bonusTurn), 600);
         } else if (t.type === 'portal') {
-          const portals = tiles.filter(x => x.type === 'portal' && x.index !== t.index);
-          const dest = portals.length > 0 ? portals[Math.floor(Math.random() * portals.length)] : tiles[(t.index + Math.floor(tiles.length / 2)) % tiles.length];
-          p.pos = dest.index; playSound('resonance'); updatePawnsPlacement(); selectTile(p.pos);
-          const msg = `🌀【量子折跃】${p.name} 瞬移至 #${dest.index}【${dest.name}】！`;
-          if (!p.isAI) showEventModal('🌀', '量子传送门激活！', msg, () => finishTurn(bonusTurn)); else { setLog(msg); scheduleGameplayTimeout(() => finishTurn(bonusTurn), 900); }
+          const ch = getPortalChannel(t);
+          const dest = getPairedPortalDest(t);
+          if (!dest) {
+            playSound('bump');
+            const msg = `🌀【传送点 ${ch} 未配对】地图上暂无另一个设为「传送点 ${ch}」的传送门，无法启动量子折跃！`;
+            if (!p.isAI) showEventModal('🌀', `传送点 [${ch}] 未配对`, msg, () => finishTurn(bonusTurn));
+            else { setLog(msg); scheduleGameplayTimeout(() => finishTurn(bonusTurn), 800); }
+          } else {
+            p.pos = dest.index; playSound('resonance'); updatePawnsPlacement(); selectTile(p.pos);
+            const msg = `🌀【量子折跃 · 传送点 ${ch}】${p.name} 从 #${t.index}【${t.name}】精准瞬移至配对传送门 #${dest.index}【${dest.name}】（${ch} ⇄ ${ch}）！`;
+            if (!p.isAI) showEventModal('🌀', `传送点 [${ch}] 激活！`, msg, () => finishTurn(bonusTurn));
+            else { setLog(msg); scheduleGameplayTimeout(() => finishTurn(bonusTurn), 900); }
+          }
         } else if (t.type === 'reward') {
           let msg = '';
           if (Math.random() < 0.5) { p.cash += 2000; playSound('cash'); msg = `🎁【幸运奖励】获政府补贴 +⚙️2,000！`; }
@@ -10971,6 +11117,9 @@
                   if (clickedT.type !== editorTileBrush) {
                     clickedT.type = editorTileBrush;
                     clickedT.name = TILE_TYPE_META[editorTileBrush]?.name || clickedT.name;
+                    if (editorTileBrush === 'portal' && !PORTAL_CHANNELS[clickedT.portalChannel]) {
+                      clickedT.portalChannel = suggestPortalChannelForNew(mapProject.tiles.filter(x => x.id !== clickedT.id));
+                    }
                   }
                   editorLastTileId = clickedT.id;
                   editorSelected = { kind: 'tile', index: ti };
@@ -11000,6 +11149,7 @@
                     price: editorTileBrush === 'property' ? 1500 : (isCompanyType(editorTileBrush) ? (meta.basePrice || 2600) : 0),
                     rent: editorTileBrush === 'property' ? 380 : 0,
                     groupId: editorTileBrush === 'property' ? grp.id : null,
+                    portalChannel: editorTileBrush === 'portal' ? suggestPortalChannelForNew(mapProject.tiles) : null,
                     nextIds: [], linkCurves: {}
                   });
                   editorLastTileId = newId;
@@ -11175,7 +11325,7 @@
         editorLoadPresetCount, editorApplyRoadTemplate, editorSetRoadWidth,
         editorSetPropKind, editorSetPropScale, editorSetPropTexSlot, editorRotateGhost,
         editorClearProps, editorAutoPopulateProps, editorResetDefault, editorDeleteSelected,
-        edUpdateTile, edRemoveLink, edSelectLink, edAddCurveCtrlPoint, edRemoveCurveCtrlPoint,
+        edUpdateTile, edFocusPortalTile, edRemoveLink, edSelectLink, edAddCurveCtrlPoint, edRemoveCurveCtrlPoint,
         edFlattenLink, edUpdateCurveCtrl, edApplyPresetCurve, edSetLinkCurve,
         edInsertTileAfter, edUpdateProp, edDuplicateProp,
         editorApplyLightPreset, editorUpdateAtmosphere,
