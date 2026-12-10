@@ -1677,17 +1677,24 @@
               <button class="cs2-tool-chip" data-prop-kind="billboard" onclick="TycoonApp.editorSetPropKind('billboard', this)"><span>🪧</span><span>自定义贴图板</span></button>
             </div>
             <div style="display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: #94A3B8; flex-wrap: wrap; gap: 8px;">
-              <div style="display: flex; align-items: center; gap: 10px;">
-                <span>点击地面放置摆件 | 按 <b>R</b> 键旋转 (<span id="ed-prop-rot-lbl">0°</span>)</span>
-                <span>缩放: <input type="range" id="ed-prop-scale" min="0.4" max="3.0" step="0.1" value="1.0" oninput="TycoonApp.editorSetPropScale(this.value)" style="width:75px;"></span>
-                <span>大楼贴图槽:
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <span style="color:#E2E8F0; font-weight:800;">🗺️ 主题地板:</span>
+                <button class="scenic-hud-btn ed-ground-theme-btn" data-ground-theme="cyber_circuit" onclick="TycoonApp.editorSetGroundTheme('cyber_circuit')" style="padding: 3px 9px; font-size: 11px; border-color: rgba(0,229,255,0.5); color: #67E8F9;">⚡ 赛博电路</button>
+                <button class="scenic-hud-btn ed-ground-theme-btn" data-ground-theme="quantum_hex" onclick="TycoonApp.editorSetGroundTheme('quantum_hex')" style="padding: 3px 9px; font-size: 11px; border-color: rgba(139,92,246,0.5); color: #C4B5FD;">⬡ 量子蜂巢</button>
+                <button class="scenic-hud-btn ed-ground-theme-btn" data-ground-theme="neon_monopoly" onclick="TycoonApp.editorSetGroundTheme('neon_monopoly')" style="padding: 3px 9px; font-size: 11px; border-color: rgba(245,158,11,0.5); color: #FDE68A;">🏙️ 霓虹棋盘</button>
+                <button class="scenic-hud-btn ed-ground-theme-btn" data-ground-theme="cyber_asphalt" onclick="TycoonApp.editorSetGroundTheme('cyber_asphalt')" style="padding: 3px 9px; font-size: 11px; border-color: rgba(236,72,153,0.5); color: #F9A8D4;">🌧️ 雨夜柏油</button>
+                <button class="scenic-hud-btn ed-ground-theme-btn" data-ground-theme="blueprint" onclick="TycoonApp.editorSetGroundTheme('blueprint')" style="padding: 3px 9px; font-size: 11px;">📐 经典蓝图</button>
+                <span style="opacity:0.45;">|</span>
+                <span>缩放: <input type="range" id="ed-prop-scale" min="0.4" max="3.0" step="0.1" value="1.0" oninput="TycoonApp.editorSetPropScale(this.value)" style="width:68px;"></span>
+                <span>贴图槽:
                   <select id="ed-prop-tex-slot" onchange="TycoonApp.editorSetPropTexSlot(this.value)" class="cs2-input" style="width:auto;">
-                    <option value="-1">默认程序纹理</option>
+                    <option value="-1">默认纹理</option>
                     <option value="0">大楼贴图 #1</option>
                     <option value="1">大楼贴图 #2</option>
                     <option value="2">大楼贴图 #3</option>
                   </select>
                 </span>
+                <span style="color:#64748B;">按 <b>R</b> 旋转(<span id="ed-prop-rot-lbl">0°</span>)</span>
               </div>
               <div style="display: flex; gap: 6px;">
                 <button onclick="TycoonApp.editorRotateGhost()" class="scenic-hud-btn" style="padding: 4px 10px;">↻ 旋转45°</button>
@@ -7781,6 +7788,7 @@
             fogDensity: 0.004,
             fogColor: '#0B192C',
             groundColor: '#0B192C',
+            groundTheme: 'cyber_circuit',
             roadColor: '#1E293B',
             roadLineColor: '#00E5FF'
           }
@@ -7923,18 +7931,289 @@
         return tex;
       }
 
-      function createProceduralGroundTexture(colorHex = '#0B192C', rep = 14) {
-        const cvs = document.createElement('canvas'); cvs.width = 512; cvs.height = 512;
+      const groundThemeCache = {};
+      function createThemedGroundMaterial(themeId = 'blueprint', colorHex = '#0B192C', rep = 14) {
+        const tId = themeId || 'blueprint';
+        const cacheKey = `${tId}_${colorHex}_${rep}`;
+        if (groundThemeCache[cacheKey]) return groundThemeCache[cacheKey];
+
+        const S = 1024;
+        const cvs = document.createElement('canvas'); cvs.width = S; cvs.height = S;
         const ctx = cvs.getContext('2d');
-        ctx.fillStyle = colorHex; ctx.fillRect(0, 0, 512, 512);
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.14)'; ctx.lineWidth = 2;
-        for (let i = 0; i <= 512; i += 32) {
-          ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+        const eCvs = document.createElement('canvas'); eCvs.width = S; eCvs.height = S;
+        const eCtx = eCvs.getContext('2d');
+        eCtx.fillStyle = '#000000'; eCtx.fillRect(0, 0, S, S);
+
+        let roughness = 0.85, metalness = 0.12, emissiveIntensity = 0.0;
+
+        if (tId === 'cyber_circuit') {
+          // 1. 赛博电路主板：午夜黑曜石硅晶底板 + 45°无缝发光青紫铜箔走线 + 镀金焊盘与微缩芯片阵
+          roughness = 0.46; metalness = 0.36; emissiveIntensity = 0.72;
+          ctx.fillStyle = '#060C18'; ctx.fillRect(0, 0, S, S);
+          // 细密碳纤基板暗纹
+          ctx.strokeStyle = 'rgba(30, 58, 95, 0.28)'; ctx.lineWidth = 2;
+          for (let i = 0; i <= S; i += 64) {
+            ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, S); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(S, i); ctx.stroke();
+          }
+          // 256px 主板分区暗框
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)'; ctx.lineWidth = 4;
+          for (let y = 0; y < S; y += 256) for (let x = 0; x < S; x += 256) {
+            ctx.strokeRect(x + 8, y + 8, 240, 240);
+          }
+
+          // 无缝 45° 折角青蓝 & 霓虹紫电路总线（同步绘入自发光通道！）
+          const drawTrace = (pts, col, lw, glow = true) => {
+            [ctx, glow ? eCtx : null].forEach(c => {
+              if (!c) return;
+              c.strokeStyle = col; c.lineWidth = lw; c.lineCap = 'round'; c.lineJoin = 'round';
+              c.beginPath();
+              pts.forEach((p, idx) => idx === 0 ? c.moveTo(p[0], p[1]) : c.lineTo(p[0], p[1]));
+              c.stroke();
+            });
+          };
+          const drawVia = (x, y, r, col, glow = true) => {
+            [ctx, glow ? eCtx : null].forEach(c => {
+              if (!c) return;
+              c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+              c.fillStyle = '#050A14'; c.beginPath(); c.arc(x, y, r * 0.45, 0, Math.PI * 2); c.fill();
+            });
+          };
+
+          // 贯穿左右的无缝主干总线 (y=128, 384, 640, 896)
+          drawTrace([[0,128],[192,128],[256,192],[448,192],[512,128],[768,128],[832,192],[960,192],[1024,128]], '#00E5FF', 6);
+          drawTrace([[0,148],[184,148],[248,212],[456,212],[520,148],[760,148],[824,212],[968,212],[1024,148]], 'rgba(0,229,255,0.45)', 3);
+          drawTrace([[0,640],[128,640],[192,576],[384,576],[448,640],[704,640],[768,704],[960,704],[1024,640]], '#38BDF8', 5);
+          drawTrace([[0,896],[256,896],[320,832],[576,832],[640,896],[1024,896]], '#A855F7', 5);
+          drawTrace([[0,384],[160,384],[224,320],[480,320],[544,384],[832,384],[896,320],[960,320],[1024,384]], '#EC4899', 4);
+          // 贯穿上下的无缝垂直总线 (x=128, 512, 896)
+          drawTrace([[128,0],[128,256],[192,320],[192,512],[128,576],[128,1024]], '#0EA5E9', 5);
+          drawTrace([[512,0],[512,192],[576,256],[576,704],[512,768],[512,1024]], '#00E5FF', 6);
+          drawTrace([[896,0],[896,128],[832,192],[832,448],[896,512],[896,1024]], '#A855F7', 4.5);
+
+          // 4 颗黑曜石 IC 处理器芯片封装块 + 金属引脚
+          [[256, 384], [768, 256], [320, 768], [768, 768]].forEach(([cx, cy], idx) => {
+            ctx.fillStyle = '#0F1A2E'; ctx.fillRect(cx - 54, cy - 54, 108, 108);
+            ctx.strokeStyle = idx % 2 === 0 ? '#00E5FF' : '#A855F7'; ctx.lineWidth = 3;
+            ctx.strokeRect(cx - 54, cy - 54, 108, 108);
+            eCtx.strokeStyle = idx % 2 === 0 ? 'rgba(0,229,255,0.65)' : 'rgba(168,85,247,0.65)'; eCtx.lineWidth = 3;
+            eCtx.strokeRect(cx - 54, cy - 54, 108, 108);
+            // 引脚
+            ctx.fillStyle = '#F59E0B';
+            for (let p = -36; p <= 36; p += 18) {
+              ctx.fillRect(cx + p - 4, cy - 66, 8, 12); ctx.fillRect(cx + p - 4, cy + 54, 8, 12);
+              ctx.fillRect(cx - 66, cy + p - 4, 12, 8); ctx.fillRect(cx + 54, cy + p - 4, 12, 8);
+            }
+            // 芯片中央发光微核心
+            ctx.fillStyle = idx % 2 === 0 ? '#00E5FF' : '#EC4899';
+            ctx.fillRect(cx - 16, cy - 16, 32, 32);
+            eCtx.fillStyle = idx % 2 === 0 ? '#00E5FF' : '#EC4899';
+            eCtx.fillRect(cx - 16, cy - 16, 32, 32);
+          });
+
+          // 镀金焊盘与发光数据过孔
+          [[192,128],[448,192],[768,128],[192,576],[576,256],[576,704],[832,448],[320,832],[640,896],[128,256],[896,512]].forEach(([vx, vy], i) => {
+            drawVia(vx, vy, 11, i % 3 === 0 ? '#F59E0B' : (i % 2 === 0 ? '#00E5FF' : '#EC4899'), true);
+          });
+
+        } else if (tId === 'quantum_hex') {
+          // 2. 量子蜂巢装甲：无缝平铺六边形深钛金属装甲板 + 发光量子青紫缝隙脉络 + 高科技节点标
+          roughness = 0.42; metalness = 0.44; emissiveIntensity = 0.68;
+          ctx.fillStyle = '#050B16'; ctx.fillRect(0, 0, S, S);
+
+          const cols = 8, rows = 8;
+          const stepX = S / cols; // 128
+          const stepY = S / rows; // 128
+          const drawHexAt = (cx, cy, cellSeed) => {
+            const rx = stepX * 0.49;
+            const ry = stepY * 0.56;
+            const makeHexPath = (c, scale) => {
+              c.beginPath();
+              for (let k = 0; k < 6; k++) {
+                const a = (k / 6) * Math.PI * 2 - Math.PI / 2;
+                const px = cx + Math.cos(a) * rx * scale;
+                const py = cy + Math.sin(a) * ry * scale;
+                if (k === 0) c.moveTo(px, py); else c.lineTo(px, py);
+              }
+              c.closePath();
+            };
+
+            const isAccentCell = (cellSeed % 7 === 0);
+            const isPurpleCell = (cellSeed % 11 === 0);
+            const plateShade = (cellSeed % 3 === 0) ? '#111D33' : ((cellSeed % 3 === 1) ? '#0D1729' : '#0A1221');
+
+            // 装甲本体填充与内倒角高光
+            makeHexPath(ctx, 0.92);
+            ctx.fillStyle = plateShade; ctx.fill();
+            ctx.strokeStyle = isPurpleCell ? '#A855F7' : (isAccentCell ? '#00E5FF' : 'rgba(56, 189, 248, 0.42)');
+            ctx.lineWidth = (isAccentCell || isPurpleCell) ? 4.5 : 2.5;
+            ctx.stroke();
+
+            // 同步绘入缝隙霓虹发光通道
+            makeHexPath(eCtx, 0.92);
+            eCtx.strokeStyle = isPurpleCell ? '#A855F7' : (isAccentCell ? '#00E5FF' : 'rgba(0, 229, 255, 0.22)');
+            eCtx.lineWidth = (isAccentCell || isPurpleCell) ? 4.5 : 2.0;
+            eCtx.stroke();
+
+            // 内层金属机械折线饰边
+            makeHexPath(ctx, 0.72);
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)'; ctx.lineWidth = 2; ctx.stroke();
+
+            if (isAccentCell || isPurpleCell) {
+              const coreCol = isPurpleCell ? '#C084FC' : '#38BDF8';
+              makeHexPath(ctx, 0.28); ctx.fillStyle = coreCol; ctx.fill();
+              makeHexPath(eCtx, 0.28); eCtx.fillStyle = coreCol; eCtx.fill();
+            }
+          };
+
+          // 为保证边缘 100% 无缝平铺，多画一圈越界中心点
+          for (let r = -1; r <= rows + 1; r++) {
+            const offsetX = (((r % 2) + 2) % 2 === 1) ? stepX * 0.5 : 0;
+            for (let c = -1; c <= cols + 1; c++) {
+              const cx = c * stepX + offsetX;
+              const cy = r * stepY;
+              const wrappedR = ((r % rows) + rows) % rows;
+              const wrappedC = ((c % cols) + cols) % cols;
+              const seed = wrappedR * 13 + wrappedC * 5 + 3;
+              drawHexAt(cx, cy, seed);
+            }
+          }
+
+        } else if (tId === 'neon_monopoly') {
+          // 3. 霓虹都会棋盘：专为赛博大富翁打造的曜石/钢蓝大棋盘格 + 暗金双边框 + 齿轮准星与扇区编号
+          roughness = 0.38; metalness = 0.28; emissiveIntensity = 0.54;
+          const cell = 256; // 4x4 大富翁棋盘砖
+          const labels = ['GEAR-01', 'CYBER-02', 'HOLO-03', 'NEO-04', 'CORE-05', 'FLUX-06', 'NODE-07', 'APEX-08'];
+          for (let gy = 0; gy < 4; gy++) {
+            for (let gx = 0; gx < 4; gx++) {
+              const x = gx * cell, y = gy * cell;
+              const isAlt = (gx + gy) % 2 === 0;
+              ctx.fillStyle = isAlt ? '#0A1120' : '#121E36';
+              ctx.fillRect(x, y, cell, cell);
+
+              // 外侧微光霓虹棋盘线
+              ctx.strokeStyle = isAlt ? 'rgba(0, 229, 255, 0.42)' : 'rgba(245, 158, 11, 0.38)';
+              ctx.lineWidth = 3;
+              ctx.strokeRect(x + 3, y + 3, cell - 6, cell - 6);
+              eCtx.strokeStyle = isAlt ? 'rgba(0, 229, 255, 0.30)' : 'rgba(245, 158, 11, 0.28)';
+              eCtx.lineWidth = 3;
+              eCtx.strokeRect(x + 3, y + 3, cell - 6, cell - 6);
+
+              // 内层细格与 L 型科技折角
+              ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)'; ctx.lineWidth = 2;
+              ctx.strokeRect(x + 22, y + 22, cell - 44, cell - 44);
+              const cornerCol = isAlt ? '#00E5FF' : '#F59E0B';
+              [ctx, eCtx].forEach(c => {
+                c.strokeStyle = cornerCol; c.lineWidth = 4;
+                // 4个角科技折线
+                [[x+14,y+44,x+14,y+14,x+44,y+14],[x+cell-44,y+14,x+cell-14,y+14,x+cell-14,y+44],
+                 [x+14,y+cell-44,x+14,y+cell-14,x+44,y+cell-14],[x+cell-44,y+cell-14,x+cell-14,y+cell-14,x+cell-14,y+cell-44]]
+                .forEach(a => { c.beginPath(); c.moveTo(a[0],a[1]); c.lineTo(a[2],a[3]); c.lineTo(a[4],a[5]); c.stroke(); });
+              });
+
+              // 中央大富翁机械齿轮暗纹圆环
+              ctx.strokeStyle = isAlt ? 'rgba(0,229,255,0.14)' : 'rgba(245,158,11,0.14)';
+              ctx.lineWidth = 5;
+              ctx.beginPath(); ctx.arc(x + cell / 2, y + cell / 2, 54, 0, Math.PI * 2); ctx.stroke();
+              ctx.setLineDash([12, 10]);
+              ctx.beginPath(); ctx.arc(x + cell / 2, y + cell / 2, 72, 0, Math.PI * 2); ctx.stroke();
+              ctx.setLineDash([]);
+
+              // 扇区科技编号
+              ctx.fillStyle = isAlt ? 'rgba(103, 232, 249, 0.42)' : 'rgba(253, 230, 138, 0.42)';
+              ctx.font = 'bold 20px monospace';
+              ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+              ctx.fillText(labels[(gy * 4 + gx) % labels.length], x + cell / 2, y + cell / 2);
+            }
+          }
+
+        } else if (tId === 'cyber_asphalt') {
+          // 4. 雨夜湿润柏油：赛博夜之城微湿沥青街区 + 霓虹反光水洼 + 警示标线与科技井盖
+          roughness = 0.28; metalness = 0.24; emissiveIntensity = 0.58;
+          ctx.fillStyle = '#121620'; ctx.fillRect(0, 0, S, S);
+          // 沥青微颗粒质感（确定性伪随机，保证风格一致）
+          let seed = 1337;
+          const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+          for (let i = 0; i < 6500; i++) {
+            const px = rand() * S, py = rand() * S;
+            const lum = 14 + Math.floor(rand() * 24);
+            ctx.fillStyle = `rgb(${lum},${lum + 3},${lum + 10})`;
+            ctx.fillRect(px, py, 3, 3);
+          }
+          // 都市水泥/柏油板块缝隙 (512px)
+          ctx.strokeStyle = 'rgba(0, 0, 0, 0.65)'; ctx.lineWidth = 6;
+          [0, 512].forEach(p => {
+            ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, S); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(S, p); ctx.stroke();
+          });
+          // 工业黄黑赛博警示导流条
+          ctx.fillStyle = 'rgba(245, 158, 11, 0.26)';
+          for (let i = 0; i < S; i += 64) {
+            ctx.fillRect(i + 8, 502, 34, 8);
+            ctx.fillRect(502, i + 8, 8, 34);
+          }
+          // 赛博机械圆形排水井盖
+          [[256, 256], [768, 768]].forEach(([mx, my]) => {
+            ctx.fillStyle = '#1C2230'; ctx.beginPath(); ctx.arc(mx, my, 44, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#334155'; ctx.lineWidth = 5; ctx.stroke();
+            ctx.strokeStyle = 'rgba(0,229,255,0.35)'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(mx, my, 30, 0, Math.PI * 2); ctx.stroke();
+          });
+          // 雨夜霓虹反光水洼（柔和青蓝、洋红、琥珀倒影光斑，同步写入自发光通道！）
+          [
+            { x: 240, y: 740, r: 155, col: '0, 229, 255' },
+            { x: 760, y: 270, r: 165, col: '236, 72, 153' },
+            { x: 640, y: 610, r: 120, col: '168, 85, 247' },
+            { x: 350, y: 360, r: 110, col: '245, 158, 11' }
+          ].forEach(pw => {
+            [ctx, eCtx].forEach((c, isE) => {
+              const pg = c.createRadialGradient(pw.x, pw.y, 12, pw.x, pw.y, pw.r);
+              pg.addColorStop(0, `rgba(${pw.col}, ${isE ? 0.42 : 0.34})`);
+              pg.addColorStop(0.55, `rgba(${pw.col}, ${isE ? 0.16 : 0.14})`);
+              pg.addColorStop(1, `rgba(${pw.col}, 0.0)`);
+              c.fillStyle = pg;
+              c.beginPath(); c.ellipse(pw.x, pw.y, pw.r, pw.r * 0.72, 0.35, 0, Math.PI * 2); c.fill();
+            });
+          });
+
+        } else {
+          // 5. 经典蓝图网格 (blueprint)
+          roughness = 0.88; metalness = 0.10; emissiveIntensity = 0.0;
+          ctx.fillStyle = colorHex || '#0B192C'; ctx.fillRect(0, 0, S, S);
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.16)'; ctx.lineWidth = 3;
+          for (let i = 0; i <= S; i += 64) {
+            ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, S); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(S, i); ctx.stroke();
+          }
         }
-        const tex = new THREE.CanvasTexture(cvs);
-        tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(rep, rep);
-        return tex;
+
+        const mapTex = new THREE.CanvasTexture(cvs);
+        mapTex.wrapS = mapTex.wrapT = THREE.RepeatWrapping;
+        mapTex.repeat.set(rep, rep);
+        mapTex.anisotropy = 8;
+
+        let emissiveMap = null;
+        if (emissiveIntensity > 0) {
+          emissiveMap = new THREE.CanvasTexture(eCvs);
+          emissiveMap.wrapS = emissiveMap.wrapT = THREE.RepeatWrapping;
+          emissiveMap.repeat.set(rep, rep);
+          emissiveMap.anisotropy = 8;
+        }
+
+        const mat = new THREE.MeshStandardMaterial({
+          map: mapTex,
+          emissive: emissiveMap ? new THREE.Color(0xFFFFFF) : new THREE.Color(0x000000),
+          emissiveMap,
+          emissiveIntensity,
+          roughness,
+          metalness
+        });
+        groundThemeCache[cacheKey] = mat;
+        return mat;
+      }
+
+      function createProceduralGroundTexture(colorHex = '#0B192C', rep = 14) {
+        return createThemedGroundMaterial('blueprint', colorHex, rep).map;
       }
 
       let defaultWinTex = null;
@@ -9195,12 +9474,16 @@
         animatedPropEntries = [];
 
         const gCfg = mapProject.textures.ground || {};
-        const gMap = gCfg.dataUrl
-          ? getCachedTexture(gCfg.dataUrl, gCfg.repeatX || 14, gCfg.repeatY || 14)
-          : createProceduralGroundTexture(mapProject.atmosphere.groundColor, gCfg.repeatX || 14);
+        const gRep = gCfg.repeatX || 14;
+        const gMat = gCfg.dataUrl
+          ? new THREE.MeshStandardMaterial({
+              map: getCachedTexture(gCfg.dataUrl, gRep, gCfg.repeatY || gRep),
+              roughness: 0.88, metalness: 0.1
+            })
+          : createThemedGroundMaterial(mapProject.atmosphere.groundTheme || 'blueprint', mapProject.atmosphere.groundColor, gRep);
         const groundMesh = new THREE.Mesh(
           new THREE.PlaneGeometry(280, 280),
-          new THREE.MeshStandardMaterial({ map: gMap, roughness: 0.88, metalness: 0.1 })
+          gMat
         );
         groundMesh.rotation.x = -Math.PI / 2;
         groundMesh.position.y = -0.5;
@@ -9433,6 +9716,30 @@
       }
 
       function editorSetRoadWidth(val) { mapProject.roadWidth = parseFloat(val) || 1.35; hasUserEditedProject = true; rebuildRoadAndTilesOnly(); }
+      function syncGroundThemeButtons() {
+        const cur = (mapProject.atmosphere && mapProject.atmosphere.groundTheme) || 'blueprint';
+        document.querySelectorAll('.ed-ground-theme-btn').forEach(btn => {
+          const isAct = btn.getAttribute('data-ground-theme') === cur;
+          btn.style.background = isAct ? 'rgba(0, 229, 255, 0.22)' : '';
+          btn.style.boxShadow = isAct ? '0 0 12px rgba(0, 229, 255, 0.45)' : '';
+          btn.style.fontWeight = isAct ? '900' : '';
+        });
+      }
+
+      function editorSetGroundTheme(themeId) {
+        if (!mapProject.atmosphere) mapProject.atmosphere = {};
+        mapProject.atmosphere.groundTheme = themeId || 'blueprint';
+        // 切换主题地板时自动清除自定义上传地表图，确保所选主题即刻生效！
+        if (mapProject.textures && mapProject.textures.ground) {
+          mapProject.textures.ground.dataUrl = null;
+        }
+        hasUserEditedProject = true;
+        rebuildPropsAndGroundOnly();
+        refreshEditorTexThumbs();
+        syncGroundThemeButtons();
+        playSound('click');
+      }
+
       function editorSetPropKind(kind, btnEl) {
         editorPropKind = kind;
         document.querySelectorAll('[data-prop-kind]').forEach(b => b.classList.remove('active'));
@@ -9485,6 +9792,7 @@
         setVal('ed-sun-color', a.sunColor || '#FFF4D6');
         setVal('ed-fog-color', a.fogColor || '#0B192C');
         setVal('ed-ground-color', a.groundColor || '#0B192C');
+        syncGroundThemeButtons();
         setVal('ed-roadline-color', a.roadLineColor || '#00E5FF');
         const cs = document.getElementById('ed-chk-shadows'); if (cs) cs.checked = (a.shadowsEnabled !== false);
         const cp = document.getElementById('ed-chk-ptlights'); if (cp) cp.checked = (a.pointLightsEnabled !== false);
@@ -13659,7 +13967,7 @@
         openEditorFromMenu, enterEditorMode, exitEditorAndPlay,
         editorSetTab, editorSetTileBrush, editorSetGridSnap, editorClearTilesAndRoads, editorClearLinksOnly, editorCloseLoop,
         editorLoadPresetCount, editorApplyRoadTemplate, editorSetRoadWidth,
-        editorSetPropKind, editorSetPropScale, editorSetPropTexSlot, editorRotateGhost,
+        editorSetPropKind, editorSetPropScale, editorSetPropTexSlot, editorRotateGhost, editorSetGroundTheme,
         editorClearProps, editorAutoPopulateProps, editorResetDefault, editorDeleteSelected,
         edUpdateTile, edFocusPortalTile, edRemoveLink, edSelectLink, edAddCurveCtrlPoint, edRemoveCurveCtrlPoint,
         edFlattenLink, edUpdateCurveCtrl, edApplyPresetCurve, edSetLinkCurve,

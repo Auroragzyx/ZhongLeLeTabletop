@@ -80,3 +80,17 @@
     4. **🪐 浮空星环厦（`holo_orbital_citadel`）**：底部磁悬浮发射台与脉动反重力光锥、彻底悬浮于半空上下呼吸漂浮的六棱菱形未来堡垒、22° 倾斜行星级全息星环、3 架高速绕楼巡航的侦察无人机及旋转全息顶冠。
 - **双光影实机验收（`verify_holo_buildings.py`）**：
   - 在纯本地 `file://` 协议下分别完成「赛博霓虹夜」与「正午晴空」双光影实机验证（控制台 0 报错），生成实机展示图 `assets/screenshot_holo_buildings_night.png` 与 `assets/screenshot_holo_buildings_day.png`。
+
+---
+
+## 六、可随时切换的 4 款科幻赛博大富翁「🗺️ 主题地板」（接入「🏙️ 大楼与布景」）
+
+- **一键热替换与工程持久化（`editorSetGroundTheme` / `createThemedGroundMaterial`）**：
+  - 在「🏙️ 大楼与布景」底部面板新增 **「🗺️ 主题地板」** 快捷切换条，支持在 4 款全新 `1024×1024` 无缝 PBR + 自发光通道（`emissiveMap`）科幻主题地板与原版经典蓝图间 0.05 秒一键热切换（自动持久化至 `mapProject.atmosphere.groundTheme` 并随地图导出）：
+    1. **⚡ 赛博电路（`cyber_circuit`）**：午夜黑曜石硅晶底板、45° 周期无缝发光青紫铜箔总线、黑曜石 IC 处理器芯片矩阵与镀金过孔焊盘；
+    2. **⬡ 量子蜂巢（`quantum_hex`）**：100% 周期无缝六边形深钛金属装甲板、青紫霓虹量子缝隙脉络与高亮能量核心节点；
+    3. **🏙️ 霓虹棋盘（`neon_monopoly`）**：专为赛博大富翁打造的曜石/钢蓝交错棋盘砖、暗金/霓虹青双边框与机械齿轮暗纹及扇区标号；
+    4. **🌧️ 雨夜柏油（`cyber_asphalt`）**：赛博夜之城湿润沥青颗粒路面、青/粉/紫/金霓虹倒影水洼、警示标线与机械排水井盖；
+    5. **📐 经典蓝图（`blueprint`）**：保留原版蓝图方格，随时可一键切回。
+- **实机对比验收（`verify_ground_themes.py`）**：
+  - 在纯本地 `file://` 协议下依次点击切换 4 款主题地板并校验 0 报错，生成四宫格全景对比图 `assets/screenshot_ground_themes_4in1.png` 与赛博电路实机主图 `assets/screenshot_ground_themes_showcase.png`。
