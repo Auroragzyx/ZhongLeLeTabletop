@@ -1665,6 +1665,10 @@
               <button class="cs2-tool-chip" data-prop-kind="mall" onclick="TycoonApp.editorSetPropKind('mall', this)"><span>🏛️</span><span>商业综合体</span></button>
               <button class="cs2-tool-chip" data-prop-kind="tower" onclick="TycoonApp.editorSetPropKind('tower', this)"><span>🗼</span><span>信号高塔</span></button>
               <button class="cs2-tool-chip" data-prop-kind="factory" onclick="TycoonApp.editorSetPropKind('factory', this)"><span>🏭</span><span>齿轮工坊</span></button>
+              <button class="cs2-tool-chip" data-prop-kind="holo_quantum_tower" onclick="TycoonApp.editorSetPropKind('holo_quantum_tower', this)" style="border-color:rgba(0,229,255,0.55); box-shadow:inset 0 0 10px rgba(0,229,255,0.18);"><span>🌌</span><span style="color:#67E8F9;">全息量子塔</span></button>
+              <button class="cs2-tool-chip" data-prop-kind="holo_matrix_plaza" onclick="TycoonApp.editorSetPropKind('holo_matrix_plaza', this)" style="border-color:rgba(236,72,153,0.55); box-shadow:inset 0 0 10px rgba(236,72,153,0.18);"><span>💠</span><span style="color:#F9A8D4;">全息魔方厦</span></button>
+              <button class="cs2-tool-chip" data-prop-kind="holo_helix_spire" onclick="TycoonApp.editorSetPropKind('holo_helix_spire', this)" style="border-color:rgba(16,185,129,0.55); box-shadow:inset 0 0 10px rgba(16,185,129,0.18);"><span>🧬</span><span style="color:#6EE7B7;">螺旋基因塔</span></button>
+              <button class="cs2-tool-chip" data-prop-kind="holo_orbital_citadel" onclick="TycoonApp.editorSetPropKind('holo_orbital_citadel', this)" style="border-color:rgba(245,158,11,0.55); box-shadow:inset 0 0 10px rgba(245,158,11,0.18);"><span>🪐</span><span style="color:#FDE68A;">浮空星环厦</span></button>
               <button class="cs2-tool-chip" data-prop-kind="tree" onclick="TycoonApp.editorSetPropKind('tree', this)"><span>🌲</span><span>能量松树</span></button>
               <button class="cs2-tool-chip" data-prop-kind="park_tree" onclick="TycoonApp.editorSetPropKind('park_tree', this)"><span>🌳</span><span>公园阔叶树</span></button>
               <button class="cs2-tool-chip" data-prop-kind="fountain" onclick="TycoonApp.editorSetPropKind('fountain', this)"><span>⛲</span><span>齿轮喷泉</span></button>
@@ -7631,6 +7635,10 @@
         mall:       { label: '商业综合体', isBuilding: true, w: 4.0, h: 4.5, d: 3.2, color: '#F59E0B' },
         tower:      { label: '信号高塔',   isBuilding: true, w: 1.6, h: 11.0, d: 1.6, color: '#EC4899' },
         factory:    { label: '齿轮工坊',   isBuilding: true, w: 3.4, h: 3.2, d: 3.4, color: '#F97316' },
+        holo_quantum_tower:   { label: '全息量子塔', isBuilding: true, isHoloBuilding: true, w: 3.2, h: 10.8, d: 3.2, color: '#00E5FF' },
+        holo_matrix_plaza:    { label: '全息魔方厦', isBuilding: true, isHoloBuilding: true, w: 4.2, h: 9.4,  d: 4.2, color: '#EC4899' },
+        holo_helix_spire:     { label: '螺旋基因塔', isBuilding: true, isHoloBuilding: true, w: 3.0, h: 12.0, d: 3.0, color: '#10B981' },
+        holo_orbital_citadel: { label: '浮空星环厦', isBuilding: true, isHoloBuilding: true, w: 4.4, h: 10.4, d: 4.4, color: '#F59E0B' },
         tree:       { label: '能量松树',   isBuilding: false, w: 1.6, h: 3.0, d: 1.6, color: '#10B981' },
         park_tree:  { label: '公园阔叶树', isBuilding: false, w: 1.8, h: 2.8, d: 1.8, color: '#22C55E' },
         fountain:   { label: '齿轮喷泉',   isBuilding: false, w: 3.5, h: 3.5, d: 3.5, color: '#38BDF8' },
@@ -7843,6 +7851,7 @@
       let missileTargetingState = null;   // { cardIdx, targets, cursor, prevCam }
       let currentShopInventory = [];
       let animatedTrapEntries = [];
+      let animatedPropEntries = [];
       let hazardStripeTex = null;
       let itemTargetingState = null;
       let targetHighlightMeshes = [];
@@ -8019,6 +8028,114 @@
         });
       }
 
+      // 动态科幻全息影像大楼专属程序化贴图生成器（零外部依赖，兼容 file:// 离线直出）
+      function createHoloFacadeTexture(accentHexStr, variant = 'matrix') {
+        const cvs = document.createElement('canvas');
+        cvs.width = 512; cvs.height = 512;
+        const ctx = cvs.getContext('2d');
+        const col = new THREE.Color(accentHexStr || '#00E5FF');
+        const r = Math.round(col.r * 255), g = Math.round(col.g * 255), b = Math.round(col.b * 255);
+        const rgb = `${r},${g},${b}`;
+
+        ctx.clearRect(0, 0, 512, 512);
+        // 细腻赛博全息横纵网格与扫频条纹
+        ctx.fillStyle = `rgba(${rgb}, 0.14)`;
+        ctx.fillRect(0, 0, 512, 512);
+        for (let y = 0; y < 512; y += 8) {
+          ctx.fillStyle = (y % 32 === 0) ? `rgba(${rgb}, 0.42)` : `rgba(${rgb}, 0.12)`;
+          ctx.fillRect(0, y, 512, (y % 32 === 0) ? 3 : 1);
+        }
+        // 竖向数据流光柱与矩阵代码格
+        for (let x = 0; x < 512; x += 32) {
+          ctx.fillStyle = `rgba(${rgb}, 0.24)`;
+          ctx.fillRect(x, 0, 2, 512);
+          const seed = ((x * 73) % 19) / 19;
+          const barY = Math.floor(seed * 360);
+          const barH = 48 + (x % 96);
+          const grad = ctx.createLinearGradient(0, barY, 0, barY + barH);
+          grad.addColorStop(0, `rgba(255,255,255,0.0)`);
+          grad.addColorStop(0.75, `rgba(${rgb}, 0.85)`);
+          grad.addColorStop(1, `rgba(255,255,255,0.95)`);
+          ctx.fillStyle = grad;
+          ctx.fillRect(x + 8, barY, 14, barH);
+          if (variant === 'hex') {
+            ctx.strokeStyle = `rgba(255,255,255,0.45)`;
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x + 6, (barY + 180) % 440, 20, 20);
+          }
+        }
+        // 两道高亮水平流光扫描带（随 offset.y 向上流动产生扫描波感！）
+        [110, 360].forEach(sy => {
+          const sg = ctx.createLinearGradient(0, sy - 26, 0, sy + 26);
+          sg.addColorStop(0, `rgba(${rgb}, 0.0)`);
+          sg.addColorStop(0.5, `rgba(255,255,255,0.72)`);
+          sg.addColorStop(1, `rgba(${rgb}, 0.0)`);
+          ctx.fillStyle = sg;
+          ctx.fillRect(0, sy - 26, 512, 52);
+        });
+        const tex = new THREE.CanvasTexture(cvs);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.anisotropy = 4;
+        return tex;
+      }
+
+      function createHoloBannerTexture(accentHexStr, labelText = 'NEO-METROPOLIS // HOLO-NET 2099') {
+        const cvs = document.createElement('canvas');
+        cvs.width = 1024; cvs.height = 256;
+        const ctx = cvs.getContext('2d');
+        const col = new THREE.Color(accentHexStr || '#EC4899');
+        const r = Math.round(col.r * 255), g = Math.round(col.g * 255), b = Math.round(col.b * 255);
+        const rgb = `${r},${g},${b}`;
+
+        ctx.clearRect(0, 0, 1024, 256);
+        const bg = ctx.createLinearGradient(0, 0, 0, 256);
+        bg.addColorStop(0, `rgba(${rgb}, 0.05)`);
+        bg.addColorStop(0.18, `rgba(${rgb}, 0.34)`);
+        bg.addColorStop(0.82, `rgba(${rgb}, 0.34)`);
+        bg.addColorStop(1, `rgba(${rgb}, 0.05)`);
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, 1024, 256);
+
+        // 上下发光边框与扫描细纹
+        ctx.fillStyle = `rgba(255,255,255,0.92)`;
+        ctx.fillRect(0, 18, 1024, 6);
+        ctx.fillRect(0, 232, 1024, 6);
+        for (let y = 28; y < 228; y += 6) {
+          ctx.fillStyle = `rgba(255,255,255,0.08)`;
+          ctx.fillRect(0, y, 1024, 2);
+        }
+
+        // 科技频谱音波柱与装饰块
+        for (let i = 0; i < 32; i++) {
+          const h = 24 + ((i * 37) % 72);
+          ctx.fillStyle = (i % 3 === 0) ? `rgba(255,255,255,0.72)` : `rgba(${rgb}, 0.85)`;
+          ctx.fillRect(22 + i * 14, 212 - h, 8, h);
+          ctx.fillRect(540 + i * 14, 212 - ((h * 1.1) % 86), 8, (h * 1.1) % 86);
+        }
+
+        // 赛博全息标语大字
+        ctx.font = '900 54px "Segoe UI", monospace, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.shadowColor = `rgb(${rgb})`;
+        ctx.shadowBlur = 18;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillText(labelText, 512, 108);
+        ctx.shadowBlur = 0;
+
+        // 底部科技编号条
+        ctx.font = 'bold 24px monospace';
+        ctx.fillStyle = `rgba(255,255,255,0.85)`;
+        ctx.fillText('▲ QUANTUM STREAM ACTIVE   ◆ SECTOR-09   ● LIVE HOLOGRAM', 512, 178);
+
+        const tex = new THREE.CanvasTexture(cvs);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.ClampToEdgeWrapping;
+        tex.anisotropy = 4;
+        return tex;
+      }
+
       function createPropMesh(propData, isGhost = false) {
         const spec = PROP_CATALOG[propData.kind] || PROP_CATALOG.skyscraper;
         const grp = new THREE.Group();
@@ -8036,7 +8153,323 @@
         const opacity = isGhost ? 0.55 : 1.0;
         const transparent = isGhost;
 
-        if (spec.isBuilding) {
+        if (spec.isHoloBuilding) {
+          const accentHex = propData.colorHex || spec.color;
+          const accent = new THREE.Color(accentHex);
+          const secondAccent = accent.clone().offsetHSL(0.14, 0.05, 0.06);
+          const darkMetalMat = new THREE.MeshStandardMaterial({
+            color: 0x111827, metalness: 0.82, roughness: 0.28, transparent: isGhost, opacity: isGhost ? 0.5 : 1.0
+          });
+          const neonFrameMat = new THREE.MeshStandardMaterial({
+            color: accent, emissive: accent, emissiveIntensity: 1.15, metalness: 0.45, roughness: 0.2, transparent: isGhost, opacity: isGhost ? 0.55 : 1.0
+          });
+          const holoAdditiveMat = (mapTex, colObj, op = 0.72) => new THREE.MeshBasicMaterial({
+            color: colObj || accent,
+            map: mapTex || null,
+            transparent: true,
+            opacity: isGhost ? op * 0.48 : op,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            side: THREE.DoubleSide
+          });
+          const phase = ((propData.x || 0) * 0.37 + (propData.z || 0) * 0.53) % (Math.PI * 2);
+
+          if (propData.kind === 'holo_quantum_tower') {
+            // 1. 全息量子塔：八角暗金阶梯基座 + 四外骨骼霓虹光柱 + 流动数据流幕墙 + 3道上升扫频环 + 楼顶悬空量子星核双陀螺仪
+            const basePlinth = new THREE.Mesh(new THREE.CylinderGeometry(2.05, 2.35, 0.75, 8), darkMetalMat);
+            basePlinth.position.y = -0.12;
+            const baseRing = new THREE.Mesh(new THREE.TorusGeometry(2.12, 0.075, 10, 8), neonFrameMat);
+            baseRing.rotation.x = Math.PI / 2; baseRing.position.y = 0.26;
+            grp.add(basePlinth, baseRing);
+
+            // 内核深空结构塔身（保证正午强光下也有扎实高级的暗金剪影！）
+            const innerCore = new THREE.Mesh(
+              new THREE.CylinderGeometry(1.15, 1.48, 7.6, 8),
+              new THREE.MeshStandardMaterial({
+                color: 0x0B1221, emissive: accent, emissiveIntensity: 0.16,
+                metalness: 0.75, roughness: 0.22, transparent: isGhost, opacity: isGhost ? 0.5 : 0.96
+              })
+            );
+            innerCore.position.y = 4.05;
+            grp.add(innerCore);
+
+            // 四根斜切外骨骼发光棱柱框架
+            for (let k = 0; k < 4; k++) {
+              const ang = (k / 4) * Math.PI * 2 + Math.PI / 4;
+              const strut = new THREE.Mesh(new THREE.BoxGeometry(0.24, 8.2, 0.28), darkMetalMat);
+              strut.position.set(Math.cos(ang) * 1.56, 4.15, Math.sin(ang) * 1.56);
+              strut.rotation.y = -ang;
+              const glowStrip = new THREE.Mesh(new THREE.BoxGeometry(0.08, 8.0, 0.08), neonFrameMat);
+              glowStrip.position.set(Math.cos(ang) * 1.68, 4.15, Math.sin(ang) * 1.68);
+              grp.add(strut, glowStrip);
+            }
+
+            // 动态流动全息扫描幕墙外罩（AdditiveBlending + 实时滚动 offset.y）
+            const flowTex = createHoloFacadeTexture(accentHex, 'matrix');
+            const holoShell = new THREE.Mesh(
+              new THREE.CylinderGeometry(1.42, 1.72, 7.6, 8, 1, true),
+              holoAdditiveMat(flowTex, new THREE.Color(0xFFFFFF), 0.85)
+            );
+            holoShell.position.y = 4.05;
+            grp.add(holoShell);
+
+            // 楼顶反重力发射冠
+            const crown = new THREE.Mesh(new THREE.TorusGeometry(1.45, 0.12, 10, 8), darkMetalMat);
+            crown.rotation.x = Math.PI / 2; crown.position.y = 7.95;
+            const crownGlow = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.055, 8, 24), neonFrameMat);
+            crownGlow.rotation.x = Math.PI / 2; crownGlow.position.y = 8.02;
+            grp.add(crown, crownGlow);
+
+            // 3 道自下而上循环扫频光波环
+            const scanRings = [];
+            for (let s = 0; s < 3; s++) {
+              const srMat = holoAdditiveMat(null, accent, 0.82);
+              const sr = new THREE.Mesh(new THREE.TorusGeometry(1.78, 0.055, 8, 32), srMat);
+              sr.rotation.x = Math.PI / 2;
+              sr.position.y = 0.6 + s * 2.5;
+              grp.add(sr);
+              scanRings.push(sr);
+            }
+
+            // 楼顶悬空自转量子星核 + 双轴陀螺仪全息轨道环 + 冲天能量光束
+            const coreGroup = new THREE.Group();
+            coreGroup.position.y = 9.35;
+            const crystal = new THREE.Mesh(
+              new THREE.IcosahedronGeometry(0.62, 0),
+              new THREE.MeshStandardMaterial({ color: 0xFFFFFF, emissive: accent, emissiveIntensity: 1.5, roughness: 0.12, metalness: 0.2, transparent: isGhost, opacity: isGhost ? 0.6 : 0.95 })
+            );
+            const wireCage = new THREE.Mesh(
+              new THREE.IcosahedronGeometry(0.82, 0),
+              new THREE.MeshBasicMaterial({ color: secondAccent, wireframe: true, transparent: true, opacity: isGhost ? 0.35 : 0.78, blending: THREE.AdditiveBlending })
+            );
+            const gyro1 = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.04, 8, 36), holoAdditiveMat(null, accent, 0.85));
+            const gyro2 = new THREE.Mesh(new THREE.TorusGeometry(1.38, 0.032, 8, 36), holoAdditiveMat(null, secondAccent, 0.75));
+            gyro2.rotation.x = Math.PI / 2;
+            coreGroup.add(crystal, wireCage, gyro1, gyro2);
+
+            const skyBeam = new THREE.Mesh(
+              new THREE.CylinderGeometry(0.18, 0.68, 5.2, 16, 1, true),
+              holoAdditiveMat(null, accent, 0.24)
+            );
+            skyBeam.position.y = 10.6;
+            grp.add(coreGroup, skyBeam);
+
+            if (!isGhost) {
+              animatedPropEntries.push({ kind: 'holo_quantum_tower', group: grp, flowTex, scanRings, coreGroup, crystal, wireCage, gyro1, gyro2, skyBeam, phase });
+            }
+
+          } else if (propData.kind === 'holo_matrix_plaza') {
+            // 2. 全息魔方厦：赛博双子阶梯塔 + 悬挑空中连廊 + 3层反向旋转360°全息广告巨幕 + 楼顶浮空双重魔方阵
+            const podium = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.9, 3.8), darkMetalMat);
+            podium.position.y = -0.05;
+            const podiumTrim = new THREE.Mesh(new THREE.BoxGeometry(3.92, 0.10, 3.92), neonFrameMat);
+            podiumTrim.position.y = 0.42;
+            grp.add(podium, podiumTrim);
+
+            // 非对称赛博双子塔身 + 空中连廊
+            const flowTex = createHoloFacadeTexture(accentHex, 'hex');
+            const towerMat = new THREE.MeshStandardMaterial({
+              color: 0x0F172A, map: flowTex, emissive: accent, emissiveMap: flowTex, emissiveIntensity: 0.75,
+              metalness: 0.65, roughness: 0.26, transparent: isGhost, opacity: isGhost ? 0.5 : 1.0
+            });
+            const tLeft = new THREE.Mesh(new THREE.BoxGeometry(1.35, 6.8, 2.3), towerMat);
+            tLeft.position.set(-0.92, 3.8, 0);
+            const tRight = new THREE.Mesh(new THREE.BoxGeometry(1.35, 5.6, 2.3), towerMat);
+            tRight.position.set(0.92, 3.2, 0);
+            const bridge = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.85, 1.5), neonFrameMat);
+            bridge.position.set(0, 4.1, 0);
+            grp.add(tLeft, tRight, bridge);
+
+            // 3 层 360° 环绕动态全息巨幕广告环（正反交错旋转，赛博夜之城既视感！）
+            const bannerTex1 = createHoloBannerTexture(accentHex, 'CYBER CITY // HOLO-PLAZA 2099');
+            const bannerTex2 = createHoloBannerTexture('#00E5FF', 'GEAR TYCOON // QUANTUM EXCHANGE');
+            const bannerRings = [];
+            [
+              { r: 2.35, h: 1.05, y: 2.45, tex: bannerTex1, spd:  0.0085 },
+              { r: 2.52, h: 0.92, y: 4.55, tex: bannerTex2, spd: -0.0115 },
+              { r: 2.15, h: 0.82, y: 6.35, tex: bannerTex1, spd:  0.0145 }
+            ].forEach((bc) => {
+              const bMesh = new THREE.Mesh(
+                new THREE.CylinderGeometry(bc.r, bc.r, bc.h, 36, 1, true),
+                holoAdditiveMat(bc.tex, new THREE.Color(0xFFFFFF), 0.90)
+              );
+              bMesh.position.y = bc.y;
+              bMesh.userData.rotSpeed = bc.spd;
+              grp.add(bMesh);
+              bannerRings.push(bMesh);
+            });
+
+            // 楼顶悬空双重全息魔方阵
+            const cubeGroup = new THREE.Group();
+            cubeGroup.position.set(0, 8.35, 0);
+            const outerCube = new THREE.Mesh(
+              new THREE.BoxGeometry(1.35, 1.35, 1.35),
+              new THREE.MeshBasicMaterial({ color: accent, wireframe: true, transparent: true, opacity: isGhost ? 0.4 : 0.9, blending: THREE.AdditiveBlending })
+            );
+            const midCube = new THREE.Mesh(
+              new THREE.BoxGeometry(0.92, 0.92, 0.92),
+              holoAdditiveMat(flowTex, secondAccent, 0.62)
+            );
+            const innerGem = new THREE.Mesh(
+              new THREE.OctahedronGeometry(0.45, 0),
+              new THREE.MeshStandardMaterial({ color: 0xFFFFFF, emissive: secondAccent, emissiveIntensity: 1.6, roughness: 0.1 })
+            );
+            cubeGroup.add(outerCube, midCube, innerGem);
+            const holoCone = new THREE.Mesh(
+              new THREE.CylinderGeometry(1.1, 0.35, 1.8, 16, 1, true),
+              holoAdditiveMat(null, accent, 0.25)
+            );
+            holoCone.position.set(0, 7.6, 0);
+            grp.add(cubeGroup, holoCone);
+
+            if (!isGhost) {
+              animatedPropEntries.push({ kind: 'holo_matrix_plaza', group: grp, flowTex, bannerRings, cubeGroup, outerCube, midCube, innerGem, phase });
+            }
+
+          } else if (propData.kind === 'holo_helix_spire') {
+            // 3. 螺旋基因塔：六角发射基盘 + 中央等离子核心光柱 + 旋转3D双螺旋全息光轨与数据晶桥 + 塔尖扩散雷达脉冲波
+            const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 2.25, 0.6, 6), darkMetalMat);
+            pad.position.y = -0.2;
+            const padGlow = new THREE.Mesh(new THREE.TorusGeometry(1.75, 0.08, 8, 6), neonFrameMat);
+            padGlow.rotation.x = Math.PI / 2; padGlow.position.y = 0.14;
+            grp.add(pad, padGlow);
+
+            // 中央半透明等离子能量核心主轴
+            const coreBeam = new THREE.Mesh(
+              new THREE.CylinderGeometry(0.28, 0.42, 10.6, 16, 1, true),
+              holoAdditiveMat(null, accent, 0.55)
+            );
+            coreBeam.position.y = 5.4;
+            const innerRod = new THREE.Mesh(
+              new THREE.CylinderGeometry(0.11, 0.14, 10.8, 12),
+              new THREE.MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: isGhost ? 0.4 : 0.92 })
+            );
+            innerRod.position.y = 5.5;
+            grp.add(coreBeam, innerRod);
+
+            // 围绕中心轴旋转攀升的 3D 双螺旋全息骨架（CatmullRomCurve3 + TubeGeometry）
+            const helixGroup = new THREE.Group();
+            helixGroup.position.y = 0.25;
+            const ptsA = [], ptsB = [];
+            const steps = 28;
+            for (let k = 0; k <= steps; k++) {
+              const u = k / steps;
+              const y = u * 9.8;
+              const rad = 1.38 * (1 - u * 0.42);
+              const ang = u * Math.PI * 4.5;
+              ptsA.push(new THREE.Vector3(Math.cos(ang) * rad, y, Math.sin(ang) * rad));
+              ptsB.push(new THREE.Vector3(Math.cos(ang + Math.PI) * rad, y, Math.sin(ang + Math.PI) * rad));
+            }
+            const tubeA = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ptsA), 64, 0.085, 8, false), neonFrameMat);
+            const tubeB = new THREE.Mesh(
+              new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ptsB), 64, 0.085, 8, false),
+              new THREE.MeshStandardMaterial({ color: secondAccent, emissive: secondAccent, emissiveIntensity: 1.25, roughness: 0.2, transparent: isGhost, opacity: isGhost ? 0.55 : 1.0 })
+            );
+            helixGroup.add(tubeA, tubeB);
+
+            // 横向全息基因连接桥与发光节点晶球
+            const bridgeMat = holoAdditiveMat(null, accent, 0.72);
+            for (let k = 1; k < steps; k += 2) {
+              const p1 = ptsA[k], p2 = ptsB[k];
+              const dist = p1.distanceTo(p2);
+              const rung = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, dist, 6), bridgeMat);
+              rung.position.copy(p1).add(p2).multiplyScalar(0.5);
+              rung.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), p2.clone().sub(p1).normalize());
+              const n1 = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), new THREE.MeshBasicMaterial({ color: 0xFFFFFF }));
+              n1.position.copy(p1);
+              const n2 = n1.clone(); n2.position.copy(p2);
+              helixGroup.add(rung, n1, n2);
+            }
+            grp.add(helixGroup);
+
+            // 塔尖脉冲信号冠 + 2 道周期性向外扩张淡出的空间全息脉冲波环
+            const spireTip = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 0), neonFrameMat);
+            spireTip.position.y = 11.15;
+            grp.add(spireTip);
+            const pulseRings = [];
+            for (let p = 0; p < 2; p++) {
+              const pr = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.045, 8, 32), holoAdditiveMat(null, accent, 0.85));
+              pr.rotation.x = Math.PI / 2;
+              pr.position.y = 11.15;
+              grp.add(pr);
+              pulseRings.push(pr);
+            }
+
+            if (!isGhost) {
+              animatedPropEntries.push({ kind: 'holo_helix_spire', group: grp, helixGroup, spireTip, pulseRings, coreBeam, phase });
+            }
+
+          } else {
+            // 4. 浮空星环厦 (holo_orbital_citadel)：地面反重力发射基座 + 彻底悬浮半空的未来棱面堡垒 + 22°行星级全息光环 + 3架巡航无人机
+            const groundPad = new THREE.Mesh(new THREE.CylinderGeometry(2.15, 2.55, 0.62, 12), darkMetalMat);
+            groundPad.position.y = -0.19;
+            const padRing = new THREE.Mesh(new THREE.TorusGeometry(1.88, 0.09, 10, 24), neonFrameMat);
+            padRing.rotation.x = Math.PI / 2; padRing.position.y = 0.14;
+            const antiGravCone = new THREE.Mesh(
+              new THREE.CylinderGeometry(1.15, 1.75, 2.3, 20, 1, true),
+              holoAdditiveMat(null, new THREE.Color(0x38BDF8), 0.36)
+            );
+            antiGravCone.position.y = 1.25;
+            grp.add(groundPad, padRing, antiGravCone);
+
+            // 完全悬浮在半空中的科幻主堡垒体（上下反重力呼吸悬浮！）
+            const floatCitadel = new THREE.Group();
+            floatCitadel.position.y = 5.4;
+
+            const flowTex = createHoloFacadeTexture(accentHex, 'hex');
+            const lowerHull = new THREE.Mesh(new THREE.ConeGeometry(1.85, 2.6, 6), darkMetalMat);
+            lowerHull.rotation.x = Math.PI; lowerHull.position.y = -1.6;
+            const midDeck = new THREE.Mesh(
+              new THREE.CylinderGeometry(2.05, 1.85, 2.2, 6),
+              new THREE.MeshStandardMaterial({
+                color: 0x1E293B, map: flowTex, emissive: accent, emissiveMap: flowTex, emissiveIntensity: 0.85,
+                metalness: 0.72, roughness: 0.24, transparent: isGhost, opacity: isGhost ? 0.55 : 1.0
+              })
+            );
+            midDeck.position.y = 0.7;
+            const upperCrown = new THREE.Mesh(new THREE.ConeGeometry(1.65, 2.1, 6), darkMetalMat);
+            upperCrown.position.y = 2.85;
+            const waistGlow = new THREE.Mesh(new THREE.TorusGeometry(2.06, 0.085, 8, 6), neonFrameMat);
+            waistGlow.rotation.x = Math.PI / 2; waistGlow.position.y = -0.35;
+            const topGem = new THREE.Mesh(
+              new THREE.OctahedronGeometry(0.52, 0),
+              new THREE.MeshStandardMaterial({ color: 0xFFFFFF, emissive: accent, emissiveIntensity: 1.5, roughness: 0.1 })
+            );
+            topGem.position.y = 4.65;
+            floatCitadel.add(lowerHull, midDeck, upperCrown, waistGlow, topGem);
+
+            // 倾斜 22° 的行星级全息星环 + 3 颗高速绕楼巡航的侦察全息无人机
+            const orbitGroup = new THREE.Group();
+            orbitGroup.position.y = 0.65;
+            orbitGroup.rotation.z = 0.36;
+            orbitGroup.rotation.x = 0.18;
+            const ring1 = new THREE.Mesh(new THREE.RingGeometry(2.55, 3.05, 48), holoAdditiveMat(null, accent, 0.42));
+            ring1.rotation.x = -Math.PI / 2;
+            const ring2 = new THREE.Mesh(new THREE.TorusGeometry(3.22, 0.055, 8, 48), holoAdditiveMat(null, secondAccent, 0.85));
+            ring2.rotation.x = Math.PI / 2;
+            orbitGroup.add(ring1, ring2);
+
+            const drones = [];
+            for (let d = 0; d < 3; d++) {
+              const da = (d / 3) * Math.PI * 2;
+              const drone = new THREE.Mesh(
+                new THREE.OctahedronGeometry(0.22, 0),
+                new THREE.MeshBasicMaterial({ color: d === 0 ? 0xFFFFFF : accent })
+              );
+              drone.scale.set(0.8, 0.55, 1.7);
+              drone.position.set(Math.cos(da) * 3.22, 0.15, Math.sin(da) * 3.22);
+              drone.rotation.y = -da;
+              orbitGroup.add(drone);
+              drones.push(drone);
+            }
+            floatCitadel.add(orbitGroup);
+            grp.add(floatCitadel);
+
+            if (!isGhost) {
+              animatedPropEntries.push({ kind: 'holo_orbital_citadel', group: grp, flowTex, floatCitadel, orbitGroup, topGem, antiGravCone, phase });
+            }
+          }
+        } else if (spec.isBuilding) {
           if (!defaultWinTex) defaultWinTex = createProceduralWindowTexture();
           const finalTex = tex || defaultWinTex;
           const bMat = new THREE.MeshStandardMaterial({
@@ -8502,9 +8935,14 @@
         let count = 0;
         (mapProject.props || []).forEach(p => {
           if (count >= 8) return;
-          if (p.kind === 'lamp' || p.kind === 'fountain') {
-            const pl = new THREE.PointLight(p.kind === 'fountain' ? 0x00E5FF : (p.colorHex || 0xFDE047), 2.4, 18, 1.5);
-            pl.position.set(p.x, (p.y || 0) + (p.kind === 'fountain' ? 2.5 : 3.0), p.z);
+          const pSpec = PROP_CATALOG[p.kind];
+          if (p.kind === 'lamp' || p.kind === 'fountain' || (pSpec && pSpec.isHoloBuilding)) {
+            const pCol = p.kind === 'fountain' ? 0x00E5FF : (p.colorHex || (pSpec && pSpec.color) || 0xFDE047);
+            const pIntensity = (pSpec && pSpec.isHoloBuilding) ? 2.8 : 2.4;
+            const pDist = (pSpec && pSpec.isHoloBuilding) ? 26 : 18;
+            const pHeight = (pSpec && pSpec.isHoloBuilding) ? 5.2 : (p.kind === 'fountain' ? 2.5 : 3.0);
+            const pl = new THREE.PointLight(pCol, pIntensity, pDist, 1.5);
+            pl.position.set(p.x, (p.y || 0) + pHeight, p.z);
             pointLightsGroup.add(pl);
             count++;
           }
@@ -8754,6 +9192,7 @@
       function rebuildPropsAndGroundOnly() {
         while (cityGroup.children.length > 0) cityGroup.remove(cityGroup.children[0]);
         editorPropMeshes = [];
+        animatedPropEntries = [];
 
         const gCfg = mapProject.textures.ground || {};
         const gMap = gCfg.dataUrl
@@ -13016,6 +13455,59 @@
               if (m.material) m.material.opacity = 0.22 + pulse * 0.34;
               if (m.userData && m.userData.baseY !== undefined) m.position.y = m.userData.baseY + pulse * 0.14;
             });
+          }
+          if (animatedPropEntries.length > 0) {
+            const tSec = nowMs * 0.001;
+            for (let i = 0; i < animatedPropEntries.length; i++) {
+              const ap = animatedPropEntries[i];
+              const ph = ap.phase || 0;
+              if (ap.flowTex) ap.flowTex.offset.y = (ap.flowTex.offset.y - 0.006) % 1;
+              if (ap.kind === 'holo_quantum_tower') {
+                if (ap.coreGroup) ap.coreGroup.position.y = 9.35 + Math.sin(tSec * 2.4 + ph) * 0.24;
+                if (ap.crystal) { ap.crystal.rotation.y += 0.022; ap.crystal.rotation.x += 0.011; }
+                if (ap.wireCage) { ap.wireCage.rotation.y -= 0.015; ap.wireCage.rotation.z += 0.012; }
+                if (ap.gyro1) { ap.gyro1.rotation.x += 0.024; ap.gyro1.rotation.y += 0.018; }
+                if (ap.gyro2) { ap.gyro2.rotation.y -= 0.028; ap.gyro2.rotation.z += 0.014; }
+                if (ap.skyBeam && ap.skyBeam.material) ap.skyBeam.material.opacity = 0.18 + 0.12 * (0.5 + 0.5 * Math.sin(tSec * 3.2 + ph));
+                if (ap.scanRings) {
+                  ap.scanRings.forEach((sr, idx) => {
+                    const cycle = ((tSec * 0.34 + idx / ap.scanRings.length + ph * 0.1) % 1.0);
+                    sr.position.y = 0.45 + cycle * 7.55;
+                    const sRad = 1.0 - cycle * 0.16;
+                    sr.scale.set(sRad, sRad, 1);
+                    if (sr.material) sr.material.opacity = Math.sin(cycle * Math.PI) * 0.88;
+                  });
+                }
+              } else if (ap.kind === 'holo_matrix_plaza') {
+                if (ap.bannerRings) {
+                  ap.bannerRings.forEach((br) => { br.rotation.y += (br.userData.rotSpeed || 0.01); });
+                }
+                if (ap.cubeGroup) ap.cubeGroup.position.y = 8.35 + Math.sin(tSec * 2.2 + ph) * 0.22;
+                if (ap.outerCube) { ap.outerCube.rotation.y += 0.016; ap.outerCube.rotation.x += 0.010; }
+                if (ap.midCube) { ap.midCube.rotation.y -= 0.022; ap.midCube.rotation.z += 0.012; }
+                if (ap.innerGem) { ap.innerGem.rotation.y += 0.035; }
+              } else if (ap.kind === 'holo_helix_spire') {
+                if (ap.helixGroup) ap.helixGroup.rotation.y += 0.014;
+                if (ap.spireTip) { ap.spireTip.rotation.y -= 0.032; ap.spireTip.position.y = 11.15 + Math.sin(tSec * 3.0 + ph) * 0.15; }
+                if (ap.coreBeam && ap.coreBeam.material) ap.coreBeam.material.opacity = 0.44 + 0.20 * Math.sin(tSec * 4.0 + ph);
+                if (ap.pulseRings) {
+                  ap.pulseRings.forEach((pr, idx) => {
+                    const cyc = ((tSec * 0.55 + idx * 0.5 + ph * 0.1) % 1.0);
+                    const scP = 0.55 + cyc * 3.8;
+                    pr.scale.set(scP, scP, 1);
+                    if (pr.material) pr.material.opacity = (1.0 - cyc) * 0.85;
+                  });
+                }
+              } else if (ap.kind === 'holo_orbital_citadel') {
+                if (ap.floatCitadel) {
+                  ap.floatCitadel.position.y = 5.4 + Math.sin(tSec * 1.85 + ph) * 0.34;
+                  ap.floatCitadel.rotation.y += 0.004;
+                }
+                if (ap.orbitGroup) ap.orbitGroup.rotation.y -= 0.026;
+                if (ap.topGem) { ap.topGem.rotation.y += 0.04; ap.topGem.position.y = 4.65 + Math.sin(tSec * 3.1 + ph) * 0.14; }
+                if (ap.antiGravCone && ap.antiGravCone.material) ap.antiGravCone.material.opacity = 0.24 + 0.18 * (0.5 + 0.5 * Math.sin(tSec * 4.2 + ph));
+              }
+            }
           }
           if (animatedTrapEntries.length > 0) {
             for (let i = 0; i < animatedTrapEntries.length; i++) {
