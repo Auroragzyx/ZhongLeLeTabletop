@@ -62,6 +62,8 @@
 - **离线 `GLTFLoader` 与 `file://` 零跨域加载框架**：
   - 引入与 Three.js `r128` 100% 匹配的离线 `assets/GLTFLoader.js`，新增可扩展角色模型注册表 `GLB_CHARACTER_CONFIG` 及自动包围盒归一化挂载器 `mountNormalizedGLBTemplate`（自动统一身高至 `1.48m`、脚底精准对齐底座表面 `y=0`、水平居中、开启 2K 阴影、适配无 IBL 环境下的 PBR 柔和 PVC 手办光照提亮，并原生支持 `THREE.AnimationMixer` 骨骼动画与静态模型行走摇摆/待机呼吸动画）；
   - 通过离线 Base64 数据包脚本（`assets/models/char1_xingye.glb.js`）+ `GLTFLoader.parse(ArrayBuffer)` 实现 **本地双击 `启动游戏.bat`（`file://` 协议）100% 零 CORS 拦截秒开加载**，同时保留原始 `.glb` 文件（`assets/models/char1_xingye.glb`）用于 HTTP 模式直读；
-- **首款专业 3D 高模「星野·澈」实装验收**：
-  - 成功替换《机械大亨 3D》中 `char1`（星野·澈）的程序化模型，实测在纯 `file://` 协议下正面朝向、底座站位、身高比例、金丝眼镜与衣褶 PBR 质感均完美呈现，控制台 **0 报错**（实机截图：`assets/screenshot_glb_xingye.png`）；
-- **后续扩充**：其余 4 位角色（`绯刃·凛`、`凌·烁`、`白夜·零`、`夜枭·烬`）的 `.glb` 模型备好后，只需按相同流程注册至 `GLB_CHARACTER_CONFIG` 即可 10 秒无缝替换上线。
+- **首批 2 款专业 3D 高模实装验收**：
+  - **星野·澈（`char1`）**：`assets/models/char1_xingye.glb` + 离线包 `char1_xingye.glb.js`（`targetHeight: 1.48`）；
+  - **绯刃·凛（`char2`）**：`assets/models/char2_feiren.glb` + 离线包 `char2_feiren.glb.js`（`targetHeight: 1.54`，酒红高马尾、黑机车皮衣、露脐短裙、腿环与右手战术短匕首 100% 还原）；
+  - 实测在纯 `file://` 协议下双高模同框正面朝向、底座站位、身高齐平比例、PBR 质感与坐骑适配均完美呈现（双高模实机同框截图：`assets/screenshot_glb_xingye.png`）；
+- **后续扩充**：其余 3 位角色（`凌·烁`、`白夜·零`、`夜枭·烬`）的 `.glb` 模型备好后，只需按相同流程注册至 `GLB_CHARACTER_CONFIG` 即可快速替换上线。

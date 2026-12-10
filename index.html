@@ -10,8 +10,9 @@
   <script src="assets/GLTFLoader.js"></script>
   <!-- 5款Q版人物超清原画无痕去刘海五官贴图（离线 Data URI，file://协议原生直出） -->
   <script src="assets/characters/chibi_faces_inline.js"></script>
-  <!-- 星野·澈 (char1) 专业 3D GLB 模型离线数据包（兼容 file:// 协议无 CORS 拦截） -->
+  <!-- 星野·澈 (char1) 与 绯刃·凛 (char2) 专业 3D GLB 模型离线数据包（兼容 file:// 协议无 CORS 拦截） -->
   <script src="assets/models/char1_xingye.glb.js"></script>
+  <script src="assets/models/char2_feiren.glb.js"></script>
   <style>
     /* ========== 全局基础重置与盒模型 ========== */
     *, *::before, *::after {
@@ -10098,6 +10099,12 @@
         char1: {
           url: 'assets/models/char1_xingye.glb',
           targetHeight: 1.48,
+          yawOffset: 0,
+          yOffset: 0.0
+        },
+        char2: {
+          url: 'assets/models/char2_feiren.glb',
+          targetHeight: 1.54,
           yawOffset: 0,
           yOffset: 0.0
         }
