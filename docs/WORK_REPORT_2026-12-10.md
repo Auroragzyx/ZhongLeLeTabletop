@@ -83,14 +83,14 @@
 
 ---
 
-## 六、可随时切换的 4 款科幻赛博大富翁「🗺️ 主题地板」（接入「🏙️ 大楼与布景」）
+## 六、可随时切换的 GPU GLSL 动态特效「🗺️ 主题地板」（接入「🏙️ 大楼与布景」）
 
-- **一键热替换与工程持久化（`editorSetGroundTheme` / `createThemedGroundMaterial`）**：
-  - 在「🏙️ 大楼与布景」底部面板新增 **「🗺️ 主题地板」** 快捷切换条，支持在 4 款全新 `1024×1024` 无缝 PBR + 自发光通道（`emissiveMap`）科幻主题地板与原版经典蓝图间 0.05 秒一键热切换（自动持久化至 `mapProject.atmosphere.groundTheme` 并随地图导出）：
-    1. **⚡ 赛博电路（`cyber_circuit`）**：午夜黑曜石硅晶底板、45° 周期无缝发光青紫铜箔总线、黑曜石 IC 处理器芯片矩阵与镀金过孔焊盘；
-    2. **⬡ 量子蜂巢（`quantum_hex`）**：100% 周期无缝六边形深钛金属装甲板、青紫霓虹量子缝隙脉络与高亮能量核心节点；
-    3. **🏙️ 霓虹棋盘（`neon_monopoly`）**：专为赛博大富翁打造的曜石/钢蓝交错棋盘砖、暗金/霓虹青双边框与机械齿轮暗纹及扇区标号；
-    4. **🌧️ 雨夜柏油（`cyber_asphalt`）**：赛博夜之城湿润沥青颗粒路面、青/粉/紫/金霓虹倒影水洼、警示标线与机械排水井盖；
+- **一键热替换与工程持久化（`editorSetGroundTheme` / `ShaderMaterial` + 透明 2K 阴影层）**：
+  - 在「🏙️ 大楼与布景」底部面板新增 **「🗺️ 主题地板」** 一键实时切换栏，彻底淘汰静态贴字棋盘，引入 **GPU GLSL 自定义着色器实时动态地板**（叠加透明 `ShadowMaterial` 完整保留大楼与角色 2K 软阴影，且在正午强光与赛博夜景下均保持深邃高级质感、绝不发灰洗白）：
+    1. **🌈 霓虹流光（`neon_monopoly` · GLSL 动态着色器）**：极简深邃镜面黑曜石棋盘格、指数级软辉光霓虹灯管（亮白芯 + 冰青/电光紫/赛博玫粉三色极光斜掠流转）、沿纵横灯槽高速交错穿梭的带拖尾霓虹脉冲光束与交叉星芒；
+    2. **✨ 全息投影（`holo_projection` · 双层 3D 视差 GLSL 着色器，兼容旧 `cyber_circuit` 存档）**：空灵幽蓝全息投影沙盘基底、双尺度全息坐标网与微型十字光标、中央巨型旋转科幻战术罗盘同心刻度环、周期向外扩散的全息声呐涟漪波、旋转雷达扫描扇区，叠加悬浮 3D 全息外环与 240 颗缓慢飘升的全息光尘微粒；
+    3. **⬡ 量子蜂巢（`quantum_hex`）**：100% 周期无缝六边形深钛金属装甲板与青紫霓虹能量脉络；
+    4. **🌧️ 雨夜柏油（`cyber_asphalt`）**：赛博夜之城湿润沥青街区、霓虹倒影水洼与机械井盖；
     5. **📐 经典蓝图（`blueprint`）**：保留原版蓝图方格，随时可一键切回。
-- **实机对比验收（`verify_ground_themes.py`）**：
-  - 在纯本地 `file://` 协议下依次点击切换 4 款主题地板并校验 0 报错，生成四宫格全景对比图 `assets/screenshot_ground_themes_4in1.png` 与赛博电路实机主图 `assets/screenshot_ground_themes_showcase.png`。
+- **双光影实机验收（`verify_ground_themes.py`）**：
+  - 在纯本地 `file://` 协议下完成正午晴空与赛博霓虹夜双光影验证（0 GLSL 编译错误、0 控制台报错），生成实机高清图 `assets/screenshot_ground_neon_flow.png`、`assets/screenshot_ground_holo_projection.png` 及四宫格总览 `assets/screenshot_ground_themes_4in1.png`。

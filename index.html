@@ -1679,10 +1679,10 @@
             <div style="display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: #94A3B8; flex-wrap: wrap; gap: 8px;">
               <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                 <span style="color:#E2E8F0; font-weight:800;">🗺️ 主题地板:</span>
-                <button class="scenic-hud-btn ed-ground-theme-btn" data-ground-theme="cyber_circuit" onclick="TycoonApp.editorSetGroundTheme('cyber_circuit')" style="padding: 3px 9px; font-size: 11px; border-color: rgba(0,229,255,0.5); color: #67E8F9;">⚡ 赛博电路</button>
+                <button class="scenic-hud-btn ed-ground-theme-btn" data-ground-theme="neon_monopoly" onclick="TycoonApp.editorSetGroundTheme('neon_monopoly')" style="padding: 3px 9px; font-size: 11px; border-color: rgba(236,72,153,0.55); color: #F9A8D4;">🌈 霓虹流光</button>
+                <button class="scenic-hud-btn ed-ground-theme-btn" data-ground-theme="holo_projection" onclick="TycoonApp.editorSetGroundTheme('holo_projection')" style="padding: 3px 9px; font-size: 11px; border-color: rgba(0,229,255,0.55); color: #67E8F9;">✨ 全息投影</button>
                 <button class="scenic-hud-btn ed-ground-theme-btn" data-ground-theme="quantum_hex" onclick="TycoonApp.editorSetGroundTheme('quantum_hex')" style="padding: 3px 9px; font-size: 11px; border-color: rgba(139,92,246,0.5); color: #C4B5FD;">⬡ 量子蜂巢</button>
-                <button class="scenic-hud-btn ed-ground-theme-btn" data-ground-theme="neon_monopoly" onclick="TycoonApp.editorSetGroundTheme('neon_monopoly')" style="padding: 3px 9px; font-size: 11px; border-color: rgba(245,158,11,0.5); color: #FDE68A;">🏙️ 霓虹棋盘</button>
-                <button class="scenic-hud-btn ed-ground-theme-btn" data-ground-theme="cyber_asphalt" onclick="TycoonApp.editorSetGroundTheme('cyber_asphalt')" style="padding: 3px 9px; font-size: 11px; border-color: rgba(236,72,153,0.5); color: #F9A8D4;">🌧️ 雨夜柏油</button>
+                <button class="scenic-hud-btn ed-ground-theme-btn" data-ground-theme="cyber_asphalt" onclick="TycoonApp.editorSetGroundTheme('cyber_asphalt')" style="padding: 3px 9px; font-size: 11px; border-color: rgba(245,158,11,0.5); color: #FDE68A;">🌧️ 雨夜柏油</button>
                 <button class="scenic-hud-btn ed-ground-theme-btn" data-ground-theme="blueprint" onclick="TycoonApp.editorSetGroundTheme('blueprint')" style="padding: 3px 9px; font-size: 11px;">📐 经典蓝图</button>
                 <span style="opacity:0.45;">|</span>
                 <span>缩放: <input type="range" id="ed-prop-scale" min="0.4" max="3.0" step="0.1" value="1.0" oninput="TycoonApp.editorSetPropScale(this.value)" style="width:68px;"></span>
@@ -7788,7 +7788,7 @@
             fogDensity: 0.004,
             fogColor: '#0B192C',
             groundColor: '#0B192C',
-            groundTheme: 'cyber_circuit',
+            groundTheme: 'neon_monopoly',
             roadColor: '#1E293B',
             roadLineColor: '#00E5FF'
           }
@@ -7860,6 +7860,7 @@
       let currentShopInventory = [];
       let animatedTrapEntries = [];
       let animatedPropEntries = [];
+      let activeGroundAnim = null;
       let hazardStripeTex = null;
       let itemTargetingState = null;
       let targetHighlightMeshes = [];
@@ -7931,9 +7932,232 @@
         return tex;
       }
 
+      // GPU GLSL 实时动态主题地板着色器：🌈 霓虹流光棋盘 & ✨ 全息投影棋盘（抗强光冲白、0文字杂乱、60FPS 丝滑流光！）
+      function createNeonFlowGroundShader() {
+        const uniforms = { uTime: { value: 0.0 } };
+        const mat = new THREE.ShaderMaterial({
+          uniforms,
+          vertexShader: `
+            varying vec3 vWorldPos;
+            void main() {
+              vec4 wp = modelMatrix * vec4(position, 1.0);
+              vWorldPos = wp.xyz;
+              gl_Position = projectionMatrix * viewMatrix * wp;
+            }
+          `,
+          fragmentShader: `
+            precision highp float;
+            uniform float uTime;
+            varying vec3 vWorldPos;
+
+            float hash11(float p) {
+              p = fract(p * 0.1031);
+              p *= p + 33.33;
+              p *= p + p;
+              return fract(p);
+            }
+
+            // 赛博极光三色调色板：冰青 -> 电光紫 -> 赛博玫粉，平滑循环高级不刺眼
+            vec3 neonPalette(float t) {
+              vec3 cCyan   = vec3(0.00, 0.92, 1.00);
+              vec3 cViolet = vec3(0.56, 0.30, 1.00);
+              vec3 cPink   = vec3(1.00, 0.16, 0.56);
+              float s = fract(t) * 3.0;
+              if (s < 1.0) return mix(cCyan, cViolet, smoothstep(0.0, 1.0, s));
+              if (s < 2.0) return mix(cViolet, cPink, smoothstep(0.0, 1.0, s - 1.0));
+              return mix(cPink, cCyan, smoothstep(0.0, 1.0, s - 2.0));
+            }
+
+            void main() {
+              vec2 p = vWorldPos.xz;
+              float distFromOrigin = length(p);
+              float radialFade = 1.0 - smoothstep(55.0, 132.0, distFromOrigin);
+
+              // 大气优雅的 4.5m 镜面黑曜石棋盘格（彻底告别碎小土味贴字！）
+              float cellSize = 4.5;
+              vec2 uv = p / cellSize;
+              vec2 id = floor(uv);
+              vec2 f  = fract(uv);
+              float checker = mod(id.x + id.y, 2.0);
+
+              // 深邃镜面黑曜石玻璃基底 + 柔和格心微反光
+              vec3 baseDark  = vec3(0.020, 0.026, 0.058);
+              vec3 baseLight = vec3(0.036, 0.048, 0.098);
+              vec3 col = mix(baseDark, baseLight, checker);
+              float centerGlow = 1.0 - smoothstep(0.0, 0.72, length(f - 0.5));
+              col += mix(vec3(0.012, 0.028, 0.065), vec3(0.032, 0.015, 0.068), checker) * centerGlow * 0.65;
+
+              // 全盘斜掠极光流光色带（让整片霓虹灯管色彩如丝绸般实时流转）
+              float diagPhase = (p.x * 0.016 + p.y * 0.012) - uTime * 0.14;
+              vec3 waveCol = neonPalette(diagPhase);
+              float sweepBand = pow(0.5 + 0.5 * sin((p.x * 0.065 + p.y * 0.05) - uTime * 1.45), 3.0);
+
+              // 物理指数级软辉光霓虹灯管（亮白灯芯 + 柔美外溢霓虹晕）
+              vec2 dEdge = min(f, 1.0 - f);
+              float dLine = min(dEdge.x, dEdge.y);
+              float tubeCore = exp(-dLine * 68.0);
+              float tubeHalo = exp(-dLine * 12.5);
+              float crossStar = exp(-length(dEdge) * 20.0);
+
+              // 霓虹灯管主色 + 极光扫波提亮
+              float neonPower = 0.52 + 0.42 * sweepBand;
+              col += waveCol * tubeHalo * 0.42 * neonPower;
+              col += mix(waveCol, vec3(1.0), 0.72) * tubeCore * (0.75 + 0.35 * sweepBand);
+              col += mix(waveCol, vec3(1.0), 0.55) * crossStar * 0.55;
+
+              // 沿 X 轴灯槽高速穿梭的霓虹流光脉冲光束（带渐隐拖尾！）
+              float rowSeed = hash11(id.y * 19.37 + 3.1);
+              float dirX = rowSeed > 0.5 ? 1.0 : -1.0;
+              float spdX = 3.2 + rowSeed * 3.8;
+              float trailX = fract((p.x * dirX * 0.022) - uTime * (spdX * 0.045) + rowSeed * 7.0);
+              float pulseX = smoothstep(0.80, 0.99, trailX) * (1.0 - smoothstep(0.99, 1.0, trailX));
+              float onLineX = exp(-dEdge.y * 42.0);
+              vec3 pulseColX = neonPalette(rowSeed + uTime * 0.08);
+              col += (pulseColX * 1.35 + vec3(0.45)) * pulseX * onLineX * 1.15;
+
+              // 沿 Z 轴灯槽交错飞驰的霓虹流光脉冲光束
+              float colSeed = hash11(id.x * 23.71 + 7.7);
+              float dirZ = colSeed > 0.5 ? 1.0 : -1.0;
+              float spdZ = 2.8 + colSeed * 4.2;
+              float trailZ = fract((p.y * dirZ * 0.022) - uTime * (spdZ * 0.045) + colSeed * 9.0);
+              float pulseZ = smoothstep(0.82, 0.99, trailZ) * (1.0 - smoothstep(0.99, 1.0, trailZ));
+              float onLineZ = exp(-dEdge.x * 42.0);
+              vec3 pulseColZ = neonPalette(colSeed + 0.45 - uTime * 0.08);
+              col += (pulseColZ * 1.35 + vec3(0.45)) * pulseZ * onLineZ * 1.15;
+
+              // 优雅克制的交替棋盘微呼吸光感（绝不杂乱，衬托上方棋盘与全息大楼）
+              float tileBreath = 0.5 + 0.5 * sin(uTime * 1.6 + id.x * 0.55 + id.y * 0.45);
+              col += waveCol * centerGlow * (0.045 + 0.035 * sweepBand) * (0.65 + 0.35 * tileBreath);
+
+              // 远处优雅融入深空地平线
+              vec3 horizonCol = vec3(0.015, 0.022, 0.052);
+              col = mix(horizonCol, col, radialFade);
+              gl_FragColor = vec4(col, 1.0);
+            }
+          `
+        });
+        return { mat, uniforms };
+      }
+
+      function createHoloProjectionGroundShader() {
+        const uniforms = { uTime: { value: 0.0 } };
+        const mat = new THREE.ShaderMaterial({
+          uniforms,
+          vertexShader: `
+            varying vec3 vWorldPos;
+            void main() {
+              vec4 wp = modelMatrix * vec4(position, 1.0);
+              vWorldPos = wp.xyz;
+              gl_Position = projectionMatrix * viewMatrix * wp;
+            }
+          `,
+          fragmentShader: `
+            precision highp float;
+            uniform float uTime;
+            varying vec3 vWorldPos;
+
+            void main() {
+              vec2 p = vWorldPos.xz;
+              float r = length(p);
+              float ang = atan(p.y, p.x);
+              float radialFade = 1.0 - smoothstep(58.0, 134.0, r);
+
+              // 空灵深邃的星际全息投影基底
+              vec3 col = mix(vec3(0.014, 0.036, 0.082), vec3(0.008, 0.016, 0.038), smoothstep(0.0, 75.0, r));
+              vec3 holoCyan  = vec3(0.05, 0.88, 1.00);
+              vec3 holoIce   = vec3(0.45, 0.96, 1.00);
+              vec3 holoBlue  = vec3(0.18, 0.50, 1.00);
+
+              // 1. 双尺度精密全息坐标网格（主格 6.0m + 纤细子格 1.5m + 十字全息准星）
+              vec2 majF = fract(p / 6.0);
+              vec2 majD = min(majF, 1.0 - majF);
+              float majLine = exp(-min(majD.x, majD.y) * 78.0);
+              float majGlow = exp(-min(majD.x, majD.y) * 16.0);
+
+              vec2 subF = fract(p / 1.5);
+              vec2 subD = min(subF, 1.0 - subF);
+              float subLine = exp(-min(subD.x, subD.y) * 75.0);
+
+              // 精巧的全息节点微十字光标（仅在 6m 主交叉点呈现）
+              float crossH = exp(-majD.y * 95.0) * (1.0 - smoothstep(0.05, 0.09, majD.x));
+              float crossV = exp(-majD.x * 95.0) * (1.0 - smoothstep(0.05, 0.09, majD.y));
+              float crossMark = max(crossH, crossV);
+
+              // 2. 细腻的全息水平干涉扫描纹 + 缓慢横扫全图的全息激光扫描幕
+              float scanStripe = 0.88 + 0.12 * sin(p.y * 5.2 - uTime * 3.8);
+              float sweepWave = exp(-abs(fract(p.y * 0.012 - uTime * 0.09) - 0.5) * 28.0);
+
+              // 3. 周期向外优雅扩散的全息声呐能量涟漪环
+              float rip1 = fract(uTime * 0.18);
+              float rip2 = fract(uTime * 0.18 + 0.5);
+              float waveR1 = rip1 * 68.0;
+              float waveR2 = rip2 * 68.0;
+              float ripple1 = exp(-abs(r - waveR1) * 0.72) * (1.0 - rip1);
+              float ripple2 = exp(-abs(r - waveR2) * 0.72) * (1.0 - rip2);
+              float ripple = ripple1 + ripple2;
+
+              // 4. 棋盘中央极简科幻全息战术罗盘同心刻度环（纯光学几何，零土味文字！）
+              float ring1 = exp(-abs(r - 15.0) * 3.8);
+              float ring2 = exp(-abs(r - 29.0) * 3.2);
+              float ring3 = exp(-abs(r - 45.0) * 2.6);
+              // 旋转精细光学刻度齿（位于 r=29m 与 r=45m 圈上）
+              float ticks2 = smoothstep(0.76, 0.92, sin((ang + uTime * 0.16) * 48.0)) * exp(-abs(r - 29.0) * 1.15);
+              float ticks3 = smoothstep(0.80, 0.95, sin((ang - uTime * 0.11) * 72.0)) * exp(-abs(r - 45.0) * 1.05);
+              // 旋转柔美全息雷达扫描扇区
+              float radarAng = fract((ang / 6.2831853) + uTime * 0.075);
+              float radarSweep = smoothstep(0.72, 1.0, radarAng) * (1.0 - smoothstep(10.0, 56.0, r));
+
+              // 合成通透空灵的多层全息投影能量光感
+              col += holoBlue * subLine * 0.14 * scanStripe;
+              col += holoCyan * majGlow * (0.16 + 0.28 * ripple + 0.22 * sweepWave);
+              col += holoIce  * majLine * (0.34 + 0.50 * ripple + 0.42 * sweepWave);
+              col += vec3(0.85, 0.98, 1.0) * crossMark * 0.65;
+
+              col += holoCyan * (ring1 * 0.48 + ring2 * 0.56 + ring3 * 0.42);
+              col += holoIce  * (ticks2 * 0.55 + ticks3 * 0.45);
+              col += holoCyan * radarSweep * 0.18;
+              col += holoIce  * ripple * 0.38;
+              col += holoCyan * sweepWave * 0.14;
+
+              vec3 horizonCol = vec3(0.008, 0.015, 0.036);
+              col = mix(horizonCol, col, radialFade);
+              gl_FragColor = vec4(col, 1.0);
+            }
+          `
+        });
+        return { mat, uniforms };
+      }
+
+      function createHoloGroundParticles() {
+        const count = 240;
+        const pos = new Float32Array(count * 3);
+        const speeds = new Float32Array(count);
+        for (let i = 0; i < count; i++) {
+          const rad = 4.0 + Math.sqrt(Math.random()) * 52.0;
+          const th = Math.random() * Math.PI * 2;
+          pos[i * 3]     = Math.cos(th) * rad;
+          pos[i * 3 + 1] = -0.35 + Math.random() * 2.8;
+          pos[i * 3 + 2] = Math.sin(th) * rad;
+          speeds[i] = 0.005 + Math.random() * 0.010;
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        const mat = new THREE.PointsMaterial({
+          color: 0x38F8FF,
+          size: 0.24,
+          transparent: true,
+          opacity: 0.62,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        });
+        const pts = new THREE.Points(geo, mat);
+        pts.userData.speeds = speeds;
+        return pts;
+      }
+
       const groundThemeCache = {};
       function createThemedGroundMaterial(themeId = 'blueprint', colorHex = '#0B192C', rep = 14) {
-        const tId = themeId || 'blueprint';
+        const tId = (themeId === 'cyber_circuit') ? 'holo_projection' : (themeId || 'blueprint');
         const cacheKey = `${tId}_${colorHex}_${rep}`;
         if (groundThemeCache[cacheKey]) return groundThemeCache[cacheKey];
 
@@ -7946,77 +8170,7 @@
 
         let roughness = 0.85, metalness = 0.12, emissiveIntensity = 0.0;
 
-        if (tId === 'cyber_circuit') {
-          // 1. 赛博电路主板：午夜黑曜石硅晶底板 + 45°无缝发光青紫铜箔走线 + 镀金焊盘与微缩芯片阵
-          roughness = 0.46; metalness = 0.36; emissiveIntensity = 0.72;
-          ctx.fillStyle = '#060C18'; ctx.fillRect(0, 0, S, S);
-          // 细密碳纤基板暗纹
-          ctx.strokeStyle = 'rgba(30, 58, 95, 0.28)'; ctx.lineWidth = 2;
-          for (let i = 0; i <= S; i += 64) {
-            ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, S); ctx.stroke();
-            ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(S, i); ctx.stroke();
-          }
-          // 256px 主板分区暗框
-          ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)'; ctx.lineWidth = 4;
-          for (let y = 0; y < S; y += 256) for (let x = 0; x < S; x += 256) {
-            ctx.strokeRect(x + 8, y + 8, 240, 240);
-          }
-
-          // 无缝 45° 折角青蓝 & 霓虹紫电路总线（同步绘入自发光通道！）
-          const drawTrace = (pts, col, lw, glow = true) => {
-            [ctx, glow ? eCtx : null].forEach(c => {
-              if (!c) return;
-              c.strokeStyle = col; c.lineWidth = lw; c.lineCap = 'round'; c.lineJoin = 'round';
-              c.beginPath();
-              pts.forEach((p, idx) => idx === 0 ? c.moveTo(p[0], p[1]) : c.lineTo(p[0], p[1]));
-              c.stroke();
-            });
-          };
-          const drawVia = (x, y, r, col, glow = true) => {
-            [ctx, glow ? eCtx : null].forEach(c => {
-              if (!c) return;
-              c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
-              c.fillStyle = '#050A14'; c.beginPath(); c.arc(x, y, r * 0.45, 0, Math.PI * 2); c.fill();
-            });
-          };
-
-          // 贯穿左右的无缝主干总线 (y=128, 384, 640, 896)
-          drawTrace([[0,128],[192,128],[256,192],[448,192],[512,128],[768,128],[832,192],[960,192],[1024,128]], '#00E5FF', 6);
-          drawTrace([[0,148],[184,148],[248,212],[456,212],[520,148],[760,148],[824,212],[968,212],[1024,148]], 'rgba(0,229,255,0.45)', 3);
-          drawTrace([[0,640],[128,640],[192,576],[384,576],[448,640],[704,640],[768,704],[960,704],[1024,640]], '#38BDF8', 5);
-          drawTrace([[0,896],[256,896],[320,832],[576,832],[640,896],[1024,896]], '#A855F7', 5);
-          drawTrace([[0,384],[160,384],[224,320],[480,320],[544,384],[832,384],[896,320],[960,320],[1024,384]], '#EC4899', 4);
-          // 贯穿上下的无缝垂直总线 (x=128, 512, 896)
-          drawTrace([[128,0],[128,256],[192,320],[192,512],[128,576],[128,1024]], '#0EA5E9', 5);
-          drawTrace([[512,0],[512,192],[576,256],[576,704],[512,768],[512,1024]], '#00E5FF', 6);
-          drawTrace([[896,0],[896,128],[832,192],[832,448],[896,512],[896,1024]], '#A855F7', 4.5);
-
-          // 4 颗黑曜石 IC 处理器芯片封装块 + 金属引脚
-          [[256, 384], [768, 256], [320, 768], [768, 768]].forEach(([cx, cy], idx) => {
-            ctx.fillStyle = '#0F1A2E'; ctx.fillRect(cx - 54, cy - 54, 108, 108);
-            ctx.strokeStyle = idx % 2 === 0 ? '#00E5FF' : '#A855F7'; ctx.lineWidth = 3;
-            ctx.strokeRect(cx - 54, cy - 54, 108, 108);
-            eCtx.strokeStyle = idx % 2 === 0 ? 'rgba(0,229,255,0.65)' : 'rgba(168,85,247,0.65)'; eCtx.lineWidth = 3;
-            eCtx.strokeRect(cx - 54, cy - 54, 108, 108);
-            // 引脚
-            ctx.fillStyle = '#F59E0B';
-            for (let p = -36; p <= 36; p += 18) {
-              ctx.fillRect(cx + p - 4, cy - 66, 8, 12); ctx.fillRect(cx + p - 4, cy + 54, 8, 12);
-              ctx.fillRect(cx - 66, cy + p - 4, 12, 8); ctx.fillRect(cx + 54, cy + p - 4, 12, 8);
-            }
-            // 芯片中央发光微核心
-            ctx.fillStyle = idx % 2 === 0 ? '#00E5FF' : '#EC4899';
-            ctx.fillRect(cx - 16, cy - 16, 32, 32);
-            eCtx.fillStyle = idx % 2 === 0 ? '#00E5FF' : '#EC4899';
-            eCtx.fillRect(cx - 16, cy - 16, 32, 32);
-          });
-
-          // 镀金焊盘与发光数据过孔
-          [[192,128],[448,192],[768,128],[192,576],[576,256],[576,704],[832,448],[320,832],[640,896],[128,256],[896,512]].forEach(([vx, vy], i) => {
-            drawVia(vx, vy, 11, i % 3 === 0 ? '#F59E0B' : (i % 2 === 0 ? '#00E5FF' : '#EC4899'), true);
-          });
-
-        } else if (tId === 'quantum_hex') {
+        if (tId === 'quantum_hex') {
           // 2. 量子蜂巢装甲：无缝平铺六边形深钛金属装甲板 + 发光量子青紫缝隙脉络 + 高科技节点标
           roughness = 0.42; metalness = 0.44; emissiveIntensity = 0.68;
           ctx.fillStyle = '#050B16'; ctx.fillRect(0, 0, S, S);
@@ -8076,54 +8230,6 @@
               const wrappedC = ((c % cols) + cols) % cols;
               const seed = wrappedR * 13 + wrappedC * 5 + 3;
               drawHexAt(cx, cy, seed);
-            }
-          }
-
-        } else if (tId === 'neon_monopoly') {
-          // 3. 霓虹都会棋盘：专为赛博大富翁打造的曜石/钢蓝大棋盘格 + 暗金双边框 + 齿轮准星与扇区编号
-          roughness = 0.38; metalness = 0.28; emissiveIntensity = 0.54;
-          const cell = 256; // 4x4 大富翁棋盘砖
-          const labels = ['GEAR-01', 'CYBER-02', 'HOLO-03', 'NEO-04', 'CORE-05', 'FLUX-06', 'NODE-07', 'APEX-08'];
-          for (let gy = 0; gy < 4; gy++) {
-            for (let gx = 0; gx < 4; gx++) {
-              const x = gx * cell, y = gy * cell;
-              const isAlt = (gx + gy) % 2 === 0;
-              ctx.fillStyle = isAlt ? '#0A1120' : '#121E36';
-              ctx.fillRect(x, y, cell, cell);
-
-              // 外侧微光霓虹棋盘线
-              ctx.strokeStyle = isAlt ? 'rgba(0, 229, 255, 0.42)' : 'rgba(245, 158, 11, 0.38)';
-              ctx.lineWidth = 3;
-              ctx.strokeRect(x + 3, y + 3, cell - 6, cell - 6);
-              eCtx.strokeStyle = isAlt ? 'rgba(0, 229, 255, 0.30)' : 'rgba(245, 158, 11, 0.28)';
-              eCtx.lineWidth = 3;
-              eCtx.strokeRect(x + 3, y + 3, cell - 6, cell - 6);
-
-              // 内层细格与 L 型科技折角
-              ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)'; ctx.lineWidth = 2;
-              ctx.strokeRect(x + 22, y + 22, cell - 44, cell - 44);
-              const cornerCol = isAlt ? '#00E5FF' : '#F59E0B';
-              [ctx, eCtx].forEach(c => {
-                c.strokeStyle = cornerCol; c.lineWidth = 4;
-                // 4个角科技折线
-                [[x+14,y+44,x+14,y+14,x+44,y+14],[x+cell-44,y+14,x+cell-14,y+14,x+cell-14,y+44],
-                 [x+14,y+cell-44,x+14,y+cell-14,x+44,y+cell-14],[x+cell-44,y+cell-14,x+cell-14,y+cell-14,x+cell-14,y+cell-44]]
-                .forEach(a => { c.beginPath(); c.moveTo(a[0],a[1]); c.lineTo(a[2],a[3]); c.lineTo(a[4],a[5]); c.stroke(); });
-              });
-
-              // 中央大富翁机械齿轮暗纹圆环
-              ctx.strokeStyle = isAlt ? 'rgba(0,229,255,0.14)' : 'rgba(245,158,11,0.14)';
-              ctx.lineWidth = 5;
-              ctx.beginPath(); ctx.arc(x + cell / 2, y + cell / 2, 54, 0, Math.PI * 2); ctx.stroke();
-              ctx.setLineDash([12, 10]);
-              ctx.beginPath(); ctx.arc(x + cell / 2, y + cell / 2, 72, 0, Math.PI * 2); ctx.stroke();
-              ctx.setLineDash([]);
-
-              // 扇区科技编号
-              ctx.fillStyle = isAlt ? 'rgba(103, 232, 249, 0.42)' : 'rgba(253, 230, 138, 0.42)';
-              ctx.font = 'bold 20px monospace';
-              ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-              ctx.fillText(labels[(gy * 4 + gx) % labels.length], x + cell / 2, y + cell / 2);
             }
           }
 
@@ -9472,23 +9578,67 @@
         while (cityGroup.children.length > 0) cityGroup.remove(cityGroup.children[0]);
         editorPropMeshes = [];
         animatedPropEntries = [];
+        activeGroundAnim = null;
 
         const gCfg = mapProject.textures.ground || {};
         const gRep = gCfg.repeatX || 14;
-        const gMat = gCfg.dataUrl
-          ? new THREE.MeshStandardMaterial({
-              map: getCachedTexture(gCfg.dataUrl, gRep, gCfg.repeatY || gRep),
-              roughness: 0.88, metalness: 0.1
-            })
-          : createThemedGroundMaterial(mapProject.atmosphere.groundTheme || 'blueprint', mapProject.atmosphere.groundColor, gRep);
-        const groundMesh = new THREE.Mesh(
-          new THREE.PlaneGeometry(280, 280),
-          gMat
-        );
-        groundMesh.rotation.x = -Math.PI / 2;
-        groundMesh.position.y = -0.5;
-        groundMesh.receiveShadow = true;
-        cityGroup.add(groundMesh);
+        const rawTheme = (mapProject.atmosphere && mapProject.atmosphere.groundTheme) || 'neon_monopoly';
+        const gTheme = (rawTheme === 'cyber_circuit') ? 'holo_projection' : rawTheme;
+
+        if (!gCfg.dataUrl && (gTheme === 'neon_monopoly' || gTheme === 'holo_projection')) {
+          // GPU GLSL 实时动态特效地板 + 透明 2K 阴影接收层（绝不被强直射光洗白！）
+          const built = (gTheme === 'neon_monopoly') ? createNeonFlowGroundShader() : createHoloProjectionGroundShader();
+          const groundMesh = new THREE.Mesh(new THREE.PlaneGeometry(280, 280), built.mat);
+          groundMesh.rotation.x = -Math.PI / 2;
+          groundMesh.position.y = -0.5;
+          cityGroup.add(groundMesh);
+
+          const shadowCatcher = new THREE.Mesh(
+            new THREE.PlaneGeometry(280, 280),
+            new THREE.ShadowMaterial({ opacity: 0.36 })
+          );
+          shadowCatcher.rotation.x = -Math.PI / 2;
+          shadowCatcher.position.y = -0.488;
+          shadowCatcher.receiveShadow = true;
+          cityGroup.add(shadowCatcher);
+
+          let holoParticles = null;
+          let holoUpperRings = null;
+          if (gTheme === 'holo_projection') {
+            // 双层 3D 视差：上层悬浮全息光学外环 + 240 颗缓缓上升的全息光尘微粒
+            holoUpperRings = new THREE.Group();
+            holoUpperRings.position.y = -0.34;
+            const ringMat = new THREE.MeshBasicMaterial({
+              color: 0x22D3EE, transparent: true, opacity: 0.34,
+              blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+            });
+            [15.0, 29.0, 45.0].forEach((rr, idx) => {
+              const arc = new THREE.Mesh(new THREE.RingGeometry(rr - 0.14, rr + 0.14, 72, 1, idx * 1.1, Math.PI * 1.15), ringMat);
+              arc.rotation.x = -Math.PI / 2;
+              holoUpperRings.add(arc);
+            });
+            cityGroup.add(holoUpperRings);
+
+            holoParticles = createHoloGroundParticles();
+            cityGroup.add(holoParticles);
+          }
+          activeGroundAnim = { theme: gTheme, uniforms: built.uniforms, holoParticles, holoUpperRings };
+        } else {
+          const gMat = gCfg.dataUrl
+            ? new THREE.MeshStandardMaterial({
+                map: getCachedTexture(gCfg.dataUrl, gRep, gCfg.repeatY || gRep),
+                roughness: 0.88, metalness: 0.1
+              })
+            : createThemedGroundMaterial(gTheme, mapProject.atmosphere.groundColor, gRep);
+          const groundMesh = new THREE.Mesh(
+            new THREE.PlaneGeometry(280, 280),
+            gMat
+          );
+          groundMesh.rotation.x = -Math.PI / 2;
+          groundMesh.position.y = -0.5;
+          groundMesh.receiveShadow = true;
+          cityGroup.add(groundMesh);
+        }
 
         if ((!mapProject.props || mapProject.props.length === 0) && !hasUserEditedProject) {
           mapProject.props = generateDefaultPropsForProject(mapProject, tiles);
@@ -9717,7 +9867,8 @@
 
       function editorSetRoadWidth(val) { mapProject.roadWidth = parseFloat(val) || 1.35; hasUserEditedProject = true; rebuildRoadAndTilesOnly(); }
       function syncGroundThemeButtons() {
-        const cur = (mapProject.atmosphere && mapProject.atmosphere.groundTheme) || 'blueprint';
+        const raw = (mapProject.atmosphere && mapProject.atmosphere.groundTheme) || 'neon_monopoly';
+        const cur = (raw === 'cyber_circuit') ? 'holo_projection' : raw;
         document.querySelectorAll('.ed-ground-theme-btn').forEach(btn => {
           const isAct = btn.getAttribute('data-ground-theme') === cur;
           btn.style.background = isAct ? 'rgba(0, 229, 255, 0.22)' : '';
@@ -13763,6 +13914,24 @@
               if (m.material) m.material.opacity = 0.22 + pulse * 0.34;
               if (m.userData && m.userData.baseY !== undefined) m.position.y = m.userData.baseY + pulse * 0.14;
             });
+          }
+          if (activeGroundAnim) {
+            if (activeGroundAnim.uniforms && activeGroundAnim.uniforms.uTime) {
+              activeGroundAnim.uniforms.uTime.value = nowMs * 0.001;
+            }
+            if (activeGroundAnim.holoUpperRings) {
+              activeGroundAnim.holoUpperRings.rotation.y += 0.0028;
+            }
+            if (activeGroundAnim.holoParticles) {
+              const posAttr = activeGroundAnim.holoParticles.geometry.attributes.position;
+              const arr = posAttr.array;
+              const spds = activeGroundAnim.holoParticles.userData.speeds;
+              for (let k = 0; k < spds.length; k++) {
+                arr[k * 3 + 1] += spds[k];
+                if (arr[k * 3 + 1] > 2.6) arr[k * 3 + 1] = -0.35;
+              }
+              posAttr.needsUpdate = true;
+            }
           }
           if (animatedPropEntries.length > 0) {
             const tSec = nowMs * 0.001;
