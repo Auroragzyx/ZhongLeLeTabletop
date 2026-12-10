@@ -6,8 +6,12 @@
   <title>众乐乐桌游 - PARTY TABLETOP</title>
   <!-- 本地离线 Three.js r128 3D渲染引擎（零外部网络依赖，file://协议直接支持） -->
   <script src="assets/three.min.js"></script>
+  <!-- 本地离线 GLTFLoader（支持外部 .glb/.gltf 专业 3D 角色模型导入） -->
+  <script src="assets/GLTFLoader.js"></script>
   <!-- 5款Q版人物超清原画无痕去刘海五官贴图（离线 Data URI，file://协议原生直出） -->
   <script src="assets/characters/chibi_faces_inline.js"></script>
+  <!-- 星野·澈 (char1) 专业 3D GLB 模型离线数据包（兼容 file:// 协议无 CORS 拦截） -->
+  <script src="assets/models/char1_xingye.glb.js"></script>
   <style>
     /* ========== 全局基础重置与盒模型 ========== */
     *, *::before, *::after {
@@ -10089,6 +10093,112 @@
         return geo;
       }
 
+      // 外部专业 3D 角色模型 (.glb) 映射表（支持随时扩充 char1~char5，自动归一化缩放、朝向与 PBR 材质提亮）
+      const GLB_CHARACTER_CONFIG = {
+        char1: {
+          url: 'assets/models/char1_xingye.glb',
+          targetHeight: 1.48,
+          yawOffset: 0,
+          yOffset: 0.0
+        }
+      };
+      const glbTemplateCache = {};
+      const glbPendingCallbacks = {};
+
+      function base64ToArrayBuffer(b64) {
+        const bin = window.atob(b64);
+        const len = bin.length;
+        const bytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+        return bytes.buffer;
+      }
+
+      function mountNormalizedGLBTemplate(cid, gltf, targetBodyRoot, refs) {
+        const cfg = GLB_CHARACTER_CONFIG[cid];
+        const tpl = gltf.scene.clone(true);
+        // 自动测量真实包围盒，统一缩放至 targetHeight 并将脚底精准对齐 y=0、水平居中 (x=0, z=0)
+        const box = new THREE.Box3().setFromObject(tpl);
+        const size = new THREE.Vector3();
+        const center = new THREE.Vector3();
+        box.getSize(size);
+        box.getCenter(center);
+        const h = Math.max(0.001, size.y);
+        const scale = (cfg.targetHeight || 1.48) / h;
+
+        const wrapper = new THREE.Group();
+        tpl.scale.setScalar(scale);
+        tpl.position.set(
+          -center.x * scale,
+          -box.min.y * scale + (cfg.yOffset || 0),
+          -center.z * scale
+        );
+        wrapper.rotation.y = cfg.yawOffset || 0;
+
+        // 柔和 PVC 手办级 PBR 材质光照适配（防止无 IBL 环境贴图时金属区发黑，保留原模型全部细节与法线！）
+        tpl.traverse((obj) => {
+          if (obj.isMesh) {
+            obj.castShadow = true;
+            obj.receiveShadow = true;
+            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+            mats.forEach((m) => {
+              if (!m) return;
+              if (typeof m.metalness === 'number') m.metalness = Math.min(m.metalness, 0.22);
+              if (typeof m.roughness === 'number') m.roughness = Math.max(m.roughness, 0.42);
+              if (m.map && !m.emissiveMap) {
+                m.emissive = new THREE.Color(0xFFFFFF);
+                m.emissiveMap = m.map;
+                m.emissiveIntensity = 0.24;
+              }
+              m.needsUpdate = true;
+            });
+          }
+        });
+
+        wrapper.add(tpl);
+        while (targetBodyRoot.children.length > 0) targetBodyRoot.remove(targetBodyRoot.children[0]);
+        targetBodyRoot.add(wrapper);
+        refs.glbLoaded = true;
+
+        // 若模型自带骨骼动画，自动启动 AnimationMixer
+        if (gltf.animations && gltf.animations.length > 0) {
+          const mixer = new THREE.AnimationMixer(tpl);
+          mixer.clipAction(gltf.animations[0]).play();
+          refs.mixer = mixer;
+        }
+      }
+
+      function loadCustomGLBIntoBody(cid, bodyRoot, refs) {
+        if (!THREE.GLTFLoader || !GLB_CHARACTER_CONFIG[cid]) return false;
+        if (glbTemplateCache[cid]) {
+          mountNormalizedGLBTemplate(cid, glbTemplateCache[cid], bodyRoot, refs);
+          return true;
+        }
+        if (!glbPendingCallbacks[cid]) {
+          glbPendingCallbacks[cid] = [];
+          const loader = new THREE.GLTFLoader();
+          const onParsed = (gltf) => {
+            glbTemplateCache[cid] = gltf;
+            const cbs = glbPendingCallbacks[cid] || [];
+            glbPendingCallbacks[cid] = [];
+            cbs.forEach(fn => fn(gltf));
+          };
+          const onErr = (err) => {
+            console.warn(`[GLB] 加载角色 ${cid} 失败:`, err);
+          };
+          const offlineB64 = window.OFFLINE_GLB_MODELS && window.OFFLINE_GLB_MODELS[cid];
+          if (offlineB64) {
+            try {
+              const arrBuf = base64ToArrayBuffer(offlineB64);
+              loader.parse(arrBuf, '', onParsed, onErr);
+            } catch (e) { onErr(e); }
+          } else {
+            loader.load(GLB_CHARACTER_CONFIG[cid].url, onParsed, undefined, onErr);
+          }
+        }
+        glbPendingCallbacks[cid].push((gltf) => mountNormalizedGLBTemplate(cid, gltf, bodyRoot, refs));
+        return true;
+      }
+
       function createChibi3DCharacterMesh(charSpec, texLoader) {
         const root = new THREE.Group();
         const cid = charSpec.charId || 'char1';
@@ -10111,6 +10221,17 @@
         const bodyRoot = new THREE.Group();
         bodyRoot.position.y = 0.08;
         root.add(bodyRoot);
+
+        // 若该角色配置了外部专业 3D GLB 模型，优先直接加载并替换程序化模型！
+        if (GLB_CHARACTER_CONFIG[cid] && typeof THREE.GLTFLoader === 'function') {
+          const refs = {
+            bodyRoot, mountSlot, isCustomGLB: true, glbLoaded: false, mixer: null,
+            headPivot: null, armLPivot: null, armRPivot: null, legLPivot: null, legRPivot: null, hairSwingNode: null
+          };
+          loadCustomGLBIntoBody(cid, bodyRoot, refs);
+          enableShadowsOnGroup(root);
+          return { root, refs };
+        }
 
         // 2. 二次元手办级通透暖肤色材质（与 1024 矢量五官贴图严格恒等对齐，360° 零色差无接缝！）
         const DIFF_K = 0.55, EMIS_K = 0.47;
@@ -12914,7 +13035,19 @@
             if (pl.chibiRefs && !pl.isBankrupt) {
               const r = pl.chibiRefs;
               const isWalking = nowMs < (pl.walkAnimUntil || 0);
-              if (isWalking) {
+              if (r.isCustomGLB) {
+                if (r.mixer) r.mixer.update(0.016);
+                const ph = i * 1.37;
+                if (isWalking) {
+                  r.bodyRoot.rotation.z = Math.sin(nowMs * 0.028) * 0.12 * (pl.walkStepSign || 1);
+                  r.bodyRoot.rotation.y *= 0.85;
+                  r.bodyRoot.position.y = 0.08 + Math.abs(Math.sin(nowMs * 0.028)) * 0.055;
+                } else {
+                  r.bodyRoot.rotation.z *= 0.85;
+                  r.bodyRoot.rotation.y = Math.sin(nowMs * 0.0014 + ph) * 0.07;
+                  r.bodyRoot.position.y = 0.08 + Math.sin(nowMs * 0.0030 + ph) * 0.016;
+                }
+              } else if (isWalking) {
                 const swing = Math.sin(nowMs * 0.032) * 0.62 * (pl.walkStepSign || 1);
                 r.legLPivot.rotation.x = swing;
                 r.legRPivot.rotation.x = -swing;
