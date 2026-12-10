@@ -13,6 +13,8 @@
   <!-- 星野·澈 (char1) 与 绯刃·凛 (char2) 专业 3D GLB 模型离线数据包（兼容 file:// 协议无 CORS 拦截） -->
   <script src="assets/models/char1_xingye.glb.js"></script>
   <script src="assets/models/char2_feiren.glb.js"></script>
+  <!-- 免费可商用三通道多人联机网络底座（WebRTC P2P + MQTT WSS 大厅发现 + 离线局域网直连） -->
+  <script src="assets/multiplayer_net.js"></script>
   <style>
     /* ========== 全局基础重置与盒模型 ========== */
     *, *::before, *::after {
@@ -980,19 +982,6 @@
           </svg>
         </button>
 
-        <button onclick="CharacterAppearance.openModal()" class="menu-card-btn" style="border-color: rgba(168, 85, 247, 0.48); background: linear-gradient(135deg, rgba(250, 245, 255, 0.94), rgba(243, 232, 255, 0.96));">
-          <div style="display: flex; align-items: center; gap: 14px;">
-            <img id="menu-selected-char-avatar" src="assets/characters/char1_avatar.png" alt="当前角色" style="width: 46px; height: 46px; border-radius: 12px; object-fit: contain; background: radial-gradient(circle, #FFFFFF 0%, #EDE9FE 100%); border: 2px solid #A855F7; flex-shrink: 0;">
-            <div>
-              <div class="night-text-main" style="font-size: 16px; font-weight: 900; color: #581C87;">角色外观工坊 <span style="font-size: 10px; background: #9333EA; color: #FFF; padding: 1px 7px; border-radius: 999px; margin-left: 4px;">全模式通用</span></div>
-              <div id="menu-selected-char-label" class="night-subtext" style="font-size: 12px; color: #7E22CE; font-weight: 800; margin-top: 2px;">当前出战：星野·澈（温雅智囊）</div>
-            </div>
-          </div>
-          <svg class="menu-arrow-icon" viewBox="0 0 24 24" fill="none" stroke="#9333EA" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="9 18 15 12 9 6"></polyline>
-          </svg>
-        </button>
-
         <button onclick="TycoonApp.openEditorFromMenu()" class="menu-card-btn" style="border-color: rgba(14, 165, 233, 0.45); background: linear-gradient(135deg, rgba(224, 242, 254, 0.92), rgba(240, 249, 255, 0.95));">
           <div style="display: flex; align-items: center; gap: 16px;">
             <div class="menu-icon-box" style="background: rgba(14, 165, 233, 0.18); border-color: rgba(14, 165, 233, 0.45); color: #0284C7; font-size: 20px;">
@@ -1873,53 +1862,41 @@
       </div>
 
       <div style="flex: 1; overflow-y: auto; padding: 18px 4px;">
-        <!-- 全模式通用：当前出战角色快捷切换栏 -->
-        <div class="night-card-bg" style="margin-bottom: 14px; padding: 10px 14px; border-radius: 12px; background: linear-gradient(135deg, rgba(250, 245, 255, 0.9), rgba(243, 232, 255, 0.9)); border: 1.5px solid rgba(168, 85, 247, 0.4); display: flex; align-items: center; justify-content: space-between; gap: 10px;">
-          <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
-            <img id="wizard-selected-char-avatar" src="assets/characters/char1_avatar.png" alt="角色头像" style="width: 40px; height: 40px; border-radius: 10px; object-fit: contain; background: #FFFFFF; border: 1.5px solid #9333EA; flex-shrink: 0;">
-            <div style="min-width: 0;">
-              <div id="wizard-selected-char-name" class="night-text-main" style="font-size: 13px; font-weight: 900; color: #581C87;">出战外观：星野·澈（温雅智囊）</div>
-              <div class="night-subtext" style="font-size: 11px; color: #7E22CE;">3大模式通用（飞行棋/五子棋头像 • 机械大亨3D立体Q版小人）</div>
-            </div>
-          </div>
-          <button type="button" onclick="CharacterAppearance.openModal()" class="primary-gold-btn" style="padding: 6px 12px; font-size: 11px; white-space: nowrap; background: linear-gradient(135deg, #9333EA, #7E22CE); border-color: #D8B4FE; color: #FFFFFF;">👤 更换外观</button>
-        </div>
-
         <!-- 步骤 1 -->
         <div id="wizard-step-1" style="display: flex; flex-direction: column; gap: 12px;">
           <p class="night-subtext" style="font-size: 12px; font-weight: 700; color: #78716C;">请决定这次对局的接入类型：</p>
           <label style="cursor: pointer;">
-            <input type="radio" name="room-type" value="ai" checked style="display: none;">
-            <div class="menu-card-btn" style="padding: 14px; background: #FFFBEB; border-color: #F59E0B;">
+            <input type="radio" name="room-type" value="ai" checked onchange="onWizardRoomTypeChange()" style="display: none;">
+            <div data-room-type-card="ai" class="menu-card-btn" style="padding: 14px; background: #FFFBEB; border-color: #F59E0B;">
               <div style="display: flex; align-items: center; gap: 14px;">
                 <div class="menu-icon-box" style="font-size: 22px;">🤖</div>
                 <div>
                   <div class="night-text-main" style="font-size: 14px; font-weight: 900; color: #292524;">单人人机房间 <span style="font-size: 11px; color: #D97706; margin-left: 8px;">离线单机 / 随时暂停</span></div>
-                  <div class="night-subtext" style="font-size: 12px; color: #78716C; margin-top: 2px;">与 3 位 AI 灵禽在 3D 棋盘同台竞技。</div>
+                  <div class="night-subtext" style="font-size: 12px; color: #78716C; margin-top: 2px;">与 AI 对手在 3D 棋盘同台竞技，随时单机畅玩。</div>
                 </div>
               </div>
             </div>
           </label>
           <label style="cursor: pointer;">
-            <input type="radio" name="room-type" value="lan" style="display: none;">
-            <div class="menu-card-btn" style="padding: 14px;">
+            <input type="radio" name="room-type" value="lan" onchange="onWizardRoomTypeChange()" style="display: none;">
+            <div data-room-type-card="lan" class="menu-card-btn" style="padding: 14px;">
               <div style="display: flex; align-items: center; gap: 14px;">
                 <div class="menu-icon-box" style="font-size: 22px;">📶</div>
                 <div>
-                  <div class="night-text-main" style="font-size: 14px; font-weight: 900; color: #292524;">创建局域网房间 <span style="font-size: 11px; color: #EA580C; margin-left: 8px;">LAN / 局域网直连</span></div>
-                  <div class="night-subtext" style="font-size: 12px; color: #78716C; margin-top: 2px;">在同一 WiFi 下建立主机，朋友一键加入。</div>
+                  <div class="night-text-main" style="font-size: 14px; font-weight: 900; color: #292524;">创建局域网房间 <span style="font-size: 11px; color: #EA580C; margin-left: 8px;">LAN / 同一 WiFi 直连</span></div>
+                  <div class="night-subtext" style="font-size: 12px; color: #78716C; margin-top: 2px;">在同一 WiFi / 同机多窗口下建立低延迟主机，朋友一键加入。</div>
                 </div>
               </div>
             </div>
           </label>
           <label style="cursor: pointer;">
-            <input type="radio" name="room-type" value="online" style="display: none;">
-            <div class="menu-card-btn" style="padding: 14px;">
+            <input type="radio" name="room-type" value="online" onchange="onWizardRoomTypeChange()" style="display: none;">
+            <div data-room-type-card="online" class="menu-card-btn" style="padding: 14px;">
               <div style="display: flex; align-items: center; gap: 14px;">
                 <div class="menu-icon-box" style="font-size: 22px;">🌐</div>
                 <div>
-                  <div class="night-text-main" style="font-size: 14px; font-weight: 900; color: #292524;">创建多人联机房间 <span style="font-size: 11px; color: #B45309; margin-left: 8px;">Steam P2P</span></div>
-                  <div class="night-subtext" style="font-size: 12px; color: #78716C; margin-top: 2px;">在互联网公共大厅开房邀请好友。</div>
+                  <div class="night-text-main" style="font-size: 14px; font-weight: 900; color: #292524;">创建多人联机房间 <span style="font-size: 11px; color: #B45309; margin-left: 8px;">WebRTC P2P 免服直连</span></div>
+                  <div class="night-subtext" style="font-size: 12px; color: #78716C; margin-top: 2px;">在互联网公共大厅开房或生成 6 位房间码邀请好友跨网联机。</div>
                 </div>
               </div>
             </div>
@@ -1969,6 +1946,36 @@
 
         <!-- 步骤 3 -->
         <div id="wizard-step-3" class="hidden" style="display: flex; flex-direction: column; gap: 14px;">
+          <!-- 仅在第 3 步（配置玩家自定义专属规则）显示人物外观选择 -->
+          <div class="night-card-bg" style="padding: 10px 14px; border-radius: 12px; background: linear-gradient(135deg, rgba(250, 245, 255, 0.92), rgba(243, 232, 255, 0.94)); border: 1.5px solid rgba(168, 85, 247, 0.45); display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+            <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
+              <img id="wizard-selected-char-avatar" src="assets/characters/char1_avatar.png" alt="角色头像" style="width: 42px; height: 42px; border-radius: 10px; object-fit: contain; background: #FFFFFF; border: 1.5px solid #9333EA; flex-shrink: 0;">
+              <div style="min-width: 0;">
+                <div id="wizard-selected-char-name" class="night-text-main" style="font-size: 13px; font-weight: 900; color: #581C87;">出战外观：星野·澈（温雅智囊）</div>
+                <div class="night-subtext" style="font-size: 11px; color: #7E22CE;">在此挑选本局出战角色（飞行棋/五子棋头像 • 机械大亨3D立体人物）</div>
+              </div>
+            </div>
+            <button type="button" onclick="CharacterAppearance.openModal()" class="primary-gold-btn" style="padding: 6px 12px; font-size: 11px; white-space: nowrap; background: linear-gradient(135deg, #9333EA, #7E22CE); border-color: #D8B4FE; color: #FFFFFF;">👤 更换外观</button>
+          </div>
+
+          <!-- 联机房间附加设置（仅在创建局域网/多人联机房间时展示） -->
+          <div id="wizard-net-room-options" class="night-card-bg hidden" style="background: #FFF7ED; padding: 12px 14px; border-radius: 14px; border: 1.5px solid rgba(234, 88, 12, 0.38); display: flex; flex-direction: column; gap: 8px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+              <div style="display: flex; align-items: center; gap: 8px; flex: 1; min-width: 200px;">
+                <span class="night-text-main" style="font-size: 12px; font-weight: 900; color: #9A3412; white-space: nowrap;">🏠 房间名称:</span>
+                <input id="inp-wizard-room-name" type="text" maxlength="24" placeholder="例如：周末桌游欢乐局" style="flex: 1; padding: 5px 10px; border-radius: 8px; border: 1px solid #FDBA74; background: #FFFFFF; font-size: 12px; font-weight: 800; color: #292524; outline: none;">
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <span class="night-text-main" style="font-size: 12px; font-weight: 900; color: #9A3412; white-space: nowrap;">🪪 你的昵称:</span>
+                <input id="inp-wizard-nickname" type="text" maxlength="12" placeholder="玩家1P" style="width: 110px; padding: 5px 10px; border-radius: 8px; border: 1px solid #FDBA74; background: #FFFFFF; font-size: 12px; font-weight: 800; color: #292524; outline: none;">
+              </div>
+            </div>
+            <div id="wizard-online-public-row" style="display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: #7C2D12;">
+              <span>🌐 在「多人联机大厅」公开展示此房间（关闭则仅凭 6 位房间码私密加入）</span>
+              <input id="chk-wizard-room-public" type="checkbox" checked style="width: 16px; height: 16px; accent-color: #EA580C; cursor: pointer;">
+            </div>
+          </div>
+
           <div id="custom-panel-aero" style="display: flex; flex-direction: column; gap: 12px;">
             <div class="night-card-bg" style="background: #F8F5EE; padding: 12px 16px; border-radius: 14px; border: 1px solid rgba(245, 158, 11, 0.3);">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
@@ -2213,64 +2220,142 @@
     </div>
   </div>
 
-  <!-- 2. 多人联机大厅 -->
+  <!-- 2. 多人联机大厅（真实可用 WebRTC P2P + 6位房间码 & 公共大厅实时发现） -->
   <div id="modal-online-lobby" class="modal-backdrop hidden">
-    <div class="modal-card" style="max-width: 680px; height: 75vh;">
+    <div class="modal-card" style="max-width: 720px; height: 78vh;">
       <div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px; border-bottom: 1.5px solid rgba(245, 158, 11, 0.3);">
-        <h2 class="night-text-main" style="font-size: 18px; font-weight: 900; color: #292524;">网络游戏大厅 (Steamworks P2P)</h2>
+        <div>
+          <h2 class="night-text-main" style="font-size: 18px; font-weight: 900; color: #292524;">🌐 多人联机大厅 (WebRTC P2P 免服直连)</h2>
+          <div class="night-subtext" style="font-size: 11px; color: #78716C; margin-top: 2px;">支持输入 6 位房间邀请码秒进好友房，或直接加入下方实时公开房间</div>
+        </div>
         <button onclick="closeModal('modal-online-lobby')" style="background: none; border: none; font-size: 20px; font-weight: 900; color: #A8A29E; cursor: pointer;" class="night-text-main">✕</button>
       </div>
-      <div style="flex: 1; overflow-y: auto; margin: 12px 0;">
+
+      <!-- 顶部：玩家昵称 & 6 位房间码直连栏 -->
+      <div class="night-card-bg" style="margin-top: 12px; padding: 10px 14px; border-radius: 12px; background: #FFFBEB; border: 1px solid rgba(245, 158, 11, 0.38); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+        <div style="display: flex; align-items: center; gap: 6px;">
+          <span class="night-text-main" style="font-size: 12px; font-weight: 900;">🪪 我的昵称:</span>
+          <input id="inp-online-nickname" type="text" maxlength="12" onchange="if(window.MultiplayerApp) MultiplayerApp.setNickname(this.value)" style="width: 112px; padding: 5px 8px; border-radius: 8px; border: 1px solid #F59E0B; background: #FFFFFF; font-size: 12px; font-weight: 800; color: #292524; outline: none;">
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px; flex: 1; justify-content: flex-end; min-width: 240px;">
+          <input id="inp-online-join-code" type="text" maxlength="10" placeholder="输入 6 位房间邀请码 (如 839204)" onkeydown="if(event.key==='Enter' && window.MultiplayerApp) MultiplayerApp.joinRoomByCode(this.value, 'online')" style="flex: 1; max-width: 220px; padding: 6px 10px; border-radius: 8px; border: 1.5px solid #D97706; background: #FFFFFF; font-size: 12px; font-weight: 900; font-family: monospace; color: #1C1917; outline: none;">
+          <button type="button" onclick="if(window.MultiplayerApp) MultiplayerApp.joinRoomByCode(document.getElementById('inp-online-join-code').value, 'online')" class="primary-gold-btn" style="padding: 6px 14px; font-size: 12px; white-space: nowrap;">🔑 房间码加入</button>
+        </div>
+      </div>
+
+      <div style="flex: 1; overflow-y: auto; margin: 10px 0;">
         <table style="width: 100%; text-align: left; font-size: 12px; border-collapse: collapse;">
           <thead>
             <tr style="border-bottom: 1.5px solid #E7E5E4; color: #78716C;">
-              <th style="padding: 8px;">房间名称</th>
+              <th style="padding: 8px;">房间名称 / 规则</th>
               <th style="padding: 8px;">模式</th>
               <th style="padding: 8px;">人数</th>
-              <th style="padding: 8px;">延迟</th>
+              <th style="padding: 8px;">通道</th>
               <th style="padding: 8px; text-align: right;">操作</th>
             </tr>
           </thead>
-          <tbody>
-            <tr style="border-bottom: 1px solid #F5F5F4;">
-              <td style="padding: 10px 8px; font-weight: 800;">周末灵禽飞行棋 3D！速来2人</td>
-              <td style="padding: 10px 8px; color: #D97706; font-weight: 700;">日夜飞行棋 3D</td>
-              <td style="padding: 10px 8px;">2 / 4</td>
-              <td style="padding: 10px 8px; color: #10B981; font-family: monospace;">22 ms</td>
-              <td style="padding: 10px 8px; text-align: right;"><button onclick="joinRoom('周末灵禽飞行棋')" class="primary-gold-btn" style="padding: 4px 12px; font-size: 11px;">加入</button></td>
-            </tr>
-          </tbody>
+          <tbody id="online-lobby-tbody"></tbody>
         </table>
       </div>
-      <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 12px; border-top: 1.5px solid rgba(245, 158, 11, 0.3);">
-        <span class="night-subtext" style="font-size: 12px; color: #78716C;">Steamworks P2P 中继节点已连接</span>
-        <button onclick="closeModal('modal-online-lobby')" class="glass-btn">返回</button>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 12px; border-top: 1.5px solid rgba(245, 158, 11, 0.3); gap: 8px; flex-wrap: wrap;">
+        <span id="online-lobby-net-status" class="night-subtext" style="font-size: 12px; color: #78716C;">正在检测 P2P 信令大厅...</span>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <button type="button" onclick="if(window.MultiplayerApp) MultiplayerApp.refreshOnlineLobby(); playSound('click');" class="glass-btn" style="padding: 6px 12px; font-size: 12px;">🔄 刷新列表</button>
+          <button type="button" onclick="closeModal('modal-online-lobby'); quickStartWizardWithType('online');" class="primary-gold-btn" style="padding: 6px 14px; font-size: 12px;">➕ 创建联机房间</button>
+          <button type="button" onclick="closeModal('modal-online-lobby')" class="glass-btn" style="padding: 6px 12px; font-size: 12px;">返回</button>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- 3. 局域网大厅 -->
+  <!-- 3. 局域网大厅（同机多窗自动发现 + 同路由 WiFi 发现 + 离线 IP:7777 直连） -->
   <div id="modal-lan-lobby" class="modal-backdrop hidden">
-    <div class="modal-card" style="max-width: 580px; height: 65vh;">
+    <div class="modal-card" style="max-width: 650px; height: 74vh;">
       <div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px; border-bottom: 1.5px solid rgba(245, 158, 11, 0.3);">
-        <h2 class="night-text-main" style="font-size: 18px; font-weight: 900; color: #292524;">局域网对局 (LAN)</h2>
+        <div>
+          <h2 class="night-text-main" style="font-size: 18px; font-weight: 900; color: #292524;">📶 局域网对局 (LAN / 同一 WiFi 直连)</h2>
+          <div class="night-subtext" style="font-size: 11px; color: #78716C; margin-top: 2px;">自动扫描同机多窗口与同一 WiFi 房间；无外网环境下也支持局域网主机 IP:7777 离线直连</div>
+        </div>
         <button onclick="closeModal('modal-lan-lobby')" style="background: none; border: none; font-size: 20px; font-weight: 900; color: #A8A29E; cursor: pointer;" class="night-text-main">✕</button>
       </div>
-      <div style="flex: 1; padding: 16px 0;">
-        <div class="menu-card-btn" style="padding: 14px;">
-          <div style="display: flex; align-items: center; gap: 14px;">
-            <span style="font-size: 24px;">✈️</span>
-            <div>
-              <div class="night-text-main" style="font-size: 14px; font-weight: 900; color: #292524;">客厅 PC - 日夜飞行棋 3D</div>
-              <div class="night-subtext" style="font-size: 11px; color: #78716C;">IP: 192.168.1.102:7777 • 延迟: 2ms</div>
-            </div>
+
+      <!-- 顶部：昵称、局域网主机 IP 连接 & 房间码直连 -->
+      <div class="night-card-bg" style="margin-top: 12px; padding: 10px 14px; border-radius: 12px; background: #FFF7ED; border: 1px solid rgba(234, 88, 12, 0.35); display: flex; flex-direction: column; gap: 8px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <span class="night-text-main" style="font-size: 12px; font-weight: 900;">🪪 我的昵称:</span>
+            <input id="inp-lan-nickname" type="text" maxlength="12" onchange="if(window.MultiplayerApp) MultiplayerApp.setNickname(this.value)" style="width: 105px; padding: 5px 8px; border-radius: 8px; border: 1px solid #FB923C; background: #FFFFFF; font-size: 12px; font-weight: 800; color: #292524; outline: none;">
           </div>
-          <button onclick="joinRoom('客厅 PC')" class="primary-gold-btn" style="padding: 6px 14px; font-size: 12px;">直连加入</button>
+          <div style="display: flex; align-items: center; gap: 6px; flex: 1; justify-content: flex-end; min-width: 230px;">
+            <input id="inp-lan-join-code" type="text" maxlength="10" placeholder="输入 6 位局域网房间号" onkeydown="if(event.key==='Enter' && window.MultiplayerApp) MultiplayerApp.joinRoomByCode(this.value, 'lan')" style="width: 155px; padding: 5px 9px; border-radius: 8px; border: 1.5px solid #EA580C; background: #FFFFFF; font-size: 12px; font-weight: 900; font-family: monospace; color: #1C1917; outline: none;">
+            <button type="button" onclick="if(window.MultiplayerApp) MultiplayerApp.joinRoomByCode(document.getElementById('inp-lan-join-code').value, 'lan')" class="primary-gold-btn" style="padding: 5px 12px; font-size: 11px; white-space: nowrap;">🔑 房间号直连</button>
+          </div>
+        </div>
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 6px; border-top: 1px dashed rgba(234, 88, 12, 0.25); flex-wrap: wrap;">
+          <span class="night-subtext" style="font-size: 11px; color: #9A3412; font-weight: 700;">🔌 离线局域网主机 IP (选填):</span>
+          <div style="display: flex; align-items: center; gap: 6px; flex: 1; justify-content: flex-end;">
+            <input id="inp-lan-ip-endpoint" type="text" value="127.0.0.1:7777" placeholder="例如 192.168.1.105:7777" style="width: 175px; padding: 4px 8px; border-radius: 7px; border: 1px solid #FDBA74; background: #FFFFFF; font-size: 11px; font-family: monospace; font-weight: 800; color: #1C1917; outline: none;">
+            <button type="button" onclick="if(window.MultiplayerApp) MultiplayerApp.refreshLanLobby(true); playSound('click');" class="glass-btn" style="padding: 4px 10px; font-size: 11px; white-space: nowrap;">连接并扫描该主机</button>
+          </div>
         </div>
       </div>
+
+      <div id="lan-lobby-room-list" style="flex: 1; overflow-y: auto; padding: 12px 0;"></div>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 12px; border-top: 1.5px solid rgba(245, 158, 11, 0.3); gap: 8px; flex-wrap: wrap;">
+        <span id="lan-lobby-net-status" class="night-subtext" style="font-size: 11px; color: #78716C;">同机多窗直连就绪</span>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <button type="button" onclick="if(window.MultiplayerApp) MultiplayerApp.refreshLanLobby(false); playSound('click');" class="glass-btn" style="padding: 6px 12px; font-size: 12px;">🔄 刷新局域网广播</button>
+          <button type="button" onclick="closeModal('modal-lan-lobby'); quickStartWizardWithType('lan');" class="primary-gold-btn" style="padding: 6px 14px; font-size: 12px;">➕ 创建局域网房间</button>
+          <button type="button" onclick="closeModal('modal-lan-lobby')" class="glass-btn" style="padding: 6px 12px; font-size: 12px;">关闭</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3B. 联机房间准备大厅（支持席位展示、在此选择出战角色、准备、聊天与房主一键开战） -->
+  <div id="modal-multiplayer-room" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width: 680px; max-height: 88vh;">
+      <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding-bottom: 12px; border-bottom: 1.5px solid rgba(245, 158, 11, 0.3);">
+        <div>
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <span id="mp-room-net-badge" style="font-size: 11px; font-weight: 900; padding: 2px 10px; border-radius: 999px; background: rgba(14,165,233,0.16); color: #0284C7;">🌐 互联网 P2P 房间</span>
+            <h2 id="mp-room-title" class="night-text-main" style="font-size: 18px; font-weight: 900; color: #292524;">桌游联机房间</h2>
+          </div>
+          <div id="mp-room-rule-summary" class="night-subtext" style="font-size: 12px; color: #78716C; font-weight: 700; margin-top: 4px;">模式与规则摘要</div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px; background: #FFFBEB; border: 1.5px solid #F59E0B; padding: 6px 10px; border-radius: 10px; flex-shrink: 0;">
+          <div style="text-align: right;">
+            <div style="font-size: 10px; color: #92400E; font-weight: 800;">6 位房间邀请码</div>
+            <div id="mp-room-code" style="font-size: 16px; font-weight: 900; font-family: monospace; color: #B45309; letter-spacing: 1.5px;">000000</div>
+          </div>
+          <button type="button" onclick="if(window.MultiplayerApp) MultiplayerApp.copyRoomCode()" class="primary-gold-btn" style="padding: 5px 10px; font-size: 11px;">📋 复制</button>
+        </div>
+      </div>
+
+      <div id="mp-room-lan-ip-bar" class="hidden" style="margin-top: 10px; padding: 8px 12px; border-radius: 10px; background: rgba(234, 88, 12, 0.1); border: 1px solid rgba(234, 88, 12, 0.35); font-size: 11px; font-weight: 800; color: #9A3412;"></div>
+
+      <!-- 席位列表（本机席位可直接更换出战人物！） -->
+      <div style="flex: 1; overflow-y: auto; margin: 12px 0; display: flex; flex-direction: column; gap: 10px;">
+        <div id="mp-room-seats-grid" style="display: grid; grid-template-columns: 1fr; gap: 8px;"></div>
+
+        <!-- 房间聊天与动态 -->
+        <div class="night-card-bg" style="background: #F8F5EE; border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
+          <div id="mp-room-chat-log" style="height: 82px; overflow-y: auto; padding: 4px 6px; background: rgba(255,255,255,0.65); border-radius: 8px;"></div>
+          <div style="display: flex; gap: 8px;">
+            <input id="inp-mp-room-chat" type="text" maxlength="80" placeholder="输入房间聊天消息，按回车发送..." onkeydown="if(event.key==='Enter' && window.MultiplayerApp) MultiplayerApp.sendRoomChat()" style="flex: 1; padding: 6px 10px; border-radius: 8px; border: 1px solid #CBD5E1; background: #FFFFFF; font-size: 12px; color: #1C1917; outline: none;">
+            <button type="button" onclick="if(window.MultiplayerApp) MultiplayerApp.sendRoomChat()" class="glass-btn" style="padding: 6px 14px; font-size: 12px; white-space: nowrap;">💬 发送</button>
+          </div>
+        </div>
+      </div>
+
       <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 12px; border-top: 1.5px solid rgba(245, 158, 11, 0.3);">
-        <button onclick="playSound('click')" class="glass-btn">🔄 刷新局域网广播</button>
-        <button onclick="closeModal('modal-lan-lobby')" class="glass-btn">关闭</button>
+        <button type="button" onclick="if(window.MultiplayerApp) MultiplayerApp.leaveCurrentRoom(false)" class="glass-btn" style="color: #DC2626;">🚪 退出 / 解散房间</button>
+        <div style="display: flex; gap: 10px;">
+          <button id="btn-mp-room-ready" type="button" onclick="if(window.MultiplayerApp) MultiplayerApp.toggleGuestReady()" class="primary-gold-btn hidden">✅ 已准备</button>
+          <button id="btn-mp-room-start" type="button" onclick="if(window.MultiplayerApp) MultiplayerApp.hostStartMatch()" class="primary-gold-btn">🚀 开始联机对局</button>
+        </div>
       </div>
     </div>
   </div>
@@ -2329,13 +2414,20 @@
         </div>
 
         <div class="night-card-bg" style="background: #F8F5EE; padding: 14px; border-radius: 14px; border: 1px solid rgba(168, 85, 247, 0.35); display: flex; flex-direction: column; gap: 8px;">
-          <h3 class="night-title" style="font-size: 12px; font-weight: 900; color: #7E22CE; text-transform: uppercase;">🧪 工坊测试工具</h3>
+          <h3 class="night-title" style="font-size: 12px; font-weight: 900; color: #7E22CE; text-transform: uppercase;">🧪 工坊测试与商用网络高级配置</h3>
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
             <div>
               <div class="night-text-main" style="font-size: 13px; font-weight: 800; color: #292524;">机械大亨作弊骰子</div>
               <div class="night-subtext" style="font-size: 11px; color: #78716C;">开启后在电子骰屏下方显示 1~6 快捷点与 0~30 任意步数控制器，方便测试地图机制</div>
             </div>
             <button id="btn-settings-cheat-dice" onclick="if (window.TycoonApp) TycoonApp.toggleCheatDice();" class="glass-btn" style="padding: 6px 12px; font-size: 11px; font-weight: 900; white-space: nowrap;">🧪 已关闭</button>
+          </div>
+          <div style="padding-top: 8px; border-top: 1px dashed rgba(168, 85, 247, 0.25); display: flex; flex-direction: column; gap: 5px;">
+            <div class="night-text-main" style="font-size: 12px; font-weight: 800; color: #292524;">🌐 自定义 P2P 信令节点 (可选 • 留空使用默认免费节点)</div>
+            <div style="display: flex; gap: 6px;">
+              <input id="inp-custom-wss-broker" type="text" placeholder="留空自动使用免费节点；正式商用可填私有 wss://your-domain/mqtt" style="flex: 1; padding: 5px 8px; border-radius: 7px; border: 1px solid #C084FC; font-size: 11px; font-family: monospace; outline: none;">
+              <button type="button" onclick="if(window.MultiplayerApp) MultiplayerApp.saveCustomBrokerSetting()" class="glass-btn" style="padding: 4px 10px; font-size: 11px; white-space: nowrap;">应用节点</button>
+            </div>
           </div>
         </div>
       </div>
@@ -2874,6 +2966,7 @@
         if (typeof playSound === 'function') playSound('click');
         syncGlobalBadges();
         renderGrid();
+        if (window.MultiplayerApp) window.MultiplayerApp.notifyMyCharacterChanged(charId);
         if (typeof applyAeroCharacterPortraits === 'function') applyAeroCharacterPortraits();
       }
 
@@ -3097,6 +3190,11 @@
       const el = document.getElementById(id);
       if (el) el.classList.remove('hidden');
       playSound('open');
+      if (id === 'modal-online-lobby' && window.MultiplayerApp) {
+        MultiplayerApp.refreshOnlineLobby();
+      } else if (id === 'modal-lan-lobby' && window.MultiplayerApp) {
+        MultiplayerApp.refreshLanLobby(false);
+      }
     }
 
     function closeModal(id) {
@@ -3165,8 +3263,46 @@
     }
 
     let currentStep = 1;
+    window.getTakeoffOptionValue = () => takeoffOption;
+
+    function getSelectedRoomType() {
+      const r = document.querySelector('input[name="room-type"]:checked');
+      return r ? r.value : 'ai';
+    }
+
+    function onWizardRoomTypeChange() {
+      playSound('click');
+      const rt = getSelectedRoomType();
+      document.querySelectorAll('[data-room-type-card]').forEach(card => {
+        const isSel = card.getAttribute('data-room-type-card') === rt;
+        if (!isSel) {
+          card.style.background = '';
+          card.style.borderColor = '';
+        } else if (rt === 'lan') {
+          card.style.background = '#FFF7ED';
+          card.style.borderColor = '#EA580C';
+        } else if (rt === 'online') {
+          card.style.background = '#FEF3C7';
+          card.style.borderColor = '#D97706';
+        } else {
+          card.style.background = '#FFFBEB';
+          card.style.borderColor = '#F59E0B';
+        }
+      });
+    }
+
+    function quickStartWizardWithType(rt) {
+      const radio = document.querySelector(`input[name="room-type"][value="${rt}"]`);
+      if (radio) radio.checked = true;
+      onWizardRoomTypeChange();
+      currentStep = 2;
+      renderWizardStep();
+      openModal('modal-wizard');
+    }
+
     function startWizard() {
       currentStep = 1;
+      onWizardRoomTypeChange();
       renderWizardStep();
       openModal('modal-wizard');
     }
@@ -3202,6 +3338,11 @@
         if (badge) badge.innerText = '第 3 步 / 共 3 步';
         if (title) title.innerText = '配置玩家自定义专属规则';
         if (btnPrev) btnPrev.classList.remove('hidden');
+        const rt = getSelectedRoomType();
+        const netOpts = document.getElementById('wizard-net-room-options');
+        const pubRow = document.getElementById('wizard-online-public-row');
+        if (netOpts) netOpts.classList.toggle('hidden', rt === 'ai');
+        if (pubRow) pubRow.style.display = (rt === 'online') ? 'flex' : 'none';
         onWizardModeChange();
       }
     }
@@ -3228,8 +3369,21 @@
         renderWizardStep();
         return;
       }
+      const roomType = getSelectedRoomType();
       const mode = getSelectedWizardMode();
       closeModal('modal-wizard');
+
+      if (roomType === 'lan' || roomType === 'online') {
+        if (window.MultiplayerApp) {
+          MultiplayerApp.createRoomFromWizard(roomType, mode);
+        }
+        return;
+      }
+
+      // 单人人机房间：确保清除残留联机状态
+      if (window.MultiplayerApp && MultiplayerApp.getRoom()) {
+        MultiplayerApp.leaveCurrentRoom(true);
+      }
       if (mode === 'tycoon') {
         if (window.TycoonApp) TycoonApp.launchFromWizard();
       } else if (mode === 'gomoku') {
@@ -3248,6 +3402,7 @@
 
     function onWizardModeChange() {
       const mode = getSelectedWizardMode();
+      const rt = getSelectedRoomType();
       document.querySelectorAll('[data-mode-card]').forEach(card => {
         const isSelected = card.getAttribute('data-mode-card') === mode;
         if (!isSelected) {
@@ -3271,7 +3426,13 @@
       if (currentStep === 3) {
         const btnNext = document.getElementById('btn-wizard-next');
         if (btnNext) {
-          btnNext.innerHTML = '<span>创建房间并开战！</span>';
+          if (rt === 'lan') {
+            btnNext.innerHTML = '<span>📶 创建局域网房间！</span>';
+          } else if (rt === 'online') {
+            btnNext.innerHTML = '<span>🌐 创建多人联机房间！</span>';
+          } else {
+            btnNext.innerHTML = '<span>创建房间并开战！</span>';
+          }
         }
       }
     }
@@ -3997,13 +4158,29 @@
     function applyAeroCharacterPortraits() {
       try {
         if (!window.CharacterAppearance) return;
-        const lineup = window.CharacterAppearance.getLineup(4);
-        const seats = [
-          { color: 'blue',   tag: '1P', suffix: '(你)', ch: lineup[0] },
-          { color: 'yellow', tag: '2P', suffix: '(AI)', ch: lineup[1] },
-          { color: 'purple', tag: '3P', suffix: '(AI)', ch: lineup[2] },
-          { color: 'pink',   tag: '4P', suffix: '(AI)', ch: lineup[3] }
-        ];
+        const roster = window.GLOBAL_CHIBI_ROSTER || [];
+        let seats = null;
+
+        if (isAeroMultiplayer && window.MultiplayerApp && MultiplayerApp.getRoom()) {
+          const room = MultiplayerApp.getRoom();
+          const myPid = MultiplayerApp.getPeerId();
+          seats = BASE_PLAYERS.map((color, idx) => {
+            const rs = room.seats[idx];
+            const ch = (rs && roster.find(c => c.id === rs.charId)) || roster[idx % roster.length];
+            const isMe = !!(rs && rs.occupied && !rs.isAI && rs.peerId === myPid);
+            const suffix = isMe ? '(你)' : ((rs && !rs.isAI && rs.occupied) ? `(${rs.nickname})` : '(AI)');
+            return { color, tag: `${idx + 1}P`, suffix, ch };
+          });
+        } else {
+          const lineup = window.CharacterAppearance.getLineup(4);
+          seats = [
+            { color: 'blue',   tag: '1P', suffix: '(你)', ch: lineup[0] },
+            { color: 'yellow', tag: '2P', suffix: '(AI)', ch: lineup[1] },
+            { color: 'purple', tag: '3P', suffix: '(AI)', ch: lineup[2] },
+            { color: 'pink',   tag: '4P', suffix: '(AI)', ch: lineup[3] }
+          ];
+        }
+
         seats.forEach(s => {
           if (FACTIONS_CONFIG[s.color]) {
             FACTIONS_CONFIG[s.color].name = `${s.tag} ${s.ch.name} ${s.suffix}`;
@@ -4569,13 +4746,16 @@
     let spectatorFastMode = false;
     let finishedOrder = [];
     let activeVoteState = null;
+    let isAeroMultiplayer = false;
+    let myAeroColor = 'blue';
+    let aeroRuleFlags = { dayR: true, dayP: true, nightR: true, nightP: true };
 
-    // 席位控制权架构：支持本地玩家 / AI / 掉线离场后 AI 无缝接管 / 完赛观众席
+    // 席位控制权架构：支持本地玩家 / 远端联机玩家 / AI / 掉线离场后 AI 无缝接管 / 完赛观众席
     const seatControllers = {
-      blue:   { isLocal: true,  isAI: false, aiTakeover: false },
-      yellow: { isLocal: false, isAI: true,  aiTakeover: false },
-      purple: { isLocal: false, isAI: true,  aiTakeover: false },
-      pink:   { isLocal: false, isAI: true,  aiTakeover: false }
+      blue:   { isLocal: true,  isAI: false, aiTakeover: false, isRemoteHuman: false },
+      yellow: { isLocal: false, isAI: true,  aiTakeover: false, isRemoteHuman: false },
+      purple: { isLocal: false, isAI: true,  aiTakeover: false, isRemoteHuman: false },
+      pink:   { isLocal: false, isAI: true,  aiTakeover: false, isRemoteHuman: false }
     };
 
     function hasSeatFinished(color) {
@@ -4587,6 +4767,15 @@
       return !matchEnded && !hasSeatFinished(color) && !!s && s.isLocal && !s.isAI && !s.aiTakeover;
     }
 
+    // 判断本机是否应当自动驱动该席位作为 AI 掷骰（联机下仅房主驱动 AI/托管席位，远端真人由远端自己操作）
+    function shouldLocalDriveBot(color) {
+      const s = seatControllers[color];
+      if (!s || matchEnded || hasSeatFinished(color)) return false;
+      if (!isAeroMultiplayer) return !isHumanActiveTurn(color);
+      const isBotSeat = s.isAI || s.aiTakeover;
+      return isBotSeat && window.MultiplayerApp && MultiplayerApp.isHost();
+    }
+
     function getAeroDelay(ms) {
       return spectatorFastMode ? Math.max(45, Math.round(ms * 0.25)) : ms;
     }
@@ -4595,6 +4784,7 @@
       const s = seatControllers[color];
       if (!s) return;
       s.aiTakeover = !!active;
+      if (active) s.isRemoteHuman = false;
       updateGameUI();
       const logEl = document.getElementById('game-event-log');
       if (logEl) {
@@ -4606,8 +4796,10 @@
         waitingForPlayerChoice = false;
         const hintBox = document.getElementById('action-hint-box');
         if (hintBox) hintBox.classList.add('hidden');
-        aiCallingRoll = true;
-        setTimeout(playerRollDice, getAeroDelay(450));
+        if (shouldLocalDriveBot(color)) {
+          aiCallingRoll = true;
+          setTimeout(playerRollDice, getAeroDelay(450));
+        }
       }
     }
 
@@ -4708,10 +4900,20 @@
     }
 
     function launchFlightChessGame() {
+      isAeroMultiplayer = false;
+      myAeroColor = 'blue';
+      aeroRuleFlags = {
+        dayR: !!document.getElementById('chk-day-reward')?.checked,
+        dayP: !!document.getElementById('chk-day-penalty')?.checked,
+        nightR: !!document.getElementById('chk-night-reward')?.checked,
+        nightP: !!document.getElementById('chk-night-penalty')?.checked
+      };
       playSound('open');
       document.getElementById('view-menu').classList.add('hidden');
       const gView = document.getElementById('view-game-gomoku');
       if (gView) gView.classList.add('hidden');
+      const tView = document.getElementById('view-game-tycoon');
+      if (tView) tView.classList.add('hidden');
       document.getElementById('view-game-aero').classList.remove('hidden');
 
       resetGameData();
@@ -4721,6 +4923,40 @@
       updateTurnAtmosphereVisuals();
       startOpeningRollPhase();
     }
+
+    window.launchAeroMultiplayer = function (room) {
+      isAeroMultiplayer = true;
+      const rules = room.rules || {};
+      takeoffOption = rules.takeoffOption || '5,6';
+      roundCycleLimit = parseInt(rules.roundCycleLimit) || 4;
+      currentDayTrigger = parseInt(rules.dayTrig) || 1;
+      currentNightTrigger = parseInt(rules.nightTrig) || 1;
+      aeroRuleFlags = {
+        dayR: rules.dayR !== false,
+        dayP: rules.dayP !== false,
+        nightR: rules.nightR !== false,
+        nightP: rules.nightP !== false
+      };
+
+      const myPid = window.MultiplayerApp ? MultiplayerApp.getPeerId() : '';
+      const mySeat = room.seats.find(s => s.occupied && !s.isAI && s.peerId === myPid);
+      myAeroColor = BASE_PLAYERS[mySeat ? mySeat.seatIdx : 0] || 'blue';
+
+      playSound('open');
+      document.getElementById('view-menu').classList.add('hidden');
+      const gView = document.getElementById('view-game-gomoku');
+      if (gView) gView.classList.add('hidden');
+      const tView = document.getElementById('view-game-tycoon');
+      if (tView) tView.classList.add('hidden');
+      document.getElementById('view-game-aero').classList.remove('hidden');
+
+      resetGameData(room);
+      init3DStage();
+      snapAll3DMeeplesImmediately();
+      updateGameUI();
+      updateTurnAtmosphereVisuals();
+      startOpeningRollPhase();
+    };
 
     function stopOpeningRollTimers() {
       if (openingRollState && openingRollState.timers) {
@@ -4769,9 +5005,15 @@
       }
 
       if (st.phase === 'waiting_human') {
-        if (statusEl) statusEl.innerText = `请 ${FACTIONS_CONFIG.blue.name} 点击掷骰，随后其余选手依次掷骰定序！`;
-        if (summaryEl) summaryEl.classList.add('hidden');
-        if (btnEl) { btnEl.disabled = false; btnEl.style.opacity = '1'; btnEl.innerText = '🎲 投掷开局骰子 (SPACE)'; }
+        const myRolled = (st.scores[myAeroColor] || []).length > 0;
+        if (isAeroMultiplayer && myRolled) {
+          if (statusEl) statusEl.innerText = '✅ 你已投出开局骰子，正在等待房间其他玩家完成掷骰定序...';
+          if (btnEl) { btnEl.disabled = true; btnEl.style.opacity = '0.6'; btnEl.innerText = '⏳ 等待其他玩家掷骰...'; }
+        } else {
+          if (statusEl) statusEl.innerText = `请 ${FACTIONS_CONFIG[myAeroColor].name} 点击掷骰，决定全场出手顺序！`;
+          if (summaryEl) summaryEl.classList.add('hidden');
+          if (btnEl) { btnEl.disabled = false; btnEl.style.opacity = '1'; btnEl.innerText = '🎲 投掷开局骰子 (SPACE)'; }
+        }
       } else if (st.phase === 'rolling') {
         if (statusEl) statusEl.innerText = '🎲 正在投掷开局先手骰子...';
         if (btnEl) { btnEl.disabled = true; btnEl.style.opacity = '0.6'; btnEl.innerText = '🎲 掷骰判定中...'; }
@@ -4876,9 +5118,78 @@
       const logEl = document.getElementById('game-event-log');
       if (logEl) logEl.innerText = `【先手顺序】${orderStr}！请【${FACTIONS_CONFIG[firstColor].name}】率先掷骰！`;
 
-      if (!isHumanActiveTurn(firstColor)) {
+      if (shouldLocalDriveBot(firstColor)) {
         aiCallingRoll = true;
         setTimeout(playerRollDice, getAeroDelay(700));
+      }
+    }
+
+    function applySyncedOpeningResult(scores, finalOrder) {
+      if (!openingRollState) return;
+      stopOpeningRollTimers();
+      const st = openingRollState;
+      st.scores = scores;
+      st.tiedColors = [];
+      st.finalOrder = finalOrder;
+      st.phase = 'done';
+      st.autoSecondsLeft = 6;
+      players = [...finalOrder];
+      activePlayerIdx = 0;
+      const rankLabels = ['第1先手', '第2顺位', '第3顺位', '第4顺位'];
+      players.forEach((c, idx) => {
+        const badge = document.getElementById(`seat-order-${c}`);
+        if (badge) badge.innerText = `[${rankLabels[idx]}]`;
+      });
+      playSound('open');
+      renderOpeningRollModal();
+      const countdownTid = setInterval(() => {
+        if (!isOpeningRollPhase || !openingRollState || openingRollState.phase !== 'done') {
+          clearInterval(countdownTid);
+          return;
+        }
+        openingRollState.autoSecondsLeft--;
+        renderOpeningRollModal();
+        if (openingRollState.autoSecondsLeft <= 0) {
+          clearInterval(countdownTid);
+          finishOpeningRollPhase();
+        }
+      }, 1000);
+      st.timers.push(countdownTid);
+    }
+
+    function hostCheckAndResolveMultiplayerOpening() {
+      if (!isAeroMultiplayer || !openingRollState || !window.MultiplayerApp || !MultiplayerApp.isHost()) return;
+      const st = openingRollState;
+      // 检查是否所有在席真人都已投出首轮点数
+      const allHumansRolled = BASE_PLAYERS.every(c => {
+        const s = seatControllers[c];
+        if (!s || s.isAI || s.aiTakeover) return true;
+        return (st.scores[c] || []).length >= 1;
+      });
+      if (!allHumansRolled) return;
+
+      // 替所有 AI 席位补齐首轮点数，并自动解决所有同点加赛直到 4 个名次完全无并列
+      BASE_PLAYERS.forEach(c => {
+        if (!st.scores[c] || st.scores[c].length === 0) {
+          st.scores[c] = [Math.floor(Math.random() * 6) + 1];
+        }
+      });
+      let guard = 0;
+      while (guard++ < 20) {
+        const sorted = [...BASE_PLAYERS].sort((a, b) => compareOpeningScores(a, b, st.scores));
+        const tied = new Set();
+        for (let i = 0; i < sorted.length - 1; i++) {
+          if (compareOpeningScores(sorted[i], sorted[i + 1], st.scores) === 0) {
+            tied.add(sorted[i]);
+            tied.add(sorted[i + 1]);
+          }
+        }
+        if (tied.size === 0) {
+          MultiplayerApp.sendGameCmd('aero', 'opening_resolved', { scores: st.scores, finalOrder: sorted });
+          applySyncedOpeningResult(st.scores, sorted);
+          break;
+        }
+        tied.forEach(c => st.scores[c].push(Math.floor(Math.random() * 6) + 1));
       }
     }
 
@@ -4886,7 +5197,24 @@
       if (!isOpeningRollPhase || !openingRollState) return;
       const st = openingRollState;
       if (st.phase === 'done') {
+        if (isAeroMultiplayer && window.MultiplayerApp) {
+          MultiplayerApp.sendGameCmd('aero', 'opening_finish', {});
+        }
         finishOpeningRollPhase();
+        return;
+      }
+      if (isAeroMultiplayer) {
+        if ((st.scores[myAeroColor] || []).length > 0) return;
+        const myVal = Math.floor(Math.random() * 6) + 1;
+        playSound('dice');
+        st.scores[myAeroColor] = [myVal];
+        renderOpeningRollModal();
+        if (window.MultiplayerApp) {
+          MultiplayerApp.sendGameCmd('aero', 'opening_roll_one', { color: myAeroColor, val: myVal });
+          if (MultiplayerApp.isHost()) {
+            hostCheckAndResolveMultiplayerOpening();
+          }
+        }
         return;
       }
       if (st.phase === 'waiting_human') {
@@ -4938,6 +5266,10 @@
 
     function returnToMainMenu() {
       playSound('click');
+      if (isAeroMultiplayer && window.MultiplayerApp && MultiplayerApp.getRoom()) {
+        MultiplayerApp.leaveCurrentRoom(false);
+      }
+      isAeroMultiplayer = false;
       stopOpeningRollTimers();
       isOpeningRollPhase = false;
       const openModalEl = document.getElementById('modal-aero-opening-roll');
@@ -4955,7 +5287,7 @@
       document.getElementById('view-menu').classList.remove('hidden');
     }
 
-    function resetGameData() {
+    function resetGameData(mpRoom = null) {
       stopOpeningRollTimers();
       isOpeningRollPhase = false;
       const openModalEl = document.getElementById('modal-aero-opening-roll');
@@ -4979,10 +5311,28 @@
       spectatorFastMode = false;
       finishedOrder = [];
 
-      seatControllers.blue = { isLocal: true, isAI: false, aiTakeover: false };
-      seatControllers.yellow = { isLocal: false, isAI: true, aiTakeover: false };
-      seatControllers.purple = { isLocal: false, isAI: true, aiTakeover: false };
-      seatControllers.pink = { isLocal: false, isAI: true, aiTakeover: false };
+      if (mpRoom && Array.isArray(mpRoom.seats)) {
+        const myPid = window.MultiplayerApp ? MultiplayerApp.getPeerId() : '';
+        BASE_PLAYERS.forEach((c, idx) => {
+          const rs = mpRoom.seats[idx];
+          const isMe = !!(rs && rs.occupied && !rs.isAI && rs.peerId === myPid);
+          const isRemote = !!(rs && rs.occupied && !rs.isAI && rs.peerId !== myPid);
+          seatControllers[c] = {
+            isLocal: isMe,
+            isAI: !rs || !!rs.isAI,
+            aiTakeover: !!(rs && rs.aiTakeover),
+            isRemoteHuman: isRemote,
+            nickname: rs ? rs.nickname : 'AI'
+          };
+        });
+      } else {
+        seatControllers.blue = { isLocal: true, isAI: false, aiTakeover: false, isRemoteHuman: false };
+        seatControllers.yellow = { isLocal: false, isAI: true, aiTakeover: false, isRemoteHuman: false };
+        seatControllers.purple = { isLocal: false, isAI: true, aiTakeover: false, isRemoteHuman: false };
+        seatControllers.pink = { isLocal: false, isAI: true, aiTakeover: false, isRemoteHuman: false };
+      }
+
+      applyAeroCharacterPortraits();
 
       players.forEach(p => {
         gameState[p] = [0, 1, 2, 3].map(() => ({ state: 'home', pos: 0, steps: 0 }));
@@ -4995,6 +5345,8 @@
       if (specBox) specBox.classList.add('hidden');
       const speedBtn = document.getElementById('btn-spectator-speed');
       if (speedBtn) speedBtn.innerText = '⏩ 观战倍速: 1x (正常)';
+      const testVoteBtn = document.getElementById('btn-test-fill-votes');
+      if (testVoteBtn) testVoteBtn.classList.toggle('hidden', isAeroMultiplayer);
       const rollBtn = document.getElementById('btn-roll-dice');
       if (rollBtn) { rollBtn.disabled = false; rollBtn.style.opacity = '1'; }
       document.getElementById('game-event-log').innerText = '【开局就绪】左键拖拽旋转可全角度欣赏 3D 灵禽棋子！请先摇骰定出先手顺序！';
@@ -5019,12 +5371,27 @@
       const curColor = players[activePlayerIdx];
       if (hasSeatFinished(curColor)) { endTurn(); return; }
       if (isHumanActiveTurn(curColor) || aiCallingRoll) {
-        executeDiceRoll();
+        const diceVal = Math.floor(Math.random() * 6) + 1;
+        const dnRand = Math.random() * 100;
+        let forcedAiPick = null;
+        if (isAeroMultiplayer && !isHumanActiveTurn(curColor)) {
+          // 房主为 AI 席位预计算好走子选择并随掷骰包一并广播，确保 4 端 100% 零分叉
+          const elig = [];
+          gameState[curColor].forEach((b, idx) => { if (isPieceEligibleForMove(b, diceVal)) elig.push(idx); });
+          if (elig.length > 0) {
+            const extraPreview = (isDayTime && diceVal === parseInt(currentDayTrigger) && dnRand < 8 && aeroRuleFlags.dayR) ? 2 : 0;
+            forcedAiPick = pickBestAeroAIMove(curColor, diceVal + extraPreview, elig);
+          }
+        }
+        if (isAeroMultiplayer && window.MultiplayerApp) {
+          MultiplayerApp.sendGameCmd('aero', 'roll', { color: curColor, dice: diceVal, dnRand, forcedAiPick });
+        }
+        executeDiceRoll(diceVal, dnRand, forcedAiPick);
       }
     }
 
     let aiCallingRoll = false;
-    function executeDiceRoll() {
+    function executeDiceRoll(explicitDice = null, explicitDnRand = null, forcedAiPick = null) {
       isDiceRolling = true;
       playSound('dice');
       const cube = document.getElementById('dice-cube');
@@ -5034,18 +5401,18 @@
       setTimeout(() => {
         cube.classList.remove('animate-dice-roll');
         if (isOpeningRollPhase || matchEnded || isVotePaused || hasSeatFinished(players[activePlayerIdx])) { isDiceRolling = false; aiCallingRoll = false; return; }
-        lastDiceValue = Math.floor(Math.random() * 6) + 1;
+        lastDiceValue = (typeof explicitDice === 'number') ? explicitDice : (Math.floor(Math.random() * 6) + 1);
         const diceFaces = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
         cube.innerText = diceFaces[lastDiceValue - 1];
         document.getElementById('dice-result-text').innerText = `掷出了 【${lastDiceValue} 点】!`;
         isDiceRolling = false;
         aiCallingRoll = false;
 
-        processTurnStep(lastDiceValue);
+        processTurnStep(lastDiceValue, explicitDnRand, forcedAiPick);
       }, getAeroDelay(650));
     }
 
-    function processTurnStep(dice) {
+    function processTurnStep(dice, explicitDnRand = null, forcedAiPick = null) {
       const curColor = players[activePlayerIdx];
       const fac = FACTIONS_CONFIG[curColor];
       let log = `【${fac.name}】掷出了 ${dice} 点！`;
@@ -5053,33 +5420,32 @@
       const dayTrig = parseInt(currentDayTrigger);
       const nightTrig = parseInt(currentNightTrigger);
       let extraSteps = 0;
+      const rand = (typeof explicitDnRand === 'number') ? explicitDnRand : (Math.random() * 100);
+      const dayREnabled = isAeroMultiplayer ? aeroRuleFlags.dayR : !!document.getElementById('chk-day-reward')?.checked;
+      const dayPEnabled = isAeroMultiplayer ? aeroRuleFlags.dayP : !!document.getElementById('chk-day-penalty')?.checked;
+      const nightREnabled = isAeroMultiplayer ? aeroRuleFlags.nightR : !!document.getElementById('chk-night-reward')?.checked;
+      const nightPEnabled = isAeroMultiplayer ? aeroRuleFlags.nightP : !!document.getElementById('chk-night-penalty')?.checked;
 
       // 日夜奖惩判定
       if (isDayTime && dice === dayTrig) {
-        const rand = Math.random() * 100;
-        const chkR = document.getElementById('chk-day-reward');
-        const chkP = document.getElementById('chk-day-penalty');
-        if (rand < 8 && chkR && chkR.checked) {
+        if (rand < 8 && dayREnabled) {
           extraSteps = 2;
           log += ` 🌟触发白昼【顺风突击】(8%)！额外附赠 +2 步！`;
-        } else if (rand >= 8 && rand < 10 && chkP && chkP.checked) {
+        } else if (rand >= 8 && rand < 10 && dayPEnabled) {
           log += ` 💨触发白昼【逆风滞留】(2%)，遇强气流本回合原地待命！`;
           document.getElementById('game-event-log').innerText = log;
           setTimeout(endTurn, getAeroDelay(900));
           return;
         }
       } else if (!isDayTime && dice === nightTrig) {
-        const rand = Math.random() * 100;
-        const chkR = document.getElementById('chk-night-reward');
-        const chkP = document.getElementById('chk-night-penalty');
-        if (rand < 8 && chkR && chkR.checked) {
+        if (rand < 8 && nightREnabled) {
           const freeHome = gameState[curColor].findIndex(b => b.state === 'home');
           if (freeHome !== -1) {
             gameState[curColor][freeHome].state = 'ready';
             log += ` 🌙触发黑夜【夜袭出动】(8%)！额外无消耗进驻 1 只待飞灵禽！`;
             snapAll3DMeeplesImmediately();
           }
-        } else if (rand >= 8 && rand < 10 && chkP && chkP.checked) {
+        } else if (rand >= 8 && rand < 10 && nightPEnabled) {
           const actIdx = gameState[curColor].findIndex(b => b.state === 'active' || b.state === 'runway');
           if (actIdx !== -1) {
             gameState[curColor][actIdx].state = 'home';
@@ -5105,21 +5471,31 @@
         return;
       }
 
-      if (isHumanActiveTurn(curColor)) {
-        // 如果只有一个可选动作且无需二选一，或让玩家亲自在 3D 棋盘上点击
+      const sCtrl = seatControllers[curColor];
+      const isAnyHumanSeat = sCtrl && !sCtrl.isAI && !sCtrl.aiTakeover;
+
+      if (isAnyHumanSeat) {
+        // 如果只有唯一 1 只停机坪棋子且场上无其他在途棋子，全端确定性一致自动飞出
         if (eligibleIndices.length === 1 && gameState[curColor].filter(b => b.state !== 'home' && b.state !== 'done').length === 0) {
           document.getElementById('game-event-log').innerText = log + ` 🛫 满足起飞条件，【${fac.name}】飞出停机坪！`;
           performPieceAction(curColor, eligibleIndices[0], dice + extraSteps);
-        } else {
+        } else if (isHumanActiveTurn(curColor)) {
           waitingForPlayerChoice = true;
           pendingDice = dice + extraSteps;
           document.getElementById('action-hint-box').classList.remove('hidden');
           document.getElementById('game-event-log').innerText = log + ` 👇 请在 3D 棋盘上点击闪烁高亮的灵禽（或点右侧推荐走法）！`;
+        } else {
+          waitingForPlayerChoice = true;
+          pendingDice = dice + extraSteps;
+          document.getElementById('action-hint-box').classList.add('hidden');
+          document.getElementById('game-event-log').innerText = log + ` ⏳ 等待【${fac.name}】选择要移动的灵禽...`;
         }
       } else {
-        // AI / 托管挑选走法：评估踩子、终点冲刺、跨盘捷径、同色连跳与起飞收益
+        // AI / 托管挑选走法
         const totalSteps = dice + extraSteps;
-        const bestIdx = pickBestAeroAIMove(curColor, totalSteps, eligibleIndices);
+        const bestIdx = (typeof forcedAiPick === 'number' && eligibleIndices.includes(forcedAiPick))
+          ? forcedAiPick
+          : pickBestAeroAIMove(curColor, totalSteps, eligibleIndices);
         document.getElementById('game-event-log').innerText = log;
         performPieceAction(curColor, bestIdx, totalSteps);
       }
@@ -5215,6 +5591,9 @@
 
       waitingForPlayerChoice = false;
       document.getElementById('action-hint-box').classList.add('hidden');
+      if (isAeroMultiplayer && window.MultiplayerApp) {
+        MultiplayerApp.sendGameCmd('aero', 'pick_piece', { color, idx, steps: pendingDice });
+      }
       performPieceAction(color, idx, pendingDice);
     }
 
@@ -5302,7 +5681,7 @@
       // 掷出 6 点奖励额外连掷一次！
       if (lastDiceValue === 6) {
         if (logEl) logEl.innerText = `🎲 【${fac.name}】掷出 6 点极佳运气，奖励再掷一次！`;
-        if (!isHumanActiveTurn(color)) {
+        if (shouldLocalDriveBot(color)) {
           aiCallingRoll = true;
           setTimeout(playerRollDice, getAeroDelay(750));
         }
@@ -5519,7 +5898,7 @@
         }).join('');
       }
 
-      const humanVoted = st.votes.blue !== null;
+      const humanVoted = st.votes[myAeroColor] !== null;
       const btnEnd = document.getElementById('btn-vote-end');
       const btnCont = document.getElementById('btn-vote-cont');
       if (btnEnd) { btnEnd.disabled = humanVoted; btnEnd.style.opacity = humanVoted ? '0.6' : '1'; }
@@ -5540,7 +5919,7 @@
         matchEnded = true;
         playSound('victory');
         showAeroFinalLeaderboard(true);
-      } else if (contCnt >= 2 && st.votes.blue !== null) {
+      } else if (contCnt >= 2 && (!isAeroMultiplayer ? st.votes[myAeroColor] !== null : (endCnt + contCnt >= 4 || contCnt >= 2))) {
         // 至少2票不结束，已不可能凑满3票结束
         stopEndgameVoteTimer();
         setTimeout(() => {
@@ -5549,11 +5928,15 @@
       }
     }
 
-    function castEndgameVote(choice, voterColor = 'blue') {
+    function castEndgameVote(choice, voterColor = null, fromNet = false) {
       if (!activeVoteState) return;
-      if (activeVoteState.votes[voterColor] !== null) return;
+      const effColor = voterColor || myAeroColor;
+      if (activeVoteState.votes[effColor] !== null) return;
       playSound('click');
-      activeVoteState.votes[voterColor] = choice;
+      activeVoteState.votes[effColor] = choice;
+      if (isAeroMultiplayer && !fromNet && window.MultiplayerApp) {
+        MultiplayerApp.sendGameCmd('aero', 'vote', { color: effColor, choice });
+      }
       renderEndgameVoteModal();
       checkEndgameVoteThreshold();
     }
@@ -5610,14 +5993,14 @@
       const modal = document.getElementById('modal-endgame-vote');
       if (modal) modal.classList.remove('hidden');
 
-      // 非本地人类控制的 AI 席位错峰自动投票（大概率继续观战角逐二三名）
-      const aiSeats = players.filter(c => !isHumanActiveTurn(c) && c !== winnerColor);
+      // AI 席位错峰自动投票（联机下仅由房主端驱动并广播）
+      const aiSeats = players.filter(c => shouldLocalDriveBot(c) && c !== winnerColor);
       aiSeats.forEach((c, i) => {
         const tid = setTimeout(() => {
           if (!activeVoteState) return;
           const doneCnt = gameState[c].filter(b => b.state === 'done').length;
           const vote = (doneCnt === 0 && Math.random() < 0.25) ? 'end' : 'continue';
-          castEndgameVote(vote, c);
+          castEndgameVote(vote, c, false);
         }, 1200 + i * 750);
         activeVoteState.aiTimeouts.push(tid);
       });
@@ -5743,8 +6126,9 @@
       }
 
       updateTurnIndicator();
+      updateGameUI();
       const nextColor = players[activePlayerIdx];
-      if (!isHumanActiveTurn(nextColor)) {
+      if (shouldLocalDriveBot(nextColor)) {
         aiCallingRoll = true;
         setTimeout(playerRollDice, getAeroDelay(750));
       }
@@ -5780,7 +6164,7 @@
       const curColor = players[activePlayerIdx];
       const lbl = document.getElementById('lbl-active-player');
       if (lbl) {
-        lbl.innerText = hasSeatFinished('blue') && !matchEnded
+        lbl.innerText = hasSeatFinished(myAeroColor) && !matchEnded
           ? `👀 观战中 · 当前: ${FACTIONS_CONFIG[curColor].name}`
           : FACTIONS_CONFIG[curColor].name;
         lbl.style.backgroundColor = COLOR_MAP[curColor].dark;
@@ -5813,26 +6197,81 @@
           } else if (seatControllers[p].aiTakeover) {
             seatBadge.innerText = '(🤖 AI接管)';
             seatBadge.style.color = '#FCA5A5';
+          } else if (seatControllers[p].isLocal) {
+            seatBadge.innerText = '(你)';
+          } else if (seatControllers[p].isRemoteHuman) {
+            seatBadge.innerText = '(联机玩家)';
+            seatBadge.style.color = '#38BDF8';
           } else {
-            seatBadge.innerText = seatControllers[p].isAI ? '(AI)' : '(你)';
+            seatBadge.innerText = '(AI)';
           }
         }
       });
 
-      const blueFinished = hasSeatFinished('blue');
+      const myFinished = hasSeatFinished(myAeroColor);
+      const curColor = players[activePlayerIdx];
+      const isMyTurnNow = isHumanActiveTurn(curColor);
       const specBox = document.getElementById('aero-spectator-box');
       const specTitle = document.getElementById('spectator-rank-title');
       const rollBtn = document.getElementById('btn-roll-dice');
-      if (specBox) specBox.classList.toggle('hidden', !blueFinished || matchEnded);
-      if (blueFinished && specTitle) {
-        const rank = finishedOrder.indexOf('blue') + 1;
+      if (specBox) specBox.classList.toggle('hidden', !myFinished || matchEnded);
+      if (myFinished && specTitle) {
+        const rank = finishedOrder.indexOf(myAeroColor) + 1;
         specTitle.innerText = `👀 观众席 • 第 ${rank} 名完赛`;
       }
       if (rollBtn) {
-        rollBtn.disabled = blueFinished || matchEnded;
-        rollBtn.style.opacity = (blueFinished || matchEnded) ? '0.45' : '1';
+        const dis = myFinished || matchEnded || (isAeroMultiplayer && !isMyTurnNow);
+        rollBtn.disabled = dis;
+        rollBtn.style.opacity = dis ? '0.5' : '1';
+        if (isAeroMultiplayer && !myFinished && !matchEnded) {
+          rollBtn.innerText = isMyTurnNow ? '🎲 轮到你掷骰 (SPACE)' : `⏳ 等待 ${FACTIONS_CONFIG[curColor].name.split(' ')[0]} 行动...`;
+        } else {
+          rollBtn.innerText = '🎲 摇动骰子 (SPACE)';
+        }
       }
       updateTurnIndicator();
+    }
+
+    // 注册《日夜飞行棋 3D》联机实时指令接收器
+    if (window.MultiplayerApp) {
+      MultiplayerApp.registerGameHandler('aero', (action, data) => {
+        if (!isAeroMultiplayer) return;
+        if (action === '__seat_takeover__') {
+          const col = BASE_PLAYERS[data.seatIdx];
+          if (col) setSeatAITakeover(col, true);
+          return;
+        }
+        if (action === 'opening_roll_one' && openingRollState) {
+          openingRollState.scores[data.color] = [data.val];
+          playSound('dice');
+          renderOpeningRollModal();
+          if (MultiplayerApp.isHost()) {
+            hostCheckAndResolveMultiplayerOpening();
+          }
+          return;
+        }
+        if (action === 'opening_resolved' && data.scores && data.finalOrder) {
+          applySyncedOpeningResult(data.scores, data.finalOrder);
+          return;
+        }
+        if (action === 'opening_finish') {
+          finishOpeningRollPhase();
+          return;
+        }
+        if (action === 'roll') {
+          executeDiceRoll(data.dice, data.dnRand, data.forcedAiPick);
+          return;
+        }
+        if (action === 'pick_piece') {
+          waitingForPlayerChoice = false;
+          document.getElementById('action-hint-box').classList.add('hidden');
+          performPieceAction(data.color, data.idx, data.steps);
+          return;
+        }
+        if (action === 'vote') {
+          castEndgameVote(data.choice, data.color, true);
+        }
+      });
     }
 
     // =========================================================================
@@ -5978,6 +6417,9 @@
         vsAI: true,
         showNumbers: true
       };
+      let isMultiplayer = false;
+      let mpPlayerMeta = null; // { 1: { name, avatar, isMe }, 2: { name, avatar, isMe } }
+      let mpUndoAwaitingRemote = false;
 
       let grid = Array.from({ length: GRID_N }, () => Array(GRID_N).fill(0));
       let moveHistory = []; // [{ r, c, color, mesh, dropEndMs, dropStartMs }]
@@ -6587,11 +7029,13 @@
           isDragging = false;
           const gView = document.getElementById('view-game-gomoku');
           if (!gView || gView.classList.contains('hidden')) return;
-          if (movedDist < 7 && !gameOver && !aiThinking && !undoWindowActive && !undoConsentPending && currentTurn === cfg.humanColor) {
+          if (movedDist < 7 && !gameOver && !aiThinking && !undoWindowActive && !undoConsentPending && !mpUndoAwaitingRemote && currentTurn === cfg.humanColor) {
             const cell = screenToBoardCell(e.clientX, e.clientY);
             if (cell && grid[cell.r][cell.c] === 0) {
               hoverGroup.visible = false;
-              placeStone(cell.r, cell.c, cfg.humanColor, false);
+              if (placeStone(cell.r, cell.c, cfg.humanColor, false) && isMultiplayer && window.MultiplayerApp) {
+                MultiplayerApp.sendGameCmd('gomoku', 'place', { r: cell.r, c: cell.c, color: cfg.humanColor });
+              }
             }
           }
         });
@@ -6829,11 +7273,12 @@
 
         currentTurn = color === 1 ? 2 : 1;
 
-        if (isHuman && cfg.allowUndo && undoUsed < cfg.maxUndos && currentTurn === cfg.aiColor) {
+        if (isHuman && cfg.vsAI && cfg.allowUndo && undoUsed < cfg.maxUndos && currentTurn === cfg.aiColor) {
           startUndoWaitWindow(moveNum, coord, sideLabel);
         } else {
-          updateHudUI(`【第 ${moveNum} 手】${sideLabel}${isHuman ? '(你)' : '(AI)'} 落子于 ${coord}！`);
-          if (currentTurn === cfg.aiColor) {
+          const actorTag = isHuman ? '(你)' : (cfg.vsAI ? '(AI)' : '(对手)');
+          updateHudUI(`【第 ${moveNum} 手】${sideLabel}${actorTag} 落子于 ${coord}！`);
+          if (cfg.vsAI && currentTurn === cfg.aiColor) {
             scheduleAIMove();
           }
         }
@@ -6878,9 +7323,9 @@
           const coordsStr = winLine.map(([r, c]) => coordText(r, c)).join(' → ');
           showVictoryModal({
             mode: 'gomoku',
-            icon: humanWon ? '🌟' : '🤖',
-            title: humanWon ? `星辰加冕！${winnerName} 获胜！` : `AI ${winnerName} 连成五星！`,
-            subtitle: humanWon ? '绝妙五连星爆贯穿星盘！' : '观星 AI 抓住杀机率先连珠，再来一局挽回荣光！',
+            icon: humanWon ? '🌟' : (cfg.vsAI ? '🤖' : '⚔️'),
+            title: humanWon ? `星辰加冕！${winnerName} 获胜！` : `${cfg.vsAI ? 'AI ' : '对手 '}${winnerName} 连成五星！`,
+            subtitle: humanWon ? '绝妙五连星爆贯穿星盘！' : (cfg.vsAI ? '观星 AI 抓住杀机率先连珠，再来一局挽回荣光！' : '棋逢对手精彩交锋，再来一局互换先后手再战！'),
             statsHtml: `胜方阵营：<strong>${winnerName}</strong><br>对局总手数：<strong>${moveHistory.length} 手</strong><br>五连星轨：<code>${coordsStr}</code>`
           });
         }, 950);
@@ -7058,16 +7503,24 @@
         const avB = document.getElementById('hud-gomoku-avatar-black');
         const avW = document.getElementById('hud-gomoku-avatar-white');
         const aiBadge = document.getElementById('gomoku-ai-badge');
-        const gLineup = window.CharacterAppearance ? window.CharacterAppearance.getLineup(2) : null;
-        const humanCh = gLineup ? gLineup[0] : { name: '星野·澈', avatar: 'assets/characters/char1_avatar.png' };
-        const rivalCh = gLineup ? gLineup[1] : { name: '绯刃·凛', avatar: 'assets/characters/char2_avatar.png' };
-        const blackCh = (cfg.humanColor === 1) ? humanCh : rivalCh;
-        const whiteCh = (cfg.humanColor === 2) ? humanCh : rivalCh;
-        if (avB) avB.src = blackCh.avatar;
-        if (avW) avW.src = whiteCh.avatar;
-        if (roleB) roleB.innerText = cfg.humanColor === 1 ? `黑方 • ${blackCh.name} (你)` : `黑方 • ${blackCh.name} (${cfg.vsAI ? 'AI' : '2P'})`;
-        if (roleW) roleW.innerText = cfg.humanColor === 2 ? `白方 • ${whiteCh.name} (你)` : `白方 • ${whiteCh.name} (${cfg.vsAI ? 'AI' : '2P'})`;
-        if (aiBadge) aiBadge.innerText = `难度: ${DIFF_LABELS[cfg.difficulty] || '观星宗师'}`;
+        if (isMultiplayer && mpPlayerMeta) {
+          if (avB) avB.src = mpPlayerMeta[1].avatar;
+          if (avW) avW.src = mpPlayerMeta[2].avatar;
+          if (roleB) roleB.innerText = `黑方 • ${mpPlayerMeta[1].name}`;
+          if (roleW) roleW.innerText = `白方 • ${mpPlayerMeta[2].name}`;
+          if (aiBadge) aiBadge.innerText = '🌐 实时真人联机对弈';
+        } else {
+          const gLineup = window.CharacterAppearance ? window.CharacterAppearance.getLineup(2) : null;
+          const humanCh = gLineup ? gLineup[0] : { name: '星野·澈', avatar: 'assets/characters/char1_avatar.png' };
+          const rivalCh = gLineup ? gLineup[1] : { name: '绯刃·凛', avatar: 'assets/characters/char2_avatar.png' };
+          const blackCh = (cfg.humanColor === 1) ? humanCh : rivalCh;
+          const whiteCh = (cfg.humanColor === 2) ? humanCh : rivalCh;
+          if (avB) avB.src = blackCh.avatar;
+          if (avW) avW.src = whiteCh.avatar;
+          if (roleB) roleB.innerText = cfg.humanColor === 1 ? `黑方 • ${blackCh.name} (你)` : `黑方 • ${blackCh.name} (${cfg.vsAI ? 'AI' : '2P'})`;
+          if (roleW) roleW.innerText = cfg.humanColor === 2 ? `白方 • ${whiteCh.name} (你)` : `白方 • ${whiteCh.name} (${cfg.vsAI ? 'AI' : '2P'})`;
+          if (aiBadge) aiBadge.innerText = `难度: ${DIFF_LABELS[cfg.difficulty] || '观星宗师'}`;
+        }
 
         const modeLbl = document.getElementById('gomoku-mode-label');
         if (modeLbl) {
@@ -7099,17 +7552,17 @@
           if (gameOver) {
             turnPill.innerText = '🏆 星盘决胜已分';
             turnPill.style.background = '#10B981';
-          } else if (undoConsentPending) {
-            turnPill.innerText = `⏳ 对手确认悔棋中 (${undoConsentSec}s)`;
+          } else if (undoConsentPending || mpUndoAwaitingRemote) {
+            turnPill.innerText = mpUndoAwaitingRemote ? '⏳ 等待对手回应悔棋...' : `⏳ 对手确认悔棋中 (${undoConsentSec}s)`;
             turnPill.style.background = '#7C3AED';
           } else if (undoWindowActive) {
             turnPill.innerText = `⏳ 悔棋等待中 (${undoWindowSec}s)`;
             turnPill.style.background = '#8B5CF6';
           } else if (currentTurn === 1) {
-            turnPill.innerText = cfg.humanColor === 1 ? '⚫ 轮到你落子 (黑先)' : '🤖 AI 思考落子中 (黑)';
+            turnPill.innerText = cfg.humanColor === 1 ? '⚫ 轮到你落子 (黑先)' : (cfg.vsAI ? '🤖 AI 思考落子中 (黑)' : '⏳ 等待对手落子 (黑)');
             turnPill.style.background = '#7C3AED';
           } else {
-            turnPill.innerText = cfg.humanColor === 2 ? '⚪ 轮到你落子 (白)' : '🤖 AI 思考落子中 (白)';
+            turnPill.innerText = cfg.humanColor === 2 ? '⚪ 轮到你落子 (白)' : (cfg.vsAI ? '🤖 AI 思考落子中 (白)' : '⏳ 等待对手落子 (白)');
             turnPill.style.background = '#D97706';
           }
         }
@@ -7126,13 +7579,18 @@
         const btnUndo = document.getElementById('btn-gomoku-undo');
         if (btnUndo) {
           const remain = Math.max(0, cfg.maxUndos - undoUsed);
-          const canUndo = cfg.allowUndo && remain > 0 && undoWindowActive && !undoConsentPending && !aiThinking && !gameOver && moveHistory.length > 0;
+          const lastIsMine = moveHistory.length > 0 && moveHistory[moveHistory.length - 1].color === cfg.humanColor;
+          const canUndo = cfg.vsAI
+            ? (cfg.allowUndo && remain > 0 && undoWindowActive && !undoConsentPending && !aiThinking && !gameOver && moveHistory.length > 0)
+            : (cfg.allowUndo && remain > 0 && lastIsMine && !undoConsentPending && !mpUndoAwaitingRemote && !gameOver);
           btnUndo.disabled = !canUndo;
           btnUndo.style.opacity = canUndo ? '1' : '0.45';
           if (!cfg.allowUndo || cfg.maxUndos <= 0) {
             btnUndo.innerText = '↩️ 本局已关闭悔棋';
           } else if (remain <= 0) {
             btnUndo.innerText = `↩️ 悔棋次数已用尽 (0/${cfg.maxUndos})`;
+          } else if (mpUndoAwaitingRemote) {
+            btnUndo.innerText = '⏳ 等待对手确认悔棋...';
           } else if (undoConsentPending && cfg.vsAI) {
             btnUndo.innerText = '🤖 等待 AI 回应悔棋...';
           } else if (undoWindowActive) {
@@ -7198,12 +7656,12 @@
         }
       }
 
-      function applyAgreedUndo(prefixLabel = '对手') {
+      function applyAgreedUndo(prefixLabel = '对手', countForLocal = true) {
         playSound('open');
         if (hintGroup) hintGroup.visible = false;
-        popOneMove();
-        undoUsed++;
-        currentTurn = cfg.humanColor;
+        const popped = popOneMove();
+        if (countForLocal) undoUsed++;
+        currentTurn = popped ? popped.color : cfg.humanColor;
         if (moveHistory.length > 0) {
           const prev = moveHistory[moveHistory.length - 1];
           const wp = gridToWorld(prev.r, prev.c);
@@ -7217,7 +7675,7 @@
         }
         lastResCount = scanResonanceSegments();
         const remain = Math.max(0, cfg.maxUndos - undoUsed);
-        updateHudUI(`✅ ${prefixLabel}同意悔棋！已撤回上一步落子（本局剩余悔棋 ${remain}/${cfg.maxUndos} 次），请重新落子！`);
+        updateHudUI(`✅ ${prefixLabel}同意悔棋！已撤回上一步落子${countForLocal ? `（你剩余悔棋 ${remain}/${cfg.maxUndos} 次）` : ''}！`);
       }
 
       function requestUndoFromAI() {
@@ -7284,22 +7742,26 @@
         }, 1000);
       }
 
-      function respondUndoConsent(agreed, timedOut = false) {
-        if (!undoConsentPending) return;
+      function respondUndoConsent(agreed, timedOut = false, fromNet = false) {
+        if (!undoConsentPending && !fromNet) return;
         if (undoConsentTimer) { clearInterval(undoConsentTimer); undoConsentTimer = null; }
         undoConsentPending = false;
         undoConsentSec = 0;
         const modal = document.getElementById('modal-gomoku-undo-consent');
         if (modal) modal.classList.add('hidden');
 
+        if (isMultiplayer && !fromNet && window.MultiplayerApp) {
+          MultiplayerApp.sendGameCmd('gomoku', 'undo_resp', { agreed, timedOut });
+        }
+
         if (agreed) {
-          applyAgreedUndo('你已');
+          applyAgreedUndo(fromNet ? '对手' : '你已', fromNet);
         } else {
           playSound('click');
           updateHudUI(timedOut
-            ? '⏱️ 10 秒内未回应，默认不同意敌方悔棋，对局继续！'
-            : '❌ 已拒绝敌方悔棋申请，保留当前棋局继续对战！');
-          if (!gameOver && currentTurn === cfg.aiColor) {
+            ? '⏱️ 10 秒内未回应，默认不同意悔棋，对局继续！'
+            : '❌ 不同意本次悔棋申请，保留当前棋局继续对战！');
+          if (cfg.vsAI && !gameOver && currentTurn === cfg.aiColor) {
             scheduleAIMove();
           }
         }
@@ -7327,17 +7789,21 @@
 
       function startFreshMatch() {
         clearBoardState();
+        mpUndoAwaitingRemote = false;
         updateHudUI(
           cfg.humanColor === 1
             ? '【开局就绪】你执 ⚫ 虚空星核先手，单击星盘交叉点落子；左键拖拽旋转 3D 视角！'
-            : '【AI 先手】AI 执 ⚫ 虚空星核即将落子天元，你执 ⚪ 耀斑恒星后手迎战！'
+            : (cfg.vsAI ? '【AI 先手】AI 执 ⚫ 虚空星核即将落子天元，你执 ⚪ 耀斑恒星后手迎战！' : '【联机开局】对手执 ⚫ 虚空星核先手落子，你执 ⚪ 耀斑恒星后手迎战！')
         );
-        if (cfg.humanColor === 2) {
+        if (cfg.vsAI && cfg.humanColor === 2) {
           scheduleAIMove();
         }
       }
 
       function launchFromWizard() {
+        isMultiplayer = false;
+        mpPlayerMeta = null;
+        mpUndoAwaitingRemote = false;
         const styleEl = document.querySelector('input[name="gomoku-rule-style"]:checked');
         const sideEl = document.getElementById('sel-gomoku-side');
         const diffEl = document.getElementById('sel-gomoku-diff');
@@ -7357,6 +7823,55 @@
         playSound('open');
         document.getElementById('view-menu').classList.add('hidden');
         document.getElementById('view-game-aero').classList.add('hidden');
+        const tView = document.getElementById('view-game-tycoon');
+        if (tView) tView.classList.add('hidden');
+        document.getElementById('view-game-gomoku').classList.remove('hidden');
+
+        isTopView = false;
+        camYaw = targetYaw = 0;
+        camPitch = targetPitch = 0.88;
+        camDist = targetDist = 17.4;
+        const camBtn = document.getElementById('btn-gomoku-cam');
+        if (camBtn) camBtn.innerText = '📐 视角: 3D星盘 (可拖拽旋转)';
+
+        buildLakeFireflies('gomoku-ambient-fireflies');
+        ensureStageInitialized();
+        startFreshMatch();
+      }
+
+      function launchMultiplayer(room) {
+        isMultiplayer = true;
+        mpUndoAwaitingRemote = false;
+        const rules = room.rules || {};
+        cfg.ruleStyle = rules.ruleStyle || 'astral';
+        cfg.maxUndos = typeof rules.maxUndos === 'number' ? rules.maxUndos : 3;
+        cfg.allowUndo = cfg.maxUndos > 0;
+        cfg.vsAI = false;
+        cfg.aiColor = 0;
+        cfg.showNumbers = rules.showNumbers !== false;
+
+        const hostColor = rules.hostColor === 2 ? 2 : 1;
+        const guestColor = hostColor === 1 ? 2 : 1;
+        const myPid = window.MultiplayerApp ? MultiplayerApp.getPeerId() : '';
+        const mySeat = room.seats.find(s => s.occupied && s.peerId === myPid);
+        const mySeatIdx = mySeat ? mySeat.seatIdx : 0;
+        cfg.humanColor = (mySeatIdx === 0) ? hostColor : guestColor;
+
+        const roster = window.GLOBAL_CHIBI_ROSTER || [];
+        const s0 = room.seats[0] || { nickname: '1P', charId: 'char1' };
+        const s1 = room.seats[1] || { nickname: '2P', charId: 'char2' };
+        const ch0 = roster.find(c => c.id === s0.charId) || roster[0];
+        const ch1 = roster.find(c => c.id === s1.charId) || roster[1] || roster[0];
+
+        const p0Meta = { name: `${ch0.name}·${s0.nickname}${mySeatIdx === 0 ? ' (你)' : ''}`, avatar: ch0.avatar };
+        const p1Meta = { name: `${ch1.name}·${s1.nickname}${mySeatIdx === 1 ? ' (你)' : ''}`, avatar: ch1.avatar };
+        mpPlayerMeta = hostColor === 1 ? { 1: p0Meta, 2: p1Meta } : { 1: p1Meta, 2: p0Meta };
+
+        playSound('open');
+        document.getElementById('view-menu').classList.add('hidden');
+        document.getElementById('view-game-aero').classList.add('hidden');
+        const tView = document.getElementById('view-game-tycoon');
+        if (tView) tView.classList.add('hidden');
         document.getElementById('view-game-gomoku').classList.remove('hidden');
 
         isTopView = false;
@@ -7373,6 +7888,12 @@
 
       function exitToMenu() {
         playSound('click');
+        if (isMultiplayer && window.MultiplayerApp && MultiplayerApp.getRoom()) {
+          MultiplayerApp.leaveCurrentRoom(false);
+        }
+        isMultiplayer = false;
+        mpPlayerMeta = null;
+        mpUndoAwaitingRemote = false;
         matchGen++;
         clearUndoTimers();
         aiThinking = false;
@@ -7419,17 +7940,28 @@
       }
 
       function undoMove() {
-        if (!cfg.allowUndo || undoUsed >= cfg.maxUndos || !undoWindowActive || undoConsentPending || aiThinking || gameOver || moveHistory.length === 0) return;
-        playSound('click');
+        if (!cfg.allowUndo || undoUsed >= cfg.maxUndos || undoConsentPending || mpUndoAwaitingRemote || aiThinking || gameOver || moveHistory.length === 0) return;
         if (cfg.vsAI) {
+          if (!undoWindowActive) return;
+          playSound('click');
           requestUndoFromAI();
+        } else if (isMultiplayer) {
+          const last = moveHistory[moveHistory.length - 1];
+          if (!last || last.color !== cfg.humanColor) return;
+          playSound('click');
+          mpUndoAwaitingRemote = true;
+          updateHudUI('📩 已向对手发送悔棋请求，等待对手在 10 秒内同意或拒绝...');
+          if (window.MultiplayerApp) {
+            MultiplayerApp.sendGameCmd('gomoku', 'undo_req', {});
+          }
         } else {
+          playSound('click');
           openUndoConsentModal();
         }
       }
 
       function showHint() {
-        if (gameOver || aiThinking || undoWindowActive || undoConsentPending || currentTurn !== cfg.humanColor) return;
+        if (gameOver || aiThinking || undoWindowActive || undoConsentPending || mpUndoAwaitingRemote || currentTurn !== cfg.humanColor) return;
         playSound('resonance');
         const mv = computeBestMoveFor(cfg.humanColor, 'hard');
         if (!mv || !hintGroup) return;
@@ -7439,15 +7971,26 @@
         updateHudUI(`💡 【星象推演】建议落子于绝佳要点：${coordText(mv.r, mv.c)}！`);
       }
 
-      function swapAndRestart() {
+      function swapAndRestart(fromNet = false) {
         playSound('open');
         cfg.humanColor = cfg.humanColor === 1 ? 2 : 1;
-        cfg.aiColor = cfg.humanColor === 1 ? 2 : 1;
+        if (cfg.vsAI) cfg.aiColor = cfg.humanColor === 1 ? 2 : 1;
+        if (isMultiplayer && mpPlayerMeta) {
+          const tmp = mpPlayerMeta[1];
+          mpPlayerMeta[1] = mpPlayerMeta[2];
+          mpPlayerMeta[2] = tmp;
+          if (!fromNet && window.MultiplayerApp) {
+            MultiplayerApp.sendGameCmd('gomoku', 'rematch_swap', {});
+          }
+        }
         startFreshMatch();
       }
 
-      function restart() {
+      function restart(fromNet = false) {
         playSound('open');
+        if (isMultiplayer && !fromNet && window.MultiplayerApp) {
+          MultiplayerApp.sendGameCmd('gomoku', 'rematch_same', {});
+        }
         document.getElementById('view-menu').classList.add('hidden');
         document.getElementById('view-game-aero').classList.add('hidden');
         document.getElementById('view-game-gomoku').classList.remove('hidden');
@@ -7455,8 +7998,44 @@
         startFreshMatch();
       }
 
+      if (window.MultiplayerApp) {
+        MultiplayerApp.registerGameHandler('gomoku', (action, data) => {
+          if (!isMultiplayer) return;
+          if (action === '__seat_takeover__') {
+            if (!gameOver) {
+              gameOver = true;
+              clearUndoTimers();
+              playSound('victory');
+              showVictoryModal({
+                mode: 'gomoku',
+                icon: '🏆',
+                title: '对手已离开房间 • 你赢得胜利！',
+                subtitle: `【${data.nickname || '对手'}】中途离线退出了对局。`,
+                statsHtml: `当前手数：<strong>${moveHistory.length} 手</strong>`
+              });
+            }
+            return;
+          }
+          if (action === 'place') {
+            placeStone(data.r, data.c, data.color, false);
+          } else if (action === 'undo_req') {
+            openUndoConsentModal();
+          } else if (action === 'undo_resp') {
+            mpUndoAwaitingRemote = false;
+            respondUndoConsent(!!data.agreed, !!data.timedOut, true);
+          } else if (action === 'rematch_swap') {
+            closeModal('modal-victory');
+            swapAndRestart(true);
+          } else if (action === 'rematch_same') {
+            closeModal('modal-victory');
+            restart(true);
+          }
+        });
+      }
+
       return {
         launchFromWizard,
+        launchMultiplayer,
         exitToMenu,
         toggleCamera,
         toggleMoveNumbers,
@@ -7492,6 +8071,29 @@
       // 1. 核心配置、坐骑、道具与自由拓扑工程数据结构
       // =========================================================================
       const cfg = { mapSize: 64, playerCount: 5, startCash: 15000 };
+      let isTycoonMultiplayer = false;
+      let mpRoomSnapshot = null;
+      let mpSuppressNetSend = false;
+      let aiAutoRolling = false;
+      let remotePendingEventCb = null;
+
+      function tycoonRand() {
+        return (isTycoonMultiplayer && window.MatchRNG) ? window.MatchRNG.next() : Math.random();
+      }
+      function isLocalActiveHuman(p) {
+        return !!p && !p.isAI && (isTycoonMultiplayer ? !!p.isLocalHuman : true);
+      }
+      function isRemoteActiveHuman(p) {
+        return !!p && !p.isAI && isTycoonMultiplayer && !!p.isRemoteHuman;
+      }
+      function shouldHostDriveTycoonAI() {
+        return !isTycoonMultiplayer || (window.MultiplayerApp && MultiplayerApp.isHost());
+      }
+      function emitTycoonNet(action, data = {}) {
+        if (isTycoonMultiplayer && !mpSuppressNetSend && window.MultiplayerApp) {
+          MultiplayerApp.sendGameCmd('tycoon', action, data);
+        }
+      }
 
       const MOUNTS = {
         none: { id: 'none', name: '步行巡游', icon: '🚶', price: 0, diceCount: 1, shieldMine: 0, shieldEmp: 0, desc: '未装备坐骑，每次投掷 1 颗骰子。' },
@@ -7503,9 +8105,6 @@
       const CHARACTER_BADGES = { char1: '👓', char2: '🗡️', char3: '🧥', char4: '❄️', char5: '⛓️' };
 
       function buildActiveRoster(count) {
-        const rawLineup = (window.CharacterAppearance && typeof window.CharacterAppearance.getLineup === 'function')
-          ? window.CharacterAppearance.getLineup(count)
-          : (window.GLOBAL_CHIBI_ROSTER || []).slice(0, count);
         const seatColors = [
           { color: '#00E5FF', hex: 0x00E5FF },
           { color: '#EF4444', hex: 0xEF4444 },
@@ -7514,6 +8113,41 @@
           { color: '#10B981', hex: 0x10B981 },
           { color: '#EC4899', hex: 0xEC4899 }
         ];
+        if (isTycoonMultiplayer && mpRoomSnapshot && Array.isArray(mpRoomSnapshot.seats)) {
+          const allChars = window.GLOBAL_CHIBI_ROSTER || [];
+          const myPid = window.MultiplayerApp ? MultiplayerApp.getPeerId() : '';
+          return Array.from({ length: count }, (_, idx) => {
+            const rs = mpRoomSnapshot.seats[idx];
+            const sp = (rs && allChars.find(c => c.id === rs.charId)) || allChars[idx % allChars.length];
+            const col = seatColors[idx % seatColors.length];
+            const isLocal = !!(rs && rs.occupied && !rs.isAI && rs.peerId === myPid);
+            const isRemote = !!(rs && rs.occupied && !rs.isAI && rs.peerId !== myPid);
+            const isAI = !isLocal && !isRemote;
+            const tag = isLocal ? '你' : (isRemote ? rs.nickname : 'AI');
+            return {
+              id: idx,
+              charId: sp.id,
+              rawName: sp.name,
+              title: sp.title,
+              name: `${sp.name} (${tag})`,
+              color: col.color,
+              hex: col.hex,
+              skinHex: sp.skinHex || 0xF8E6D7,
+              hairHex: sp.hairHex || 0x27272B,
+              img: sp.avatar,
+              frontImg: sp.frontImg,
+              faceTex: sp.faceTex,
+              avatar: CHARACTER_BADGES[sp.id] || '👤',
+              isAI,
+              isLocalHuman: isLocal,
+              isRemoteHuman: isRemote,
+              startMount: (isLocal || isRemote) ? 'none' : (sp.startMount || 'none')
+            };
+          });
+        }
+        const rawLineup = (window.CharacterAppearance && typeof window.CharacterAppearance.getLineup === 'function')
+          ? window.CharacterAppearance.getLineup(count)
+          : (window.GLOBAL_CHIBI_ROSTER || []).slice(0, count);
         return Array.from({ length: count }, (_, idx) => {
           const sp = rawLineup[idx] || window.GLOBAL_CHIBI_ROSTER[idx % 5];
           const col = seatColors[idx % seatColors.length];
@@ -7533,6 +8167,8 @@
             faceTex: sp.faceTex,
             avatar: CHARACTER_BADGES[sp.id] || '👤',
             isAI: !isHuman,
+            isLocalHuman: isHuman,
+            isRemoteHuman: false,
             startMount: isHuman ? 'none' : (sp.startMount || 'none')
           };
         });
@@ -9705,6 +10341,11 @@
       // 7. 自由建格、连路、属性编辑与光照调节 API
       // =========================================================================
       function enterEditorMode() {
+        if (isTycoonMultiplayer) {
+          playSound('bump');
+          setLog('⚠️ 联机对战进行中不可进入地图编辑器（请在单机或主菜单编辑好地图后再开联机房，系统会自动把自定义地图同步给所有客机）！');
+          return;
+        }
         clearAllGameplayTimers();
         cancelCardTargeting(true);
         closeAllGameplayModals();
@@ -11604,20 +12245,22 @@
 
       function setupPlayers() {
         players = [];
+        remotePendingEventCb = null;
         const texLoader = new THREE.TextureLoader();
         const roster = buildActiveRoster(cfg.playerCount);
         for (let i = 0; i < cfg.playerCount; i++) {
           const char = roster[i];
           const p = {
             id: i, charId: char.charId, rawName: char.rawName, title: char.title,
-            name: char.name, color: char.color, hex: char.hex, img: char.img, avatar: char.avatar, isAI: char.isAI,
+            name: char.name, color: char.color, hex: char.hex, img: char.img, avatar: char.avatar,
+            isAI: char.isAI, isLocalHuman: !!char.isLocalHuman, isRemoteHuman: !!char.isRemoteHuman,
             cash: cfg.startCash, bankDeposit: 3000, lotteryTickets: [], lotteryTicket: null,
             propertiesCount: 0, hospitalDays: 0, cageDays: 0, sleepTurns: 0,
             hasEnergyShield: false, shieldMesh: null, shackledStay: false,
             buildingRentBonusPct: 0, buildingRentDiscountPct: 0,
             pos: 0, pawnMesh: null, chibiRefs: null, facingYaw: 0, walkAnimUntil: 0, walkStepSign: 1,
             isBankrupt: false,
-            cards: [{ ...CARD_CATALOG[0] }, { ...CARD_CATALOG[1 + Math.floor(Math.random() * 6)] }],
+            cards: [{ ...CARD_CATALOG[0] }, { ...CARD_CATALOG[1 + Math.floor(tycoonRand() * 6)] }],
             totalRentCollected: 0, hopOffsetY: 0
           };
 
@@ -11630,11 +12273,20 @@
           players.push(p);
         }
         activePlayerIdx = 0;
-        const initCnt = players[0]?.diceCount || 1;
+        const firstP = players[0];
+        const initCnt = firstP?.diceCount || 1;
         updatePawnsPlacement(); renderPlayerCards(); renderCardHand(); updateTurnBadge(); syncDiceBoxCount();
         updateMultiDiceUI(Array(initCnt).fill(6), initCnt * 6, 'READY');
         const rollBtn = document.getElementById('btn-tycoon-roll');
-        if (rollBtn) { rollBtn.disabled = false; rollBtn.innerText = '🎲 启动电子骰屏 (SPACE)'; }
+        if (rollBtn) {
+          if (isLocalActiveHuman(firstP)) {
+            rollBtn.disabled = false;
+            rollBtn.innerText = '🎲 启动电子骰屏 (SPACE)';
+          } else {
+            rollBtn.disabled = true;
+            rollBtn.innerText = isRemoteActiveHuman(firstP) ? `⏳ 等待 ${firstP.name} 行动...` : '🤖 AI 思考操作中...';
+          }
+        }
         syncCheatDiceUI();
       }
 
@@ -11711,8 +12363,11 @@
       function renderCardHand() {
         const handEl = document.getElementById('rm10-card-hand'); if (!handEl) return;
         const p = players[activePlayerIdx];
-        if (!p || p.isAI || p.cards.length === 0) {
-          handEl.innerHTML = `<span style="font-size:11px; color:#94A3B8; padding:4px 10px;">${p && p.isAI ? '🤖 当前为 AI 回合...' : '🃏 暂无手牌，经过道具店可购买【💣力压地雷】等道具！'}</span>`;
+        if (!p || !isLocalActiveHuman(p) || p.cards.length === 0) {
+          let msg = '🃏 暂无手牌，经过道具店可购买【💣力压地雷】等道具！';
+          if (p && p.isAI) msg = '🤖 当前为 AI 回合...';
+          else if (p && isRemoteActiveHuman(p)) msg = `🌐 当前为【${p.name}】回合，正在等待其操作...`;
+          handEl.innerHTML = `<span style="font-size:11px; color:#94A3B8; padding:4px 10px;">${msg}</span>`;
           return;
         }
         handEl.innerHTML = p.cards.map((c, idx) => `<div class="rm10-item-card" onclick="TycoonApp.useCard(${idx})" title="${c.desc}"><div style="font-size:20px; line-height:1;">${c.icon}</div><div style="font-size:10px; font-weight:900; color:#FDE047; white-space:nowrap;">${c.name}</div></div>`).join('');
@@ -11911,7 +12566,7 @@
       let pendingMineCardIdx = -1;
       function useCard(idx) {
         if (isMoving || isRollingDice || isEditorMode || itemTargetingState || missileTargetingState) return;
-        const p = players[activePlayerIdx]; if (!p || p.isAI || !p.cards[idx]) return;
+        const p = players[activePlayerIdx]; if (!p || !isLocalActiveHuman(p) || !p.cards[idx]) return;
         const card = p.cards[idx];
         if ((p.hospitalDays > 0 || p.cageDays > 0 || p.sleepTurns > 0) && card.id !== 'bail') {
           setLog('⚠️ 住院、囚笼或短路睡眠中仅可使用【🕊️ 免罪特赦卡】！'); return;
@@ -11990,16 +12645,23 @@
         if (m) m.classList.add('hidden');
       }
 
-      function selectTargetPlayerForCard(targetId) {
+      function selectTargetPlayerForCard(targetId, explicitCardIdx = null) {
         const m = document.getElementById('modal-tycoon-target-player');
         if (m) m.classList.add('hidden');
-        if (!pendingTargetPlayerCard) return;
-        const { cardIdx, card } = pendingTargetPlayerCard;
-        pendingTargetPlayerCard = null;
         const p = players[activePlayerIdx];
+        let cardIdx = -1, card = null;
+        if (typeof explicitCardIdx === 'number' && p && p.cards[explicitCardIdx]) {
+          cardIdx = explicitCardIdx;
+          card = p.cards[cardIdx];
+        } else if (pendingTargetPlayerCard) {
+          cardIdx = pendingTargetPlayerCard.cardIdx;
+          card = pendingTargetPlayerCard.card;
+        }
+        pendingTargetPlayerCard = null;
         const tg = players.find(x => x.id === targetId && !x.isBankrupt);
-        if (!p || !tg || !p.cards[cardIdx]) return;
+        if (!p || !tg || cardIdx < 0 || !card || !p.cards[cardIdx]) return;
 
+        emitTycoonNet('card_target_player', { cardIdx, targetId });
         p.cards.splice(cardIdx, 1);
         renderCardHand();
 
@@ -12099,14 +12761,21 @@
         }
       }
 
-      function firePulseMissile() {
-        if (!missileTargetingState) return;
+      function firePulseMissile(explicitCardIdx = null, explicitTargetId = null) {
         const p = players[activePlayerIdx];
-        const { cardIdx, targets, cursor } = missileTargetingState;
-        const tg = targets[cursor];
-        cancelMissileTargeting(true);
-        if (!p || !tg || !p.cards[cardIdx]) return;
+        let cardIdx = -1, tg = null;
+        if (typeof explicitCardIdx === 'number' && typeof explicitTargetId === 'number') {
+          cardIdx = explicitCardIdx;
+          tg = players.find(x => x.id === explicitTargetId && !x.isBankrupt);
+        } else {
+          if (!missileTargetingState) return;
+          cardIdx = missileTargetingState.cardIdx;
+          tg = missileTargetingState.targets[missileTargetingState.cursor];
+          cancelMissileTargeting(true);
+        }
+        if (!p || !tg || cardIdx < 0 || !p.cards[cardIdx]) return;
 
+        emitTycoonNet('card_missile', { cardIdx, targetId: tg.id });
         p.cards.splice(cardIdx, 1);
         renderCardHand();
 
@@ -12122,13 +12791,63 @@
         }
       }
 
+      function applyInstantCardEffect(idx, forcedBoostR1 = null, forcedSwapTargetId = null) {
+        const p = players[activePlayerIdx];
+        if (!p || idx < 0 || !p.cards[idx]) return;
+        const card = p.cards[idx];
+        if (card.id === 'build_here_card') {
+          const curT = tiles[p.pos];
+          if (!curT || curT.type !== 'property' || !curT.owner || curT.owner.id !== p.id || curT.level >= 3) return;
+          emitTycoonNet('card_instant', { idx });
+          p.cards.splice(idx, 1);
+          curT.level++;
+          playSound('upgrade');
+          updateTileBuildingMesh(curT); refreshTileTexture(curT); renderCardHand(); renderPlayerCards(); selectTile(curT.index);
+          setLog(`🔨【工建卡生效】免费将脚下【${curT.name}】升至 Lv.${curT.level}！`);
+          return;
+        }
+        if (card.id === 'energy_shield') {
+          if (p.hasEnergyShield) return;
+          emitTycoonNet('card_instant', { idx });
+          p.cards.splice(idx, 1);
+          p.hasEnergyShield = true;
+          updatePawnShieldMesh(p); playSound('shield'); renderCardHand(); renderPlayerCards();
+          setLog(`🛡️【电子护罩开启】${p.name} 已激活全息电子护罩，受到攻击前一直存在，可抵挡 1 次伤害！`);
+          return;
+        }
+        const r1 = (typeof forcedBoostR1 === 'number') ? forcedBoostR1 : (Math.floor(tycoonRand() * 6) + 1);
+        const rivals = players.filter(x => x.id !== p.id && !x.isBankrupt);
+        const swapTg = (typeof forcedSwapTargetId === 'number')
+          ? rivals.find(x => x.id === forcedSwapTargetId)
+          : (rivals.length > 0 ? rivals[Math.floor(tycoonRand() * rivals.length)] : null);
+        emitTycoonNet('card_instant', { idx, boostR1: r1, swapTargetId: swapTg ? swapTg.id : null });
+
+        p.cards.splice(idx, 1); playSound('upgrade'); renderCardHand(); renderPlayerCards();
+        if (card.id === 'turtle') { setLog(`🐢【乌龟卡】${p.name} 稳步前移 1 步！`); updateMultiDiceUI([1], 1, 'LOCKED'); startPawnHopMovement(p, 1, false); }
+        else if (card.id === 'boost') { updateMultiDiceUI([r1], r1 + 4, 'BOOST'); setLog(`🚀【超级加速卡】共前进 ${r1 + 4} 步！`); startPawnHopMovement(p, r1 + 4, false); }
+        else if (card.id === 'swap') {
+          if (swapTg) { const tmp = p.pos; p.pos = swapTg.pos; swapTg.pos = tmp; updatePawnsPlacement(); setLog(`🛸【量子换位】${p.name} 与 ${swapTg.name} 互换位置！`); }
+        } else if (card.id === 'freeze') {
+          const rp = tiles.filter(t => t.owner && t.owner.id !== p.id && t.type === 'property' && t.frozenTurns === 0).sort((a, b) => calculateRent(b) - calculateRent(a));
+          if (rp.length > 0) { rp[0].frozenTurns = 2; refreshTileTexture(rp[0]); setLog(`🛑【停业查封】查封了【${rp[0].name}】2轮！`); }
+        } else if (card.id === 'steal') {
+          const rv = players.filter(x => x.id !== p.id && !x.isBankrupt && x.cash > 0).sort((a, b) => b.cash - a.cash);
+          if (rv.length > 0) { const amt = Math.min(1200, rv[0].cash); rv[0].cash -= amt; p.cash += amt; playSound('cash'); renderPlayerCards(); setLog(`💸【齿轮掠夺】抢夺了 ${rv[0].name} ⚙️${amt}！`); }
+        } else if (card.id === 'bail') { p.hospitalDays = 0; p.cageDays = 0; p.sleepTurns = 0; renderPlayerCards(); setLog(`🕊️【免罪特赦】${p.name} 恢复自由行动！`); }
+        else if (card.id === 'upgrade_card') {
+          const mp = tiles.filter(t => t.type === 'property' && t.owner && t.owner.id === p.id && t.level < 3);
+          if (mp.length > 0) { mp[0].level++; updateTileBuildingMesh(mp[0]); refreshTileTexture(mp[0]); setLog(`🏗️【快速加盖】${mp[0].name} 升至 Lv.${mp[0].level}！`); }
+          else { p.cash += 800; renderPlayerCards(); setLog('🏗️【快速加盖】折现 +⚙️800！'); }
+        }
+      }
+
       function confirmUseCard() {
         const m = document.getElementById('modal-tycoon-card-confirm');
         if (m) m.classList.add('hidden');
         const idx = pendingConfirmCardIdx;
         pendingConfirmCardIdx = -1;
         const p = players[activePlayerIdx];
-        if (!p || p.isAI || idx < 0 || !p.cards[idx]) return;
+        if (!p || !isLocalActiveHuman(p) || idx < 0 || !p.cards[idx]) return;
         const card = p.cards[idx];
 
         if (card.id === 'landmine' || card.id === 'roadblock' || card.id === 'demolish_card') {
@@ -12159,15 +12878,7 @@
             setLog('⚠️【工建卡】脚下房屋已达最高 Lv.3（卡牌已保留）！');
             return;
           }
-          p.cards.splice(idx, 1);
-          curT.level++;
-          playSound('upgrade');
-          updateTileBuildingMesh(curT);
-          refreshTileTexture(curT);
-          renderCardHand();
-          renderPlayerCards();
-          selectTile(curT.index);
-          setLog(`🔨【工建卡生效】免费将脚下【${curT.name}】升至 Lv.${curT.level}！`);
+          applyInstantCardEffect(idx);
           return;
         }
         if (card.id === 'energy_shield') {
@@ -12176,19 +12887,14 @@
             setLog('⚠️ 你的电子护罩已在持续生效中，无需重复开启（卡牌已保留）！');
             return;
           }
-          p.cards.splice(idx, 1);
-          p.hasEnergyShield = true;
-          updatePawnShieldMesh(p);
-          playSound('shield');
-          renderCardHand();
-          renderPlayerCards();
-          setLog(`🛡️【电子护罩开启】${p.name} 已激活全息电子护罩，受到攻击前一直存在，可抵挡 1 次伤害！`);
+          applyInstantCardEffect(idx);
           return;
         }
         if (card.id === 'hostile_takeover') {
           const curT = tiles[p.pos];
           if (curT && curT.owner && curT.owner.id !== p.id && (curT.type === 'property' || isCompanyTile(curT))) {
             const dueRent = curT.type === 'property' ? calculateRent(curT, p) : 0;
+            emitTycoonNet('card_open_takeover', { idx });
             openHostileTakeoverModal(curT, p, dueRent, false, false, idx);
           } else {
             playSound('click');
@@ -12203,25 +12909,7 @@
           return;
         }
 
-        // 即时触发类道具在确认后消耗并执行
-        p.cards.splice(idx, 1); playSound('upgrade'); renderCardHand(); renderPlayerCards();
-        if (card.id === 'turtle') { setLog(`🐢【乌龟卡】${p.name} 稳步前移 1 步！`); updateMultiDiceUI([1], 1, 'LOCKED'); startPawnHopMovement(p, 1, false); }
-        else if (card.id === 'boost') { const r1 = Math.floor(Math.random() * 6) + 1; updateMultiDiceUI([r1], r1 + 4, 'BOOST'); setLog(`🚀【超级加速卡】共前进 ${r1 + 4} 步！`); startPawnHopMovement(p, r1 + 4, false); }
-        else if (card.id === 'swap') {
-          const rivals = players.filter(x => x.id !== p.id && !x.isBankrupt);
-          if (rivals.length > 0) { const tg = rivals[Math.floor(Math.random() * rivals.length)]; const tmp = p.pos; p.pos = tg.pos; tg.pos = tmp; updatePawnsPlacement(); setLog(`🛸【量子换位】${p.name} 与 ${tg.name} 互换位置！`); }
-        } else if (card.id === 'freeze') {
-          const rp = tiles.filter(t => t.owner && t.owner.id !== p.id && t.type === 'property' && t.frozenTurns === 0).sort((a, b) => calculateRent(b) - calculateRent(a));
-          if (rp.length > 0) { rp[0].frozenTurns = 2; refreshTileTexture(rp[0]); setLog(`🛑【停业查封】查封了【${rp[0].name}】2轮！`); }
-        } else if (card.id === 'steal') {
-          const rv = players.filter(x => x.id !== p.id && !x.isBankrupt && x.cash > 0).sort((a, b) => b.cash - a.cash);
-          if (rv.length > 0) { const amt = Math.min(1200, rv[0].cash); rv[0].cash -= amt; p.cash += amt; playSound('cash'); renderPlayerCards(); setLog(`💸【齿轮掠夺】抢夺了 ${rv[0].name} ⚙️${amt}！`); }
-        } else if (card.id === 'bail') { p.hospitalDays = 0; p.cageDays = 0; p.sleepTurns = 0; renderPlayerCards(); setLog(`🕊️【免罪特赦】${p.name} 恢复自由行动！`); }
-        else if (card.id === 'upgrade_card') {
-          const mp = tiles.filter(t => t.type === 'property' && t.owner && t.owner.id === p.id && t.level < 3);
-          if (mp.length > 0) { mp[0].level++; updateTileBuildingMesh(mp[0]); refreshTileTexture(mp[0]); setLog(`🏗️【快速加盖】${mp[0].name} 升至 Lv.${mp[0].level}！`); }
-          else { p.cash += 800; renderPlayerCards(); setLog('🏗️【快速加盖】折现 +⚙️800！'); }
-        }
+        applyInstantCardEffect(idx);
       }
 
       function enterCardTargeting(cardIdx, card) {
@@ -12344,16 +13032,27 @@
         }
       }
 
-      function executeTargetTilePlacement(tileIdx) {
-        if (!itemTargetingState || !itemTargetingState.validSet.has(tileIdx)) return false;
+      function executeTargetTilePlacement(tileIdx, explicitCardIdx = null, explicitTrapType = null) {
         const p = players[activePlayerIdx];
         const targetTile = tiles[tileIdx];
         if (!p || !targetTile) return false;
-        const { cardIdx, card, trapType, fwdDist, bwdDist } = itemTargetingState;
-        const distLabel = fwdDist.has(tileIdx) ? `前方第 ${fwdDist.get(tileIdx)} 格` : `后方第 ${bwdDist.get(tileIdx)} 格`;
+        let cardIdx = -1, card = null, trapType = null, distLabel = '目标地块';
+        if (typeof explicitCardIdx === 'number' && explicitTrapType) {
+          cardIdx = explicitCardIdx;
+          card = p.cards[cardIdx] || CARD_CATALOG.find(c => c.id === explicitTrapType) || { icon: '🃏', name: '道具' };
+          trapType = explicitTrapType;
+        } else {
+          if (!itemTargetingState || !itemTargetingState.validSet.has(tileIdx)) return false;
+          cardIdx = itemTargetingState.cardIdx;
+          card = itemTargetingState.card;
+          trapType = itemTargetingState.trapType;
+          const { fwdDist, bwdDist } = itemTargetingState;
+          distLabel = fwdDist.has(tileIdx) ? `前方第 ${fwdDist.get(tileIdx)} 格` : `后方第 ${bwdDist.get(tileIdx)} 格`;
+          cancelCardTargeting(true);
+        }
 
+        emitTycoonNet('card_tile_place', { tileIdx, cardIdx, trapType });
         if (cardIdx >= 0 && p.cards[cardIdx]) p.cards.splice(cardIdx, 1);
-        cancelCardTargeting(true);
 
         if (trapType === 'demolish_card') {
           if (targetTile.owner && targetTile.owner.id !== p.id && tryConsumeEnergyShield(targetTile.owner, '毁建卡')) {
@@ -12393,12 +13092,14 @@
         setLog(`💣【力压地雷】已在前方 #${ti}【${tiles[ti].name}】埋下力压地雷！`);
       }
 
-      function executeRemoteRoll(num) {
+      function executeRemoteRoll(num, explicitCardIdx = null) {
         document.getElementById('modal-tycoon-remote-dice').classList.add('hidden');
         const p = players[activePlayerIdx];
-        if (pendingRemoteDiceCardIdx >= 0 && p && p.cards[pendingRemoteDiceCardIdx]) {
-          p.cards.splice(pendingRemoteDiceCardIdx, 1);
-          pendingRemoteDiceCardIdx = -1;
+        const cIdx = (typeof explicitCardIdx === 'number') ? explicitCardIdx : pendingRemoteDiceCardIdx;
+        pendingRemoteDiceCardIdx = -1;
+        emitTycoonNet('card_remote_roll', { num, cardIdx: cIdx });
+        if (cIdx >= 0 && p && p.cards[cIdx]) {
+          p.cards.splice(cIdx, 1);
           renderCardHand(); renderPlayerCards();
         }
         updateMultiDiceUI([num], num, 'LOCKED');
@@ -12472,12 +13173,13 @@
         ];
         if (blockingModals.some(id => !document.getElementById(id)?.classList.contains('hidden'))) return;
         const p = players[activePlayerIdx];
-        if (!p || p.isBankrupt || p.isAI) {
+        if (!p || p.isBankrupt || (!mpSuppressNetSend && !isLocalActiveHuman(p))) {
           playSound('bump');
           setLog('⚠️ 请在你的行动回合使用作弊骰子！');
           return;
         }
         const steps = Math.max(0, Math.min(30, parseInt(rawSteps, 10) || 0));
+        emitTycoonNet('cheat_roll', { steps });
         // 测试作弊骰子：若当前处于住院/囚笼/睡眠状态，直接解除以便自由测试
         if (p.hospitalDays > 0 || p.cageDays > 0 || p.sleepTurns > 0) {
           p.hospitalDays = 0; p.cageDays = 0; p.sleepTurns = 0;
@@ -12498,43 +13200,57 @@
         cheatRoll(isNaN(val) ? 1 : val);
       }
 
-      function rollDice() {
+      function rollDice(netPayload = null) {
         if (isMoving || isRollingDice || isEditorMode || itemTargetingState || missileTargetingState || players.length === 0) return;
         const blockingModals = [
           'modal-tycoon-card-confirm', 'modal-tycoon-remote-dice', 'modal-tycoon-branch',
           'modal-tycoon-target-player', 'modal-tycoon-takeover', 'modal-tycoon-forge-pick',
           'modal-tycoon-lottery', 'modal-tycoon-shop', 'modal-tycoon-property', 'modal-tycoon-bank', 'modal-tycoon-hospital'
         ];
-        if (blockingModals.some(id => !document.getElementById(id)?.classList.contains('hidden'))) return;
+        if (!netPayload && blockingModals.some(id => !document.getElementById(id)?.classList.contains('hidden'))) return;
         const p = players[activePlayerIdx];
+        if (!netPayload && isTycoonMultiplayer) {
+          // 联机防抢按：非本机真人、且非房主自动驱动 AI 时，禁止触发掷骰
+          const allowLocal = isLocalActiveHuman(p) || (p.isAI && aiAutoRolling && shouldHostDriveTycoonAI());
+          if (!allowLocal) return;
+        }
+        aiAutoRolling = false;
         if (p.isBankrupt) { advanceTurn(); return; }
         if (p.sleepTurns > 0) {
+          emitTycoonNet('roll', { statusSkip: 'sleep' });
           p.sleepTurns--; renderPlayerCards(); playSound('click');
           setLog(p.sleepTurns === 0 ? `⚡【短路苏醒】${p.name} 睡眠结束，恢复行动！` : `💤【短路睡眠】${p.name} 原地睡眠中，剩余 ${p.sleepTurns} 回合！`);
           scheduleGameplayTimeout(advanceTurn, 850); return;
         }
         if (p.hospitalDays > 0) {
+          emitTycoonNet('roll', { statusSkip: 'hospital' });
           p.hospitalDays--; renderPlayerCards(); playSound('click');
           setLog(p.hospitalDays === 0 ? `🏥【赛博医院】${p.name} 出院！` : `🏥【赛博医院】${p.name} 住院休养中，剩余 ${p.hospitalDays} 天！`);
           scheduleGameplayTimeout(advanceTurn, 850); return;
         }
         if (p.cageDays > 0) {
-          const r1 = Math.floor(Math.random() * 6) + 1, r2 = Math.floor(Math.random() * 6) + 1;
+          const r1 = (netPayload && typeof netPayload.cageR1 === 'number') ? netPayload.cageR1 : (Math.floor(tycoonRand() * 6) + 1);
+          const r2 = (netPayload && typeof netPayload.cageR2 === 'number') ? netPayload.cageR2 : (Math.floor(tycoonRand() * 6) + 1);
+          emitTycoonNet('roll', { cageR1: r1, cageR2: r2 });
           updateMultiDiceUI([r1, r2], r1 + r2, 'LOCKED');
           if (r1 === r2) { p.cageDays = 0; playSound('upgrade'); renderPlayerCards(); setLog(`🔒【越狱成功】${p.name} 挣脱机械囚笼！`); startPawnHopMovement(p, r1 + r2, false); return; }
           if (p.isAI && p.cash >= 2500) { p.cash -= 800; p.cageDays = 0; playSound('cash'); renderPlayerCards(); setLog(`🔒【保释脱困】${p.name} 支付 ⚙️800 脱离机械囚笼！`); startPawnHopMovement(p, r1 + r2, false); return; }
           p.cageDays--; playSound('bump'); renderPlayerCards(); setLog(`🔒【机械囚笼】${p.name} 未能脱困（剩余 ${p.cageDays} 回合）！`); scheduleGameplayTimeout(advanceTurn, 850); return;
         }
         if (p.shackledStay) {
+          emitTycoonNet('roll', { statusSkip: 'shackle' });
           p.shackledStay = false; renderPlayerCards(); playSound('click');
           setLog(`⛓️【电子镣铐生效】${p.name} 在此格子停一回合，重复触发 #${p.pos}【${tiles[p.pos]?.name || ''}】功效！`);
           scheduleGameplayTimeout(() => onPlayerLanded(p, p.pos, false), 420);
           return;
         }
         const cnt = p.diceCount || 1;
+        const finalRolls = (netPayload && Array.isArray(netPayload.rolls))
+          ? netPayload.rolls
+          : Array.from({ length: cnt }, () => Math.floor(tycoonRand() * 6) + 1);
+        emitTycoonNet('roll', { rolls: finalRolls });
         isRollingDice = true; playSound('dice');
         ['rm10-die-1', 'rm10-die-2', 'rm10-die-3'].forEach(id => document.getElementById(id).classList.add('rolling'));
-        const finalRolls = Array.from({ length: cnt }, () => Math.floor(Math.random() * 6) + 1);
         const totalSteps = finalRolls.reduce((a, b) => a + b, 0);
         const rollEpoch = gameSessionEpoch;
         let timer = 0;
@@ -12556,6 +13272,20 @@
         }, 60);
       }
 
+      function presentPlayerEvent(p, icon, title, msg, nextCb) {
+        setLog(msg);
+        if (isLocalActiveHuman(p)) {
+          showEventModal(icon, title, msg, () => {
+            emitTycoonNet('evt_ack', {});
+            if (typeof nextCb === 'function') nextCb();
+          });
+        } else if (isRemoteActiveHuman(p)) {
+          remotePendingEventCb = nextCb;
+        } else {
+          scheduleGameplayTimeout(nextCb, 950);
+        }
+      }
+
       function startPawnHopMovement(p, remainingSteps, bonusTurn) {
         isMoving = true;
         const rollBtn = document.getElementById('btn-tycoon-roll');
@@ -12568,19 +13298,22 @@
           const choices = getNextIndicesForTile(p.pos);
           if (choices.length > 1) {
             if (!p.isAI) {
-              // 真人玩家遇到分叉路口，弹窗选择分支！
               pendingBranchState = { p, advanceFn: advanceToNextTile };
-              const box = document.getElementById('tycoon-branch-options');
-              box.innerHTML = choices.map(ci => {
-                const ct = tiles[ci];
-                return `<button onclick="TycoonApp.chooseBranch(${ci})" class="primary-gold-btn" style="justify-content:center;">${ct.icon} 前往 #${ci} ${ct.name}</button>`;
-              }).join('');
-              document.getElementById('modal-tycoon-branch').classList.remove('hidden');
-              playSound('open');
+              if (isLocalActiveHuman(p)) {
+                const box = document.getElementById('tycoon-branch-options');
+                box.innerHTML = choices.map(ci => {
+                  const ct = tiles[ci];
+                  return `<button onclick="TycoonApp.chooseBranch(${ci})" class="primary-gold-btn" style="justify-content:center;">${ct.icon} 前往 #${ci} ${ct.name}</button>`;
+                }).join('');
+                document.getElementById('modal-tycoon-branch').classList.remove('hidden');
+                playSound('open');
+              } else {
+                setLog(`🧭【分叉路口】等待 ${p.name} 选择前进方向...`);
+              }
               return;
             }
-            // AI 随机选一条分支路
-            advanceToNextTile(choices[Math.floor(Math.random() * choices.length)]);
+            // AI 使用同步随机数选一条分支路
+            advanceToNextTile(choices[Math.floor(tycoonRand() * choices.length)]);
           } else {
             advanceToNextTile(choices[0]);
           }
@@ -12615,12 +13348,11 @@
             updatePawnsPlacement(); renderPlayerCards(); selectTile(p.pos);
             if (tryConsumeEnergyShield(p, '力压地雷')) {
               const msg = `🛡️【电子护罩抵挡】${p.name} 的电子护罩成功抵挡了【力压地雷】爆炸并消散！`;
-              if (!p.isAI) showEventModal('🛡️', '电子护罩抵挡地雷！', msg, () => finishTurn(false)); else scheduleGameplayTimeout(() => finishTurn(false), 900);
+              presentPlayerEvent(p, '🛡️', '电子护罩抵挡地雷！', msg, () => finishTurn(false));
             } else if (p.mountShieldMine > 0) {
               p.mountShieldMine--; playSound('shield'); renderPlayerCards();
               const msg = `🚛【幻工重卡硬抗】${p.name} 成功抵挡了 1 次【力压地雷】爆炸！`;
-              setLog(msg);
-              if (!p.isAI) showEventModal('🚛', '重卡抵挡地雷！', msg, () => finishTurn(false)); else scheduleGameplayTimeout(() => finishTurn(false), 1000);
+              presentPlayerEvent(p, '🚛', '重卡抵挡地雷！', msg, () => finishTurn(false));
             } else {
               sendToHospital(p, `💣【力压地雷引爆】${p.name} 被炸进【赛博医院】住院 3 天！`);
             }
@@ -12641,6 +13373,7 @@
       function chooseBranch(nextIdx) {
         document.getElementById('modal-tycoon-branch').classList.add('hidden');
         if (!pendingBranchState || typeof pendingBranchState.advanceFn !== 'function') return;
+        emitTycoonNet('branch', { nextIdx });
         const { advanceFn } = pendingBranchState;
         pendingBranchState = null;
         advanceFn(nextIdx);
@@ -12648,7 +13381,7 @@
 
       function triggerLotteryDraw(onDone = null) {
         const issue = lotteryIssueNo;
-        const winNum = Math.floor(Math.random() * LOTTERY_MAX_NUM) + 1;
+        const winNum = Math.floor(tycoonRand() * LOTTERY_MAX_NUM) + 1;
         const prizePool = lotteryPool;
         const boughtCnt = lotteryTotalBought;
         const winners = players.filter(p => !p.isBankrupt && Array.isArray(p.lotteryTickets) && p.lotteryTickets.includes(winNum));
@@ -12667,7 +13400,6 @@
           setLog(`🎰【第${issue}期开奖】幸运号 #${winNum} 无人中奖！购买记录已清空，1~30号回归号码池，奖池重置 ⚙️50,000。`);
         }
 
-        // 每开奖一次：彻底清空全部购买记录、所有购买号码回归 1~30 号码池、奖池重置 50,000
         players.forEach(p => { p.lotteryTickets = []; p.lotteryTicket = null; });
         lotteryBoughtMap = {};
         lotteryTotalBought = 0;
@@ -12676,6 +13408,19 @@
         lotteryIssueNo++;
         renderPlayerCards();
         updateTopMetaUI();
+
+        if (isTycoonMultiplayer) {
+          if (shouldHostDriveTycoonAI()) {
+            showEventModal('🎰', title, desc, () => {
+              emitTycoonNet('lottery_draw_ack', {});
+              if (typeof onDone === 'function') onDone();
+            });
+          } else {
+            remotePendingEventCb = onDone;
+            showEventModal('🎰', title, desc + '\n\n(等待房主点击继续同步推进回合...)', null);
+          }
+          return;
+        }
 
         const hasHuman = players.some(p => !p.isAI && !p.isBankrupt);
         if (hasHuman && typeof onDone === 'function') {
@@ -12689,8 +13434,7 @@
         const hospIdx = tiles.findIndex(t => t.type === 'hospital');
         p.pos = hospIdx >= 0 ? hospIdx : 0; p.hospitalDays = 3; playSound('bump');
         updatePawnsPlacement(); renderPlayerCards(); selectTile(p.pos);
-        if (!p.isAI) showEventModal('🏥', '强制住院隔离 3 天！', reasonText, () => finishTurn(false));
-        else { setLog(reasonText); scheduleGameplayTimeout(() => finishTurn(false), 1100); }
+        presentPlayerEvent(p, '🏥', '强制住院隔离 3 天！', reasonText, () => finishTurn(false));
       }
 
       function calcTakeoverBill(tile, dueRent) {
@@ -12713,6 +13457,10 @@
         if (cardIdx < 0) return false;
         const bill = calcTakeoverBill(tile, dueRent);
         pendingTakeoverState = { tile, payer, bill, cardIdx, fromLanding, bonusTurn };
+        if (isRemoteActiveHuman(payer)) {
+          setLog(`🏴‍☠️ 等待 ${payer.name} 决定是否使用【掠夺卡】强征收购【${tile.name}】...`);
+          return true;
+        }
         const isCorp = isCompanyTile(tile);
         const lvBadge = isCorp ? `公司 Lv.${tile.corpLevel || 0}` : `房屋 Lv.${tile.level}`;
         document.getElementById('tycoon-takeover-summary').innerHTML =
@@ -12743,6 +13491,7 @@
       function confirmHostileTakeover(doTakeover) {
         document.getElementById('modal-tycoon-takeover').classList.add('hidden');
         if (!pendingTakeoverState) return;
+        emitTycoonNet('takeover', { doTakeover: !!doTakeover });
         const { tile, payer, bill, cardIdx, fromLanding, bonusTurn } = pendingTakeoverState;
         pendingTakeoverState = null;
         const isCorp = isCompanyTile(tile);
@@ -12791,8 +13540,13 @@
         }
       }
 
-      function openForgePickModal(tile, onDone = null, isPeriodicReselect = false) {
+      function openForgePickModal(tile, onDone = null, isPeriodicReselect = false, ownerPlayer = null) {
         pendingForgePickState = { tile, onDone };
+        const actor = ownerPlayer || players[activePlayerIdx];
+        if (isRemoteActiveHuman(actor)) {
+          setLog(`🏭 等待 ${actor.name} 为【${tile.name}】选定锻造道具图纸...`);
+          return;
+        }
         document.getElementById('tycoon-forge-pick-title').innerText = isPeriodicReselect
           ? '🏭 锻造无限有限公司 • 已满 8 回合！请重新指定锻造道具图纸'
           : '🏭 锻造无限有限公司 • 请选择要周期生产的道具卡（不含坐骑）';
@@ -12814,6 +13568,7 @@
       function selectForgeBlueprint(cardId) {
         document.getElementById('modal-tycoon-forge-pick').classList.add('hidden');
         if (!pendingForgePickState) return;
+        emitTycoonNet('forge_pick', { cardId });
         const { tile, onDone } = pendingForgePickState;
         pendingForgePickState = null;
         const card = CARD_CATALOG.find(c => c.id === cardId) || CARD_CATALOG[0];
@@ -12831,28 +13586,28 @@
         if (t.type === 'emp_grid') {
           if (tryConsumeEnergyShield(p, '电子笼网')) {
             const msg = `🛡️【电子护罩抵挡】${p.name} 的电子护罩抵御了【电子笼网】高压电击并消散！`;
-            if (!p.isAI) showEventModal('🛡️', '电子护罩抵挡电击！', msg, () => finishTurn(bonusTurn));
-            else { setLog(msg); scheduleGameplayTimeout(() => finishTurn(bonusTurn), 950); }
+            presentPlayerEvent(p, '🛡️', '电子护罩抵挡电击！', msg, () => finishTurn(bonusTurn));
           } else if (p.mountShieldEmp > 0) {
             p.mountShieldEmp--; playSound('shield'); renderPlayerCards();
             const msg = `🛡️【坐骑绝缘护盾】${p.name} 的【${p.mountName}】抵挡了 1 次【电子笼网】电击！`;
-            if (!p.isAI) showEventModal(p.mountIcon, '坐骑抵挡电子笼网！', msg, () => finishTurn(bonusTurn));
-            else { setLog(msg); scheduleGameplayTimeout(() => finishTurn(bonusTurn), 1000); }
+            presentPlayerEvent(p, p.mountIcon, '坐骑抵挡电子笼网！', msg, () => finishTurn(bonusTurn));
           } else sendToHospital(p, `⚡【电子笼网电击】${p.name} 直接被电进【赛博医院】住院 3 天！`);
         } else if (t.type === 'hospital') {
-          if (!p.isAI) { document.getElementById('tycoon-hosp-cash').innerText = `⚙️ ${p.cash.toLocaleString()}`; document.getElementById('modal-tycoon-hospital').classList.remove('hidden'); playSound('open'); }
+          if (isLocalActiveHuman(p)) { document.getElementById('tycoon-hosp-cash').innerText = `⚙️ ${p.cash.toLocaleString()}`; document.getElementById('modal-tycoon-hospital').classList.remove('hidden'); playSound('open'); }
+          else if (isRemoteActiveHuman(p)) { setLog(`🏥 ${p.name} 正在赛博医院办理手续...`); }
           else { setLog(`🏥【赛博医院】${p.name} 体检正常。`); scheduleGameplayTimeout(() => finishTurn(bonusTurn), 800); }
         } else if (t.type === 'cage') {
           p.cageDays = 2; playSound('bump'); renderPlayerCards();
           const msg = `🔒【机械囚笼】${p.name} 被困机械囚笼 2 天！`;
-          if (!p.isAI) showEventModal('🔒', '进入机械囚笼！', msg, () => finishTurn(false)); else { setLog(msg); scheduleGameplayTimeout(() => finishTurn(false), 900); }
+          presentPlayerEvent(p, '🔒', '进入机械囚笼！', msg, () => finishTurn(false));
         } else if (t.type === 'bank') {
           p.cash += 1000; playSound('cash'); renderPlayerCards();
-          if (!p.isAI) openBankModal(p);
+          if (isLocalActiveHuman(p)) openBankModal(p);
+          else if (isRemoteActiveHuman(p)) setLog(`🏦 ${p.name} 抵达中央银行（红利 +⚙️1,000），正在办理存取款...`);
           else { if (p.cash > 6000) { p.cash -= 2000; p.bankDeposit += 2000; } setLog(`🏦【中央银行】${p.name} 领红利 +⚙️1,000！`); scheduleGameplayTimeout(() => finishTurn(bonusTurn), 900); }
         } else if (t.type === 'shop') {
           if (!p.isAI) openShopModal(p);
-          else { if (p.cash >= 1500 && p.cards.length < 8) { const c = CARD_CATALOG[Math.floor(Math.random() * CARD_CATALOG.length)]; p.cash -= c.price; p.cards.push({ ...c }); playSound('cash'); } renderPlayerCards(); scheduleGameplayTimeout(() => finishTurn(bonusTurn), 900); }
+          else { if (p.cash >= 1500 && p.cards.length < 8) { const c = CARD_CATALOG[Math.floor(tycoonRand() * CARD_CATALOG.length)]; p.cash -= c.price; p.cards.push({ ...c }); playSound('cash'); } renderPlayerCards(); scheduleGameplayTimeout(() => finishTurn(bonusTurn), 900); }
         } else if (t.type === 'lottery') {
           if (!p.isAI) {
             openLotteryModal(p, bonusTurn);
@@ -12862,7 +13617,7 @@
               if (lotteryBoughtMap[n] === undefined) availNums.push(n);
             }
             if (p.cash >= LOTTERY_TICKET_PRICE && availNums.length > 0) {
-              const pick = availNums[Math.floor(Math.random() * availNums.length)];
+              const pick = availNums[Math.floor(tycoonRand() * availNums.length)];
               p.cash -= LOTTERY_TICKET_PRICE;
               lotteryBoughtMap[pick] = p.id;
               if (!Array.isArray(p.lotteryTickets)) p.lotteryTickets = [];
@@ -12883,20 +13638,18 @@
           if (!dest) {
             playSound('bump');
             const msg = `🌀【传送点 ${ch} 未配对】地图上暂无另一个设为「传送点 ${ch}」的传送门，无法启动量子折跃！`;
-            if (!p.isAI) showEventModal('🌀', `传送点 [${ch}] 未配对`, msg, () => finishTurn(bonusTurn));
-            else { setLog(msg); scheduleGameplayTimeout(() => finishTurn(bonusTurn), 800); }
+            presentPlayerEvent(p, '🌀', `传送点 [${ch}] 未配对`, msg, () => finishTurn(bonusTurn));
           } else {
             p.pos = dest.index; playSound('resonance'); updatePawnsPlacement(); selectTile(p.pos);
             const msg = `🌀【量子折跃 · 传送点 ${ch}】${p.name} 从 #${t.index}【${t.name}】精准瞬移至配对传送门 #${dest.index}【${dest.name}】（${ch} ⇄ ${ch}）！`;
-            if (!p.isAI) showEventModal('🌀', `传送点 [${ch}] 激活！`, msg, () => finishTurn(bonusTurn));
-            else { setLog(msg); scheduleGameplayTimeout(() => finishTurn(bonusTurn), 900); }
+            presentPlayerEvent(p, '🌀', `传送点 [${ch}] 激活！`, msg, () => finishTurn(bonusTurn));
           }
         } else if (t.type === 'reward') {
           let msg = '';
-          if (Math.random() < 0.5) { p.cash += 2000; playSound('cash'); msg = `🎁【幸运奖励】获政府补贴 +⚙️2,000！`; }
-          else { const c = CARD_CATALOG[Math.floor(Math.random() * CARD_CATALOG.length)]; if (p.cards.length < 8) p.cards.push({ ...c }); playSound('upgrade'); msg = `🎁【幸运盲盒】获赠【${c.icon} ${c.name}】！`; }
+          if (tycoonRand() < 0.5) { p.cash += 2000; playSound('cash'); msg = `🎁【幸运奖励】获政府补贴 +⚙️2,000！`; }
+          else { const c = CARD_CATALOG[Math.floor(tycoonRand() * CARD_CATALOG.length)]; if (p.cards.length < 8) p.cards.push({ ...c }); playSound('upgrade'); msg = `🎁【幸运盲盒】获赠【${c.icon} ${c.name}】！`; }
           renderPlayerCards(); renderCardHand();
-          if (!p.isAI) showEventModal('🎁', '幸运机会奖励！', msg, () => finishTurn(bonusTurn)); else { setLog(msg); scheduleGameplayTimeout(() => finishTurn(bonusTurn), 900); }
+          presentPlayerEvent(p, '🎁', '幸运机会奖励！', msg, () => finishTurn(bonusTurn));
         } else if (t.type === 'penalty') {
           const fine = 1000 + p.propertiesCount * 200; playSound('bump');
           deductCashOrBankrupt(p, fine, null, `⚠️【厄运惩罚】排热查税扣除 ⚙️${fine.toLocaleString()}！`, () => finishTurn(bonusTurn));
@@ -12929,7 +13682,6 @@
               scheduleGameplayTimeout(() => finishTurn(bonusTurn), 650);
             }
           } else {
-            // 他人持有的无限有限公司：经过免收过路费，但若持有【掠夺卡】可弹出强征窗口！
             const hasTakeover = p.cards.some(c => c.id === 'hostile_takeover');
             if (!p.isAI && hasTakeover) {
               openHostileTakeoverModal(t, p, 0, true, bonusTurn);
@@ -12972,17 +13724,27 @@
           tiles.forEach(t => { if (t.owner && t.owner.id === p.id) { t.owner = creditor || null; if (!creditor) { t.level = 0; t.corpLevel = 0; t.corpTurnCounter = 0; t.forgeReselectCounter = 0; } else creditor.propertiesCount++; updateTileBuildingMesh(t); refreshTileTexture(t); } });
           msg = `💀【破产清退】${p.name} 宣告破产！`;
         }
-        renderPlayerCards(); setLog(msg);
-        if (!p.isAI && !p.isBankrupt && amount >= 500) showEventModal('💸', '齿轮币结算', msg, doneCb); else scheduleGameplayTimeout(doneCb, 950);
+        renderPlayerCards();
+        if (!p.isAI && !p.isBankrupt && amount >= 500) presentPlayerEvent(p, '💸', '齿轮币结算', msg, doneCb);
+        else { setLog(msg); scheduleGameplayTimeout(doneCb, 950); }
       }
 
       function finishTurn(bonusTurn) {
         isMoving = false;
         const alive = players.filter(p => !p.isBankrupt);
         if (players.length > 1 && alive.length <= 1) { triggerTycoonVictory(alive[0] || players[0]); return; }
-        if (bonusTurn && !players[activePlayerIdx].isBankrupt && players[activePlayerIdx].hospitalDays === 0 && players[activePlayerIdx].cageDays === 0) {
-          setLog(`🎲【双数奖励】${players[activePlayerIdx].name} 奖励再投一次！`);
-          if (players[activePlayerIdx].isAI) scheduleGameplayTimeout(rollDice, 800); return;
+        const cur = players[activePlayerIdx];
+        if (bonusTurn && cur && !cur.isBankrupt && cur.hospitalDays === 0 && cur.cageDays === 0) {
+          setLog(`🎲【双数奖励】${cur.name} 奖励再投一次！`);
+          if (cur.isAI) {
+            if (shouldHostDriveTycoonAI()) {
+              scheduleGameplayTimeout(() => { aiAutoRolling = true; rollDice(); }, 800);
+            }
+          } else if (isLocalActiveHuman(cur)) {
+            const btn = document.getElementById('btn-tycoon-roll');
+            if (btn) { btn.disabled = false; btn.innerText = '🎲 双数奖励再掷一次 (SPACE)'; }
+          }
+          return;
         }
         advanceTurn();
       }
@@ -13017,7 +13779,7 @@
               if (!cur.isAI) reselectForgeTile = t;
               else {
                 const pool = ['pulse_missile', 'landmine', 'hostile_takeover', 'energy_shield', 'equal_tax'];
-                t.forgeCardId = pool[Math.floor(Math.random() * pool.length)];
+                t.forgeCardId = pool[Math.floor(tycoonRand() * pool.length)];
               }
             }
           } else if (t.type === 'corp_tax') {
@@ -13063,7 +13825,7 @@
         if (logs.length > 0) setLog(logs.join(' ｜ '));
 
         if (reselectForgeTile && !cur.isAI) {
-          openForgePickModal(reselectForgeTile, onReady, true);
+          openForgePickModal(reselectForgeTile, onReady, true, cur);
           return;
         }
         onReady();
@@ -13089,12 +13851,23 @@
           processTurnStartCorporations(cur, () => {
             if (cur.isAI) {
               if (btn) { btn.disabled = true; btn.innerText = '🤖 AI 思考操作中...'; }
-              scheduleGameplayTimeout(() => {
-                const viewEl = document.getElementById('view-game-tycoon');
-                if (!viewEl || viewEl.classList.contains('hidden') || isEditorMode) return;
-                if (cur.mountId === 'none' && cur.cash >= 4000) { cur.cash -= 3500; equipMountToPlayer(cur, 'truck'); renderPlayerCards(); syncDiceBoxCount(); setLog(`🚛【AI提车】${cur.name} 购置了【幻工重卡】！`); }
-                rollDice();
-              }, 850);
+              if (shouldHostDriveTycoonAI()) {
+                scheduleGameplayTimeout(() => {
+                  const viewEl = document.getElementById('view-game-tycoon');
+                  if (!viewEl || viewEl.classList.contains('hidden') || isEditorMode) return;
+                  if (cur.mountId === 'none' && cur.cash >= 4000) {
+                    emitTycoonNet('ai_buy_truck', {});
+                    cur.cash -= 3500; equipMountToPlayer(cur, 'truck'); renderPlayerCards(); syncDiceBoxCount();
+                    setLog(`🚛【AI提车】${cur.name} 购置了【幻工重卡】！`);
+                  }
+                  aiAutoRolling = true;
+                  rollDice();
+                }, 850);
+              }
+            } else if (isRemoteActiveHuman(cur)) {
+              if (btn) { btn.disabled = true; btn.innerText = `⏳ 等待 ${cur.name} 行动...`; }
+              updateMultiDiceUI(Array(cur.diceCount || 1).fill('-'), 0, 'READY');
+              setLog(`🌐【联机回合】轮到 ${cur.name} 行动，正在等待其掷骰或使用道具...`);
             } else {
               if (btn) { btn.disabled = false; btn.innerText = '🎲 启动电子骰屏 (SPACE)'; }
               updateMultiDiceUI(Array(cur.diceCount || 1).fill('-'), 0, 'READY');
@@ -13114,7 +13887,7 @@
 
       function openGarageModal() {
         if (isMoving || isRollingDice || isEditorMode) return;
-        const p = players[activePlayerIdx]; if (!p || p.isAI) { setLog('⚠️ 请在你的回合进入坐骑车行！'); return; }
+        const p = players[activePlayerIdx]; if (!p || !isLocalActiveHuman(p)) { setLog('⚠️ 请在你的行动回合进入坐骑车行！'); return; }
         renderGarageUI(p); document.getElementById('modal-tycoon-garage').classList.remove('hidden'); playSound('open');
       }
       function renderGarageUI(p) {
@@ -13126,6 +13899,7 @@
       }
       function buyMount(mountId) {
         const p = players[activePlayerIdx]; const m = MOUNTS[mountId]; if (!p || !m || p.cash < m.price) return;
+        emitTycoonNet('buy_mount', { mountId });
         p.cash -= m.price; equipMountToPlayer(p, mountId); playSound('upgrade');
         renderGarageUI(p); renderPlayerCards(); updateTurnBadge(); syncDiceBoxCount();
         setLog(`🚘【喜提新车】${p.name} 坐上了【${m.icon} ${m.name}】（骰子数: ${m.diceCount} 颗）！`);
@@ -13137,6 +13911,10 @@
         const isCorp = (mode === 'buy_corp' || mode === 'upgrade_corp');
         const cost = (mode === 'buy' || mode === 'buy_corp') ? tile.price : calculateUpgradeCost(tile);
         pendingPropertyAction = { tile, mode, cost, player: p };
+        if (isRemoteActiveHuman(p)) {
+          setLog(`🏠 等待 ${p.name} 决定是否${(mode === 'buy' || mode === 'buy_corp') ? '购置' : '升级'}【${tile.name}】...`);
+          return;
+        }
 
         document.getElementById('tycoon-prop-banner').style.background = tile.color;
         document.getElementById('tycoon-prop-tile-id').innerText = `#${tile.index}`;
@@ -13186,6 +13964,7 @@
       }
       function confirmPropertyAction() {
         document.getElementById('modal-tycoon-property').classList.add('hidden');
+        emitTycoonNet('prop_confirm', {});
         if (!pendingPropertyAction) { finishTurn(false); return; }
         const { tile, mode, cost, player } = pendingPropertyAction;
         pendingPropertyAction = null;
@@ -13201,7 +13980,7 @@
             updateTileBuildingMesh(tile); refreshTileTexture(tile); renderPlayerCards(); selectTile(tile.index);
             setLog(`🏢【企业并购】${player.name} 成功买下【${tile.name}】总部！`);
             if (tile.type === 'corp_forge' && !player.isAI) {
-              openForgePickModal(tile, () => finishTurn(false), false);
+              openForgePickModal(tile, () => finishTurn(false), false, player);
               return;
             }
           } else if (mode === 'upgrade_corp') {
@@ -13223,16 +14002,20 @@
         }
         finishTurn(false);
       }
-      function cancelPropertyAction() { document.getElementById('modal-tycoon-property').classList.add('hidden'); pendingPropertyAction = null; finishTurn(false); }
+      function cancelPropertyAction() {
+        document.getElementById('modal-tycoon-property').classList.add('hidden');
+        emitTycoonNet('prop_cancel', {});
+        pendingPropertyAction = null;
+        finishTurn(false);
+      }
 
       function generateRandomShopInventory() {
         const slots = [];
-        // 随机决定本次进店是否刷出稀有坐骑（70% 概率刷 1 款坐骑，20% 概率刷 2 款坐骑，10% 纯道具卡）
-        const r = Math.random();
+        const r = tycoonRand();
         const mountQuota = r < 0.20 ? 2 : (r < 0.90 ? 1 : 0);
         const mountPool = ['moto', 'sportscar', 'truck'];
         for (let i = mountPool.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
+          const j = Math.floor(tycoonRand() * (i + 1));
           [mountPool[i], mountPool[j]] = [mountPool[j], mountPool[i]];
         }
         mountPool.slice(0, mountQuota).forEach(mid => {
@@ -13252,7 +14035,7 @@
 
         const cardPool = [...CARD_CATALOG];
         for (let i = cardPool.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
+          const j = Math.floor(tycoonRand() * (i + 1));
           [cardPool[i], cardPool[j]] = [cardPool[j], cardPool[i]];
         }
         const needCards = Math.max(4, 6 - slots.length);
@@ -13303,6 +14086,10 @@
 
       function openShopModal(p) {
         currentShopInventory = generateRandomShopInventory();
+        if (isRemoteActiveHuman(p)) {
+          setLog(`🛠️ ${p.name} 进入了机械黑市道具店选购补给...`);
+          return;
+        }
         renderShopInventoryUI(p);
         document.getElementById('modal-tycoon-shop').classList.remove('hidden');
         playSound('open');
@@ -13328,15 +14115,16 @@
             setLog('⚠️ 齿轮币现金不足！');
             return;
           }
+          emitTycoonNet('shop_buy', { slotIdx });
           p.cash -= item.price;
           item.soldOut = true;
           equipMountToPlayer(p, item.id);
           playSound('upgrade');
-          renderShopInventoryUI(p);
+          if (isLocalActiveHuman(p)) renderShopInventoryUI(p);
           renderPlayerCards();
           updateTurnBadge();
           syncDiceBoxCount();
-          setLog(`🚘【黑市提车】成功在道具店买下稀有坐骑【${item.icon} ${item.name}】（骰子数提升至 ${item.diceCount} 颗，该架位已售罄）！`);
+          setLog(`🚘【黑市提车】${p.name} 在道具店买下稀有坐骑【${item.icon} ${item.name}】（骰子数提升至 ${item.diceCount} 颗）！`);
         } else {
           if (p.cards.length >= 8) {
             playSound('bump');
@@ -13350,14 +14138,15 @@
           }
           const card = CARD_CATALOG.find(c => c.id === item.id);
           if (!card) return;
+          emitTycoonNet('shop_buy', { slotIdx });
           p.cash -= item.price;
           item.soldOut = true;
           p.cards.push({ ...card });
           playSound('cash');
-          renderShopInventoryUI(p);
+          if (isLocalActiveHuman(p)) renderShopInventoryUI(p);
           renderPlayerCards();
           renderCardHand();
-          setLog(`🛠️【购买道具】成功购入【${card.icon} ${card.name}】（单次限购已售罄）！`);
+          setLog(`🛠️【购买道具】${p.name} 成功购入【${card.icon} ${card.name}】！`);
         }
       }
 
@@ -13368,11 +14157,19 @@
         if (anySlot) { buyShopItem(anySlot.slotIdx); return; }
         setLog('⚠️ 当前随机刷新的货架上未上架该商品！');
       }
-      function closeShopModal() { document.getElementById('modal-tycoon-shop').classList.add('hidden'); finishTurn(false); }
+      function closeShopModal() {
+        document.getElementById('modal-tycoon-shop').classList.add('hidden');
+        emitTycoonNet('shop_close', {});
+        finishTurn(false);
+      }
 
       function openLotteryModal(p, bonusTurn = false) {
         selectedLotteryNum = null;
         pendingLotteryBonusTurn = !!bonusTurn;
+        if (isRemoteActiveHuman(p)) {
+          setLog(`🎰 ${p.name} 正在赛博幸运彩票店挑选号码...`);
+          return;
+        }
         renderLotteryModalUI(p);
         document.getElementById('modal-tycoon-lottery').classList.remove('hidden');
         playSound('open');
@@ -13457,10 +14254,10 @@
         renderLotteryModalUI(players[activePlayerIdx]);
       }
 
-      function confirmBuyLottery() {
+      function confirmBuyLottery(explicitNum = null) {
         const p = players[activePlayerIdx];
         if (!p || p.isAI) return;
-        const n = selectedLotteryNum;
+        const n = (typeof explicitNum === 'number') ? explicitNum : selectedLotteryNum;
         if (!n || n < 1 || n > LOTTERY_MAX_NUM || lotteryBoughtMap[n] !== undefined) {
           playSound('bump');
           setLog('⚠️ 请先选择一个未售出的 1~30 幸运号码！');
@@ -13471,6 +14268,7 @@
           setLog(`⚠️ 齿轮币现金不足，购买一张彩票需要 ⚙️${LOTTERY_TICKET_PRICE.toLocaleString()}！`);
           return;
         }
+        emitTycoonNet('lottery_buy', { num: n });
         p.cash -= LOTTERY_TICKET_PRICE;
         lotteryBoughtMap[n] = p.id;
         if (!Array.isArray(p.lotteryTickets)) p.lotteryTickets = [];
@@ -13482,13 +14280,14 @@
         playSound('cash');
         updateTopMetaUI();
         renderPlayerCards();
-        renderLotteryModalUI(p);
+        if (isLocalActiveHuman(p)) renderLotteryModalUI(p);
         setLog(`🎰【购彩成功】${p.name} 花费 ⚙️${LOTTERY_TICKET_PRICE.toLocaleString()} 购得第 ${lotteryIssueNo} 期号码 #${n}，奖池升至 ⚙️${lotteryPool.toLocaleString()}！`);
       }
 
       function closeLotteryModal() {
         const modal = document.getElementById('modal-tycoon-lottery');
         if (modal) modal.classList.add('hidden');
+        emitTycoonNet('lottery_close', {});
         selectedLotteryNum = null;
         const bt = pendingLotteryBonusTurn;
         pendingLotteryBonusTurn = false;
@@ -13502,6 +14301,7 @@
       }
       function bankAction(act, amt) {
         const p = players[activePlayerIdx]; if (!p) return;
+        emitTycoonNet('bank_act', { act, amt });
         if (act === 'deposit' && p.cash >= amt) { p.cash -= amt; p.bankDeposit += amt; }
         else if (act === 'withdraw' && p.bankDeposit >= amt) { p.bankDeposit -= amt; p.cash += amt; }
         else if (act === 'deposit_all') { const d = Math.floor(p.cash / 2); p.cash -= d; p.bankDeposit += d; }
@@ -13511,8 +14311,16 @@
         document.getElementById('tycoon-bank-dep').innerText = `⚙️ ${p.bankDeposit.toLocaleString()}`;
         renderPlayerCards();
       }
-      function closeBankModal() { document.getElementById('modal-tycoon-bank').classList.add('hidden'); finishTurn(false); }
-      function closeHospitalModal() { document.getElementById('modal-tycoon-hospital').classList.add('hidden'); finishTurn(false); }
+      function closeBankModal() {
+        document.getElementById('modal-tycoon-bank').classList.add('hidden');
+        emitTycoonNet('bank_close', {});
+        finishTurn(false);
+      }
+      function closeHospitalModal() {
+        document.getElementById('modal-tycoon-hospital').classList.add('hidden');
+        emitTycoonNet('hosp_close', {});
+        finishTurn(false);
+      }
       function showEventModal(icon, title, desc, cb) {
         pendingEventCallback = cb;
         document.getElementById('tycoon-evt-icon').innerText = icon;
@@ -14052,7 +14860,14 @@
       }
 
       function exitToMenu() {
-        playSound('click'); clearAllGameplayTimers(); cancelCardTargeting(true); closeAllGameplayModals();
+        playSound('click');
+        if (isTycoonMultiplayer && window.MultiplayerApp && MultiplayerApp.getRoom()) {
+          MultiplayerApp.leaveCurrentRoom(false);
+        }
+        isTycoonMultiplayer = false;
+        mpRoomSnapshot = null;
+        remotePendingEventCb = null;
+        clearAllGameplayTimers(); cancelCardTargeting(true); closeAllGameplayModals();
         isEditorMode = false; clearGhostMesh();
         document.getElementById('tycoon-editor-overlay').classList.add('hidden');
         ['tycoon-play-header', 'tycoon-play-body', 'tycoon-play-footer'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.remove('hidden'); });
@@ -14060,7 +14875,25 @@
         document.getElementById('view-menu').classList.remove('hidden');
       }
 
+      async function exportCleanProjectForSync(reqSize) {
+        const saved = await loadProjectFromDB();
+        let proj = null;
+        if (saved && Array.isArray(saved.tiles) && saved.tiles.length >= 2) {
+          proj = saved;
+        } else if (hasUserEditedProject && mapProject && Array.isArray(mapProject.tiles) && mapProject.tiles.length >= 2) {
+          proj = mapProject;
+        }
+        if (!proj) return null;
+        // 剥离超大 Base64 贴图以保障 P2P 秒速开局，保留完整拓扑格子、弯曲连线、全息大楼与主题地板
+        const copy = JSON.parse(JSON.stringify(proj));
+        copy.customTextures = {};
+        return copy;
+      }
+
       async function launchFromWizard() {
+        isTycoonMultiplayer = false;
+        mpRoomSnapshot = null;
+        remotePendingEventCb = null;
         const m = document.querySelector('input[name="tycoon-map-size"]:checked');
         const reqSize = m ? (parseInt(m.value) || 64) : 64;
         const p = document.getElementById('sel-tycoon-player-count'); if (p) cfg.playerCount = parseInt(p.value) || 4;
@@ -14078,8 +14911,154 @@
         setLog(`【机械大亨启动】已加载 ${tiles.length} 格棋盘！点击「🛠️ 地图编辑器」可自由添加格子/路径/光影与贴图！`);
       }
 
+      function launchMultiplayer(room, syncedCustomProject = null) {
+        isTycoonMultiplayer = true;
+        mpRoomSnapshot = room;
+        remotePendingEventCb = null;
+        const rules = room.rules || {};
+        const reqSize = parseInt(rules.mapSize) || 64;
+        cfg.mapSize = reqSize;
+        cfg.playerCount = Math.max(2, Math.min(6, parseInt(rules.playerCount) || room.maxSeats || 4));
+        cfg.startCash = parseInt(rules.startCash) || 15000;
+
+        if (syncedCustomProject && Array.isArray(syncedCustomProject.tiles) && syncedCustomProject.tiles.length >= 2) {
+          mapProject = syncedCustomProject;
+          hasUserEditedProject = true;
+        } else {
+          mapProject = createDefaultProject(reqSize, 'winding');
+          hasUserEditedProject = false;
+        }
+
+        ['view-menu', 'view-game-aero', 'view-game-gomoku'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('hidden'); });
+        isEditorMode = false;
+        document.getElementById('tycoon-editor-overlay').classList.add('hidden');
+        ['tycoon-play-header', 'tycoon-play-body', 'tycoon-play-footer'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.remove('hidden'); });
+        document.getElementById('view-game-tycoon').classList.remove('hidden');
+        ensureStageInitialized(); rebuildBoardScene();
+        const cur = players[activePlayerIdx];
+        setLog(isLocalActiveHuman(cur)
+          ? `🌐【联机对战开局】已同步 ${tiles.length} 格赛博都市！你作为 1P 率先行动，按 SPACE 启动电子骰屏！`
+          : `🌐【联机对战开局】已同步 ${tiles.length} 格赛博都市！正在等待 1P【${cur ? cur.name : ''}】掷骰行动...`
+        );
+      }
+
+      if (window.MultiplayerApp) {
+        MultiplayerApp.registerGameHandler('tycoon', (action, data) => {
+          if (!isTycoonMultiplayer) return;
+          if (action === '__seat_takeover__') {
+            const p = players[data.seatIdx];
+            if (!p) return;
+            p.isRemoteHuman = false;
+            p.isLocalHuman = false;
+            p.isAI = true;
+            p.name = `${p.rawName} (🤖AI接管)`;
+            renderPlayerCards();
+            updateTurnBadge();
+            // 若恰巧卡在该离线玩家的回合中，安全释放挂起交互并交由房主 AI 继续推进
+            if (activePlayerIdx === data.seatIdx) {
+              if (pendingBranchState && shouldHostDriveTycoonAI()) {
+                const choices = getNextIndicesForTile(p.pos);
+                chooseBranch(choices[0] || 0);
+              } else if (pendingPropertyAction && shouldHostDriveTycoonAI()) {
+                cancelPropertyAction();
+              } else if (pendingForgePickState && shouldHostDriveTycoonAI()) {
+                selectForgeBlueprint('pulse_missile');
+              } else if (pendingTakeoverState && shouldHostDriveTycoonAI()) {
+                confirmHostileTakeover(false);
+              } else if (remotePendingEventCb) {
+                const cb = remotePendingEventCb;
+                remotePendingEventCb = null;
+                cb();
+              } else if (!isMoving && !isRollingDice && shouldHostDriveTycoonAI()) {
+                emitTycoonNet('force_ai_resume', {});
+                scheduleGameplayTimeout(() => { aiAutoRolling = true; rollDice(); }, 600);
+              }
+            }
+            return;
+          }
+
+          mpSuppressNetSend = true;
+          try {
+            if (action === 'roll') {
+              rollDice(data);
+            } else if (action === 'cheat_roll') {
+              cheatRoll(data.steps);
+            } else if (action === 'ai_buy_truck') {
+              const cur = players[activePlayerIdx];
+              if (cur && cur.mountId === 'none' && cur.cash >= 3500) {
+                cur.cash -= 3500; equipMountToPlayer(cur, 'truck'); renderPlayerCards(); syncDiceBoxCount();
+                setLog(`🚛【AI提车】${cur.name} 购置了【幻工重卡】！`);
+              }
+            } else if (action === 'branch') {
+              chooseBranch(data.nextIdx);
+            } else if (action === 'evt_ack') {
+              if (remotePendingEventCb) {
+                const cb = remotePendingEventCb;
+                remotePendingEventCb = null;
+                cb();
+              }
+            } else if (action === 'lottery_draw_ack') {
+              document.getElementById('modal-tycoon-event')?.classList.add('hidden');
+              if (remotePendingEventCb) {
+                const cb = remotePendingEventCb;
+                remotePendingEventCb = null;
+                cb();
+              }
+            } else if (action === 'prop_confirm') {
+              confirmPropertyAction();
+            } else if (action === 'prop_cancel') {
+              cancelPropertyAction();
+            } else if (action === 'forge_pick') {
+              selectForgeBlueprint(data.cardId);
+            } else if (action === 'card_open_takeover') {
+              const p = players[activePlayerIdx];
+              const curT = p ? tiles[p.pos] : null;
+              if (p && curT && curT.owner && curT.owner.id !== p.id) {
+                const dueRent = curT.type === 'property' ? calculateRent(curT, p) : 0;
+                openHostileTakeoverModal(curT, p, dueRent, false, false, data.idx);
+              }
+            } else if (action === 'takeover') {
+              confirmHostileTakeover(!!data.doTakeover);
+            } else if (action === 'shop_buy') {
+              buyShopItem(data.slotIdx);
+            } else if (action === 'shop_close') {
+              closeShopModal();
+            } else if (action === 'lottery_buy') {
+              confirmBuyLottery(data.num);
+            } else if (action === 'lottery_close') {
+              closeLotteryModal();
+            } else if (action === 'bank_act') {
+              bankAction(data.act, data.amt);
+            } else if (action === 'bank_close') {
+              closeBankModal();
+            } else if (action === 'hosp_close') {
+              closeHospitalModal();
+            } else if (action === 'buy_mount') {
+              buyMount(data.mountId);
+            } else if (action === 'card_instant') {
+              applyInstantCardEffect(data.idx, data.boostR1, data.swapTargetId);
+            } else if (action === 'card_target_player') {
+              selectTargetPlayerForCard(data.targetId, data.cardIdx);
+            } else if (action === 'card_missile') {
+              firePulseMissile(data.cardIdx, data.targetId);
+            } else if (action === 'card_tile_place') {
+              executeTargetTilePlacement(data.tileIdx, data.cardIdx, data.trapType);
+            } else if (action === 'card_remote_roll') {
+              executeRemoteRoll(data.num, data.cardIdx);
+            } else if (action === 'rematch') {
+              closeModal('modal-victory');
+              ensureStageInitialized(); rebuildBoardScene();
+            }
+          } finally {
+            mpSuppressNetSend = false;
+          }
+        });
+      }
+
       return {
         start: (opts = {}) => {
+          isTycoonMultiplayer = false;
+          mpRoomSnapshot = null;
           if (opts.mapSize) {
             cfg.mapSize = opts.mapSize;
             if (!hasUserEditedProject) mapProject = createDefaultProject(opts.mapSize, 'winding');
@@ -14093,8 +15072,11 @@
           document.getElementById('view-game-tycoon').classList.remove('hidden');
           ensureStageInitialized(); rebuildBoardScene();
         },
-        restart: () => { ensureStageInitialized(); rebuildBoardScene(); },
-        launchFromWizard, exitToMenu, toggleCamera, focusSelectedTile, selectTile,
+        restart: () => {
+          emitTycoonNet('rematch', {});
+          ensureStageInitialized(); rebuildBoardScene();
+        },
+        launchFromWizard, launchMultiplayer, exportCleanProjectForSync, exitToMenu, toggleCamera, focusSelectedTile, selectTile,
         rollDice, testRollAndMove: rollDice, chooseBranch,
         useCard, confirmUseCard, cancelCardConfirm, cancelRemoteDice, cancelCardTargeting,
         selectTargetPlayerForCard, cancelTargetPlayerModal,
