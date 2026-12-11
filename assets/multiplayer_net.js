@@ -1166,7 +1166,7 @@
     }
     const nameInp = document.getElementById('inp-wizard-room-name');
     const isPub = netType === 'online' ? (document.getElementById('chk-wizard-room-public')?.checked !== false) : true;
-    const hero = window.CharacterAppearance ? window.CharacterAppearance.getSelected() : { id: 'char1', name: '星野·澈' };
+    const hero = window.CharacterAppearance ? window.CharacterAppearance.getSelected() : { id: 'char1', name: 'Echo' };
     const cfg = collectWizardRules(mode);
     const roomCode = String(Math.floor(100000 + Math.random() * 900000));
     const roomName = (nameInp && nameInp.value.trim())
