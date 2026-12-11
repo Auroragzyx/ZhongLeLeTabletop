@@ -1,0 +1,5 @@
+# 本地 3D 模型资产（仅保留在游戏本地客户端，不同步至 GitHub）
+assets/models_hd/
+*.glb
+*.glb.js
+*.fbx
