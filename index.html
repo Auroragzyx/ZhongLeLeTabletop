@@ -1678,7 +1678,37 @@
           </div>
 
           <!-- Tab 4: 大楼与布景摆放 (prop) -->
-          <div id="ed-panel-prop" class="hidden" style="display: flex; flex-direction: column; gap: 6px;">
+          <div id="ed-panel-prop" class="hidden" style="display: flex; flex-direction: column; gap: 5px;">
+            <!-- 第 1 行：25 款全新赛博 3D 高模布景（大楼 / 路灯发光 / 绿植 / 街具 / 设施） -->
+            <div style="display: flex; align-items: center; gap: 5px; overflow-x: auto; padding-bottom: 2px;">
+              <span style="font-size:10px; font-weight:900; color:#FDE047; white-space:nowrap; padding:2px 6px; border-radius:5px; background:rgba(245,158,11,0.18); border:1px solid rgba(245,158,11,0.5);">✨ 3D高模(25)</span>
+              <button class="cs2-tool-chip" data-prop-kind="prop_lamp_double" onclick="TycoonApp.editorSetPropKind('prop_lamp_double', this)" style="border-color:rgba(253,224,71,0.65);"><span>💡</span><span style="color:#FDE047;">双头赛博路灯</span></button>
+              <button class="cs2-tool-chip" data-prop-kind="prop_lamp_single" onclick="TycoonApp.editorSetPropKind('prop_lamp_single', this)" style="border-color:rgba(253,224,71,0.65);"><span>🏮</span><span style="color:#FDE047;">单头齿轮路灯</span></button>
+              <button class="cs2-tool-chip" data-prop-kind="prop_bldg_future" onclick="TycoonApp.editorSetPropKind('prop_bldg_future', this)"><span>🏙️</span><span>未来大厦</span></button>
+              <button class="cs2-tool-chip" data-prop-kind="prop_bldg_tech" onclick="TycoonApp.editorSetPropKind('prop_bldg_tech', this)"><span>🌐</span><span>未来科技大厦</span></button>
+              <button class="cs2-tool-chip" data-prop-kind="prop_bldg_twin" onclick="TycoonApp.editorSetPropKind('prop_bldg_twin', this)"><span>🗼</span><span>量子双子塔</span></button>
+              <button class="cs2-tool-chip" data-prop-kind="prop_bldg_dome" onclick="TycoonApp.editorSetPropKind('prop_bldg_dome', this)"><span>🏟️</span><span>穹顶能量场馆</span></button>
+              <button class="cs2-tool-chip" data-prop-kind="prop_bldg_mall" onclick="TycoonApp.editorSetPropKind('prop_bldg_mall', this)"><span>🏬</span><span>赛博商场</span></button>
+              <button class="cs2-tool-chip" data-prop-kind="prop_bldg_fashion" onclick="TycoonApp.editorSetPropKind('prop_bldg_fashion', this)"><span>👗</span><span>齿轮服装店</span></button>
+              <button class="cs2-tool-chip" data-prop-kind="prop_bldg_noodle" onclick="TycoonApp.editorSetPropKind('prop_bldg_noodle', this)"><span>🍜</span><span>霓虹拉面餐厅</span></button>
+              <button class="cs2-tool-chip" data-prop-kind="prop_bldg_snack" onclick="TycoonApp.editorSetPropKind('prop_bldg_snack', this)"><span>🍢</span><span>赛博小吃街</span></button>
+              <button class="cs2-tool-chip" data-prop-kind="prop_bldg_kowloon" onclick="TycoonApp.editorSetPropKind('prop_bldg_kowloon', this)"><span>🏮</span><span>九龙霓虹商铺</span></button>
+              <button class="cs2-tool-chip" data-prop-kind="prop_tree_sakura" onclick="TycoonApp.editorSetPropKind('prop_tree_sakura', this)"><span>🌸</span><span>机械樱花树</span></button>
+              <button class="cs2-tool-chip" data-prop-kind="prop_tree_palm" onclick="TycoonApp.editorSetPropKind('prop_tree_palm', this)"><span>🌴</span><span>霓虹椰子树</span></button>
+              <button class="cs2-tool-chip" data-prop-kind="prop_tree_prism" onclick="TycoonApp.editorSetPropKind('prop_tree_prism', this)"><span>🌳</span><span>幻彩能量树</span></button>
+              <button class="cs2-tool-chip" data-prop-kind="prop_crystal_cluster" onclick="TycoonApp.editorSetPropKind('prop_crystal_cluster', this)"><span>💎</span><span>量子水晶柱</span></button>
+              <button class="cs2-tool-chip" data-prop-kind="prop_sign_cyber_city" onclick="TycoonApp.editorSetPropKind('prop_sign_cyber_city', this)"><span>🪧</span><span>赛博之城霓虹牌</span></button>
+              <button class="cs2-tool-chip" data-prop-kind="prop_sign_future_mall" onclick="TycoonApp.editorSetPropKind('prop_sign_future_mall', this)"><span>🗼</span><span>未来商城灯柱牌</span></button>
+              <button class="cs2-tool-chip" data-prop-kind="prop_vending_drink" onclick="TycoonApp.editorSetPropKind('prop_vending_drink', this)"><span>🥤</span><span>能量饮料机</span></button>
+              <button class="cs2-tool-chip" data-prop-kind="prop_vending_gear" onclick="TycoonApp.editorSetPropKind('prop_vending_gear', this)"><span>🎰</span><span>齿轮贩卖机</span></button>
+              <button class="cs2-tool-chip" data-prop-kind="prop_bench_cyber" onclick="TycoonApp.editorSetPropKind('prop_bench_cyber', this)"><span>🛋️</span><span>赛博双人座椅</span></button>
+              <button class="cs2-tool-chip" data-prop-kind="prop_bench_steam" onclick="TycoonApp.editorSetPropKind('prop_bench_steam', this)"><span>🪑</span><span>蒸汽齿轮长椅</span></button>
+              <button class="cs2-tool-chip" data-prop-kind="prop_barrier_mech" onclick="TycoonApp.editorSetPropKind('prop_barrier_mech', this)"><span>🚧</span><span>机械黄黑拦路障</span></button>
+              <button class="cs2-tool-chip" data-prop-kind="prop_barrier_laser" onclick="TycoonApp.editorSetPropKind('prop_barrier_laser', this)"><span>🚨</span><span>激光警示拦路障</span></button>
+              <button class="cs2-tool-chip" data-prop-kind="prop_portal_vortex" onclick="TycoonApp.editorSetPropKind('prop_portal_vortex', this)"><span>🌀</span><span>量子漩涡传送门</span></button>
+              <button class="cs2-tool-chip" data-prop-kind="prop_portal_arch" onclick="TycoonApp.editorSetPropKind('prop_portal_arch', this)"><span>🌌</span><span>拱形星轨传送门</span></button>
+            </div>
+            <!-- 第 2 行：经典与全息程序化大楼布景 -->
             <div style="display: flex; align-items: center; gap: 6px; overflow-x: auto; padding-bottom: 2px;">
               <button class="cs2-tool-chip active" data-prop-kind="skyscraper" onclick="TycoonApp.editorSetPropKind('skyscraper', this)"><span>🏢</span><span>赛博摩天楼</span></button>
               <button class="cs2-tool-chip" data-prop-kind="mall" onclick="TycoonApp.editorSetPropKind('mall', this)"><span>🏛️</span><span>商业综合体</span></button>
@@ -8562,7 +8592,33 @@
         fountain:   { label: '齿轮喷泉',   isBuilding: false, w: 3.5, h: 3.5, d: 3.5, color: '#38BDF8' },
         lamp:       { label: '实光路灯',   isBuilding: false, w: 0.6, h: 3.6, d: 0.6, color: '#FDE047' },
         arch:       { label: '跨路拱门',   isBuilding: false, w: 3.6, h: 3.8, d: 0.8, color: '#A855F7' },
-        billboard:  { label: '自定义贴图板', isBuilding: false, w: 4.2, h: 3.2, d: 0.3, color: '#FFFFFF' }
+        billboard:  { label: '自定义贴图板', isBuilding: false, w: 4.2, h: 3.2, d: 0.3, color: '#FFFFFF' },
+        // 25 款全新赛博 3D 高模大楼与布景（按需懒加载 + 路灯真实发光照明）
+        prop_lamp_double:      { label: '双头赛博路灯',   glbPropKey: 'prop_lamp_double',      lampType: 'double', isBuilding: false, targetH: 4.2, w: 2.6, h: 4.2, d: 1.6, color: '#FDE047' },
+        prop_lamp_single:      { label: '单头齿轮路灯',   glbPropKey: 'prop_lamp_single',      lampType: 'single', isBuilding: false, targetH: 4.0, w: 1.8, h: 4.0, d: 1.6, color: '#38BDF8' },
+        prop_bldg_future:      { label: '未来大厦',       glbPropKey: 'prop_bldg_future',      isBuilding: true,  targetH: 8.6, w: 4.2, h: 8.6, d: 4.2, color: '#38BDF8' },
+        prop_bldg_tech:        { label: '未来科技大厦',   glbPropKey: 'prop_bldg_tech',        isBuilding: true,  targetH: 6.8, w: 4.2, h: 6.8, d: 5.5, color: '#00E5FF' },
+        prop_bldg_twin:        { label: '量子双子塔',     glbPropKey: 'prop_bldg_twin',        isBuilding: true,  targetH: 7.4, w: 4.0, h: 7.4, d: 6.5, color: '#38BDF8' },
+        prop_bldg_dome:        { label: '穹顶能量场馆',   glbPropKey: 'prop_bldg_dome',        isBuilding: true,  targetH: 5.6, w: 6.2, h: 5.6, d: 6.6, color: '#F59E0B' },
+        prop_bldg_mall:        { label: '赛博商场',       glbPropKey: 'prop_bldg_mall',        isBuilding: true,  targetH: 6.0, w: 3.0, h: 6.0, d: 5.4, color: '#A855F7' },
+        prop_bldg_fashion:     { label: '齿轮服装店',     glbPropKey: 'prop_bldg_fashion',     isBuilding: true,  targetH: 5.4, w: 3.4, h: 5.4, d: 4.8, color: '#EC4899' },
+        prop_bldg_noodle:      { label: '霓虹拉面餐厅',   glbPropKey: 'prop_bldg_noodle',      isBuilding: true,  targetH: 5.2, w: 3.0, h: 5.2, d: 4.4, color: '#F97316' },
+        prop_bldg_snack:       { label: '赛博小吃街',     glbPropKey: 'prop_bldg_snack',       isBuilding: true,  targetH: 5.2, w: 2.6, h: 5.2, d: 4.8, color: '#EC4899' },
+        prop_bldg_kowloon:     { label: '九龙霓虹商铺',   glbPropKey: 'prop_bldg_kowloon',     isBuilding: true,  targetH: 5.8, w: 4.8, h: 5.8, d: 4.8, color: '#38BDF8' },
+        prop_tree_sakura:      { label: '机械樱花树',     glbPropKey: 'prop_tree_sakura',      isBuilding: false, targetH: 4.4, w: 2.2, h: 4.4, d: 4.4, color: '#F472B6' },
+        prop_tree_palm:        { label: '霓虹椰子树',     glbPropKey: 'prop_tree_palm',        isBuilding: false, targetH: 4.6, w: 3.2, h: 4.6, d: 4.2, color: '#C084FC' },
+        prop_tree_prism:       { label: '幻彩能量树',     glbPropKey: 'prop_tree_prism',       isBuilding: false, targetH: 4.5, w: 2.6, h: 4.5, d: 4.2, color: '#38BDF8' },
+        prop_crystal_cluster:  { label: '量子水晶柱',     glbPropKey: 'prop_crystal_cluster',  isBuilding: false, targetH: 3.8, w: 2.8, h: 3.8, d: 2.8, color: '#38BDF8' },
+        prop_sign_cyber_city:  { label: '赛博之城霓虹牌', glbPropKey: 'prop_sign_cyber_city',  isBuilding: false, targetH: 4.2, w: 1.8, h: 4.2, d: 4.2, color: '#A855F7' },
+        prop_sign_future_mall: { label: '未来商城灯柱牌', glbPropKey: 'prop_sign_future_mall', isBuilding: false, targetH: 4.6, w: 1.6, h: 4.6, d: 2.2, color: '#00E5FF' },
+        prop_vending_drink:    { label: '能量饮料机',     glbPropKey: 'prop_vending_drink',    isBuilding: false, targetH: 2.8, w: 1.4, h: 2.8, d: 2.0, color: '#38BDF8' },
+        prop_vending_gear:     { label: '齿轮贩卖机',     glbPropKey: 'prop_vending_gear',     isBuilding: false, targetH: 2.8, w: 1.4, h: 2.8, d: 2.5, color: '#EC4899' },
+        prop_bench_cyber:      { label: '赛博双人座椅',   glbPropKey: 'prop_bench_cyber',      isBuilding: false, targetH: 1.8, w: 1.2, h: 1.8, d: 2.6, color: '#38BDF8' },
+        prop_bench_steam:      { label: '蒸汽齿轮长椅',   glbPropKey: 'prop_bench_steam',      isBuilding: false, targetH: 1.8, w: 1.4, h: 1.8, d: 2.6, color: '#94A3B8' },
+        prop_barrier_mech:     { label: '机械黄黑拦路障', glbPropKey: 'prop_barrier_mech',     isBuilding: false, targetH: 1.9, w: 1.5, h: 1.9, d: 2.8, color: '#FACC15' },
+        prop_barrier_laser:    { label: '激光警示拦路障', glbPropKey: 'prop_barrier_laser',    isBuilding: false, targetH: 1.9, w: 1.5, h: 1.9, d: 2.8, color: '#EF4444' },
+        prop_portal_vortex:    { label: '量子漩涡传送门', glbPropKey: 'prop_portal_vortex',    isBuilding: false, targetH: 3.6, w: 1.8, h: 3.6, d: 3.8, color: '#A855F7' },
+        prop_portal_arch:      { label: '拱形星轨传送门', glbPropKey: 'prop_portal_arch',      isBuilding: false, targetH: 3.8, w: 1.8, h: 3.8, d: 3.4, color: '#8B5CF6' }
       };
 
       const LIGHT_PRESETS = {
@@ -9480,7 +9536,44 @@
         const opacity = isGhost ? 0.55 : 1.0;
         const transparent = isGhost;
 
-        if (spec.isHoloBuilding) {
+        if (spec.glbPropKey) {
+          // 25 款赛博 3D 高模摆件（按需懒加载 + 幽灵预览 + 路灯真实发光照明 + 完整支持点击拖拽）
+          const targetH = spec.targetH || spec.h || 4.0;
+          const ph = new THREE.Mesh(
+            new THREE.BoxGeometry(Math.max(0.8, spec.w * 0.45), Math.max(0.8, targetH * 0.5), Math.max(0.8, spec.d * 0.45)),
+            new THREE.MeshBasicMaterial({ color: propData.colorHex || spec.color || 0x38BDF8, wireframe: true, transparent: true, opacity: isGhost ? 0.55 : 0.35 })
+          );
+          ph.position.y = Math.max(0.4, targetH * 0.25) - 0.5;
+          grp.add(ph);
+          const expectedEpoch = gameSessionEpoch;
+          loadPropGLBTemplate(spec.glbPropKey).then((tpl) => {
+            if (expectedEpoch !== gameSessionEpoch || !tpl) return;
+            if (!isGhost && !grp.parent) return;
+            if (ph.parent) ph.parent.remove(ph);
+            const rawH = Math.max(0.001, tpl.rawSize.y);
+            const s = targetH / rawH;
+            const inst = tpl.holder.clone(true);
+            inst.scale.setScalar(s);
+            inst.position.y = -0.5; // 严密贴合地面 y=-0.5
+            const pIdx = grp.userData ? grp.userData.propIndex : undefined;
+            inst.traverse(o => {
+              if (o.isMesh) {
+                if (pIdx !== undefined) o.userData.propIndex = pIdx;
+                if (isGhost && o.material) {
+                  const ghostify = m => { const cm = m.clone(); cm.transparent = true; cm.opacity = 0.58; cm.depthWrite = false; return cm; };
+                  o.material = Array.isArray(o.material) ? o.material.map(ghostify) : ghostify(o.material);
+                  o.castShadow = false; o.receiveShadow = false;
+                }
+              }
+            });
+            grp.add(inst);
+            // 若为路灯模型（双头赛博路灯 / 单头齿轮路灯），自动在灯头位置挂载真实发光灯晕 + 体积光锥 + 点光源照明！
+            if (spec.lampType) {
+              attachCyberLampGlowFx(grp, spec.lampType, targetH, propData.colorHex || spec.color, isGhost);
+            }
+            grp.userData.glbPropLoaded = true;
+          });
+        } else if (spec.isHoloBuilding) {
           const accentHex = propData.colorHex || spec.color;
           const accent = new THREE.Color(accentHex);
           const secondAccent = accent.clone().offsetHSL(0.14, 0.05, 0.06);
@@ -10313,7 +10406,16 @@
         bldg_arcade_lv3: -Math.PI / 2,
         bldg_sky_condo_lv1: -Math.PI / 2,
         bldg_sky_condo_lv2: -Math.PI / 2,
-        bldg_sky_condo_lv3: -Math.PI / 2
+        bldg_sky_condo_lv3: -Math.PI / 2,
+        corp_forge_lv1: 0,
+        corp_forge_lv2: 0,
+        corp_forge_lv3: 0,
+        corp_tax_lv1: 0,
+        corp_tax_lv2: 0,
+        corp_tax_lv3: 0,
+        corp_build_lv1: 0,
+        corp_build_lv2: 0,
+        corp_build_lv3: 0
       };
       // 针对原模型底座带微倾斜/偏角的精细 3D 调平校正（旋转顺序 YXZ = 先 Z 再 X 再 Y，确保四平八稳贴合拓展平台）
       const BUILDING_LEVEL_FIX = {
@@ -10323,13 +10425,189 @@
       const buildingGlbLoadPromises = {};
       let activeHoloBuildingAnims = [];
 
-      // 5 座赛博特殊功能格 3D 地标建筑（直接矗立在原格子顶面上，无需额外拓展平台；全 5 座正面已统一校准至 +Z）
+      // 25 款赛博布景 / 路灯 / 拦路障 / 传送门 3D 高模通用懒加载器（支持双画质切换 + 路灯真实发光特效）
+      const propGlbTemplateCache = {};
+      const propGlbLoadPromises = {};
+
+      function loadPropGLBTemplate(propKey, qualityOverride = null) {
+        if (!propKey || typeof THREE.GLTFLoader !== 'function') return Promise.resolve(null);
+        const q = qualityOverride || modelQuality;
+        const cacheKey = `${q}:${propKey}`;
+        if (propGlbTemplateCache[cacheKey]) return Promise.resolve(propGlbTemplateCache[cacheKey]);
+        if (propGlbLoadPromises[cacheKey]) return propGlbLoadPromises[cacheKey];
+
+        const ns = (q === 'hd') ? 'OFFLINE_PROP_GLBS_HD' : 'OFFLINE_PROP_GLBS';
+        const jsPath = (q === 'hd') ? `assets/models_hd/props/${propKey}.glb.js` : `assets/models/props/${propKey}.glb.js`;
+        const glbUrl = (q === 'hd') ? `assets/models_hd/props/${propKey}.glb` : `assets/models/props/${propKey}.glb`;
+
+        propGlbLoadPromises[cacheKey] = ensureOfflineAssetScript(ns, propKey, jsPath).then((ok) => {
+          const useLiteFallback = (q === 'hd' && !ok);
+          const finalNs = useLiteFallback ? 'OFFLINE_PROP_GLBS' : ns;
+          const finalJs = useLiteFallback ? `assets/models/props/${propKey}.glb.js` : jsPath;
+          const finalUrl = useLiteFallback ? `assets/models/props/${propKey}.glb` : glbUrl;
+          return (useLiteFallback ? ensureOfflineAssetScript(finalNs, propKey, finalJs) : Promise.resolve(ok)).then(() => new Promise((resolve) => {
+            const loader = new THREE.GLTFLoader();
+            const maxAniso = (renderer && renderer.capabilities) ? Math.min(16, renderer.capabilities.getMaxAnisotropy()) : 8;
+            const onParsed = (gltf) => {
+              try {
+                const root = gltf.scene;
+                root.updateMatrixWorld(true);
+                const box = new THREE.Box3().setFromObject(root);
+                const size = box.getSize(new THREE.Vector3());
+                const center = box.getCenter(new THREE.Vector3());
+                const holder = new THREE.Group();
+                root.position.set(-center.x, -box.min.y, -center.z);
+                holder.add(root);
+                holder.traverse(obj => {
+                  if (obj.isMesh && obj.material) {
+                    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+                    mats.forEach(m => {
+                      if (m.map) { m.map.anisotropy = maxAniso; m.map.needsUpdate = true; }
+                      if (m.normalMap) { m.normalMap.anisotropy = maxAniso; }
+                      if (m.roughnessMap) { m.roughnessMap.anisotropy = maxAniso; }
+                      if (m.isMeshStandardMaterial) {
+                        m.envMapIntensity = 1.25;
+                        m.roughness = Math.min(0.82, Math.max(0.28, m.roughness ?? 0.56));
+                        m.metalness = Math.min(0.42, m.metalness ?? 0.16);
+                        if (m.map && !m.emissiveMap) {
+                          m.emissiveMap = m.map;
+                          m.emissive.setHex(0xFFFFFF);
+                          m.emissiveIntensity = 0.20;
+                        }
+                      }
+                      m.needsUpdate = true;
+                    });
+                    obj.castShadow = true;
+                    obj.receiveShadow = true;
+                  }
+                });
+                const tpl = { holder, rawSize: size.clone() };
+                propGlbTemplateCache[cacheKey] = tpl;
+                resolve(tpl);
+              } catch (e) {
+                console.warn('[PropGLB] 解析失败:', propKey, e);
+                resolve(null);
+              }
+            };
+            const b64 = window[finalNs] && window[finalNs][propKey];
+            if (b64) {
+              try {
+                const binStr = atob(b64);
+                const bytes = new Uint8Array(binStr.length);
+                for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+                loader.parse(bytes.buffer, '', onParsed, () => resolve(null));
+                return;
+              } catch (e) {}
+            }
+            loader.load(finalUrl, onParsed, undefined, () => resolve(null));
+          }));
+        });
+        return propGlbLoadPromises[cacheKey];
+      }
+
+      let lampSoftGlowTex = null;
+      let lampBeamGradTex = null;
+      function getLampSoftGlowTex() {
+        if (lampSoftGlowTex) return lampSoftGlowTex;
+        const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+        const ctx = c.getContext('2d');
+        const g = ctx.createRadialGradient(64, 64, 2, 64, 64, 62);
+        g.addColorStop(0.0, 'rgba(255,255,255,1.0)');
+        g.addColorStop(0.22, 'rgba(255,255,255,0.65)');
+        g.addColorStop(0.55, 'rgba(255,255,255,0.18)');
+        g.addColorStop(1.0, 'rgba(255,255,255,0.0)');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
+        lampSoftGlowTex = new THREE.CanvasTexture(c);
+        return lampSoftGlowTex;
+      }
+      function getLampBeamGradTex() {
+        if (lampBeamGradTex) return lampBeamGradTex;
+        const c = document.createElement('canvas'); c.width = 32; c.height = 128;
+        const ctx = c.getContext('2d');
+        const g = ctx.createLinearGradient(0, 0, 0, 128);
+        g.addColorStop(0.0, 'rgba(255,255,255,0.85)');
+        g.addColorStop(0.35, 'rgba(255,255,255,0.34)');
+        g.addColorStop(0.78, 'rgba(255,255,255,0.08)');
+        g.addColorStop(1.0, 'rgba(255,255,255,0.0)');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, 32, 128);
+        lampBeamGradTex = new THREE.CanvasTexture(c);
+        return lampBeamGradTex;
+      }
+
+      // 为识别出的赛博路灯模型精准在玻璃灯笼中心加装电影级柔和发光光晕 + 渐隐体积光束 + 点光源照明！
+      function attachCyberLampGlowFx(parentGrp, lampType, targetH, hexColor, isGhost = false) {
+        const fxGrp = new THREE.Group();
+        const col = new THREE.Color(hexColor || (lampType === 'double' ? '#FDE047' : '#38BDF8'));
+        const glowTex = getLampSoftGlowTex();
+        const beamTex = getLampBeamGradTex();
+        // 经模型顶点重心毫米级实测的灯笼中心坐标：
+        // - 双头路灯 (prop_lamp_double): y=0.756*H, z=±0.325*H
+        // - 单头齿轮路灯 (prop_lamp_single): y=0.770*H, z=-0.193*H
+        const heads = (lampType === 'double')
+          ? [{ x: 0, y: targetH * 0.756 - 0.5, z: targetH * 0.325 }, { x: 0, y: targetH * 0.756 - 0.5, z: -targetH * 0.325 }]
+          : [{ x: 0, y: targetH * 0.770 - 0.5, z: -targetH * 0.193 }];
+
+        heads.forEach(h => {
+          // 1. 柔和羽化灯笼发光光晕（无硬边，自然包裹玻璃灯罩）
+          const glowSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+            map: glowTex, color: col, transparent: true, opacity: isGhost ? 0.42 : 0.92,
+            blending: THREE.AdditiveBlending, depthWrite: false
+          }));
+          glowSprite.position.set(h.x, h.y, h.z);
+          glowSprite.scale.set(1.35, 1.35, 1);
+
+          // 2. 灯笼内芯亮白核心柔光
+          const coreSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+            map: glowTex, color: 0xFFFFFF, transparent: true, opacity: isGhost ? 0.35 : 0.78,
+            blending: THREE.AdditiveBlending, depthWrite: false
+          }));
+          coreSprite.position.set(h.x, h.y, h.z);
+          coreSprite.scale.set(0.58, 0.58, 1);
+
+          // 3. 向下倾泻的垂直渐隐柔和体积光束（上亮下淡，无缝消融）
+          const coneTopY = h.y - 0.10;
+          const coneH = Math.max(1.2, coneTopY + 0.5);
+          const cone = new THREE.Mesh(
+            new THREE.ConeGeometry(coneH * 0.42, coneH, 24, 1, true),
+            new THREE.MeshBasicMaterial({
+              map: beamTex, color: col, transparent: true, opacity: isGhost ? 0.12 : 0.32,
+              side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false
+            })
+          );
+          cone.position.set(h.x, coneTopY - coneH * 0.5, h.z);
+
+          // 4. 地面柔化羽化光池（径向渐变无硬边）
+          const groundSpot = new THREE.Mesh(
+            new THREE.PlaneGeometry(coneH * 1.15, coneH * 1.15),
+            new THREE.MeshBasicMaterial({
+              map: glowTex, color: col, transparent: true, opacity: isGhost ? 0.15 : 0.42,
+              blending: THREE.AdditiveBlending, depthWrite: false
+            })
+          );
+          groundSpot.rotation.x = -Math.PI / 2;
+          groundSpot.position.set(h.x, -0.465, h.z);
+
+          fxGrp.add(glowSprite, coreSprite, cone, groundSpot);
+        });
+
+        // 5. 真实动态点光源照明（精准挂载在灯笼处照亮周边马路与角色！）
+        if (!isGhost) {
+          const pl = new THREE.PointLight(col, lampType === 'double' ? 2.1 : 1.85, 14.0, 2.0);
+          pl.position.set(0, heads[0].y, lampType === 'double' ? 0 : heads[0].z);
+          fxGrp.add(pl);
+        }
+        parentGrp.add(fxGrp);
+        return fxGrp;
+      }
+
+      // 5 座赛博特殊功能格 + 传送门格 3D 地标建筑（直接矗立在原格子顶面上，无需额外拓展平台；全正面已统一校准至 +Z）
       const SPECIAL_TILE_BUILDING_CONFIG = {
         hospital: { key: 'special_hospital', yawOffset: 0,            maxFootMul: 0.84, maxH: 2.25 },
         cage:     { key: 'special_cage',     yawOffset: 0,            maxFootMul: 0.84, maxH: 2.20 },
         lottery:  { key: 'special_lottery',  yawOffset: -Math.PI / 2, maxFootMul: 0.84, maxH: 2.15 },
         shop:     { key: 'special_shop',     yawOffset: 0,            maxFootMul: 0.84, maxH: 2.15 },
-        bank:     { key: 'special_bank',     yawOffset: -Math.PI / 2, maxFootMul: 0.84, maxH: 2.35 }
+        bank:     { key: 'special_bank',     yawOffset: -Math.PI / 2, maxFootMul: 0.84, maxH: 2.35 },
+        portal:   { propKey: 'prop_portal_vortex', yawOffset: -Math.PI / 2, maxFootMul: 0.86, maxH: 2.35 }
       };
       const specialGlbTemplateCache = {};
       const specialGlbLoadPromises = {};
@@ -10435,7 +10713,10 @@
         tile.specialMesh = grp;
 
         const expectedEpoch = gameSessionEpoch;
-        loadSpecialBuildingGLBTemplate(tile.type, qualityOverride).then((tpl) => {
+        const loaderPromise = cfg.propKey
+          ? loadPropGLBTemplate(cfg.propKey, qualityOverride)
+          : loadSpecialBuildingGLBTemplate(tile.type, qualityOverride);
+        loaderPromise.then((tpl) => {
           if (expectedEpoch !== gameSessionEpoch || tile._specialBuildSeq !== reqSeq || tile.specialMesh !== grp || !grp.parent) return;
           if (!tpl) return;
           const tw = tile.tileW || 2.3;
@@ -10446,15 +10727,34 @@
           const rawD = Math.max(0.001, tpl.rawSize.z);
           const scale = Math.min(maxFoot / Math.max(rawW, rawD), maxH / rawH);
           const inst = tpl.holder.clone(true);
+          if (cfg.propKey && cfg.yawOffset) inst.rotation.y = cfg.yawOffset;
           inst.scale.setScalar(scale);
           inst.traverse(o => { if (o.isMesh) o.userData = { tileIndex: tile.index }; });
           grp.add(inst);
+          // 若为传送门格：底座叠加通道专属颜色发光环（A紫/B青/C橙/D粉），一眼分辨配对通道！
+          if (tile.type === 'portal') {
+            const ch = getPortalChannel(tile);
+            const chMeta = PORTAL_CHANNELS[ch] || PORTAL_CHANNELS.A;
+            const ring = new THREE.Mesh(
+              new THREE.TorusGeometry(tw * 0.42, 0.045, 10, 32),
+              new THREE.MeshBasicMaterial({ color: chMeta.hex, transparent: true, opacity: 0.88, blending: THREE.AdditiveBlending, depthWrite: false })
+            );
+            ring.rotation.x = Math.PI / 2;
+            ring.position.y = 0.05;
+            grp.add(ring);
+          }
           tile.specialGlbLoaded = true;
         });
       }
 
       function getBuildingModelKeyForTile(tile) {
-        if (!tile || tile.type !== 'property' || !tile.level || tile.level <= 0) return null;
+        if (!tile) return null;
+        if (isCompanyTile(tile)) {
+          if (!tile.owner) return null;
+          const clv = Math.max(1, Math.min(3, Math.floor(tile.corpLevel || 1)));
+          return `${tile.type}_lv${clv}`;
+        }
+        if (tile.type !== 'property' || !tile.level || tile.level <= 0) return null;
         const lv = Math.max(1, Math.min(3, Math.floor(tile.level)));
         const grp = STREET_GROUPS.find(g => g.id === tile.groupId)
           || STREET_GROUPS.find(g => g.name === tile.name)
@@ -10659,101 +10959,13 @@
           refreshPlotBaseColor(tile);
         }
 
-        if (isCompanyTile(tile)) {
-          const grp = new THREE.Group();
-          const lv = tile.corpLevel || 0;
-          const accentHex = tile.owner.hex;
-          const isBlackF = (accentHex === 0x111827);
-          const isWhiteF = (accentHex === 0xF8FAFC);
-          const matOwner = new THREE.MeshStandardMaterial({
-            color: isBlackF ? 0x090D16 : accentHex,
-            emissive: isBlackF ? 0x1E293B : accentHex,
-            emissiveIntensity: isBlackF ? 0.25 : (isWhiteF ? 0.35 : 0.55),
-            metalness: isBlackF ? 0.78 : 0.6,
-            roughness: isBlackF ? 0.2 : 0.3
-          });
-          const matDark = new THREE.MeshStandardMaterial({ color: isBlackF ? 0x94A3B8 : 0x1E293B, metalness: 0.65, roughness: 0.35 });
-          const solidModel = new THREE.Group();
-          const podium = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.85, 0.35, 8), matDark);
-          podium.position.y = 0.20; solidModel.add(podium);
-          const h = 0.75 + lv * 0.42;
-          const coreTower = new THREE.Mesh(new THREE.BoxGeometry(0.62, h, 0.62), matDark);
-          coreTower.position.y = 0.36 + h / 2; solidModel.add(coreTower);
-          const halo = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.06, 10, 24), matOwner);
-          halo.rotation.x = Math.PI / 2; halo.position.y = 0.40 + h; solidModel.add(halo);
-          const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.24 + lv * 0.04, 0), matOwner);
-          crystal.position.y = 0.70 + h; solidModel.add(crystal);
-          const bx = tile.hasPlot ? tile.plotX : tile.x;
-          const by = tile.hasPlot ? (tile.plotY + 0.22) : (tile.y + 0.32);
-          const bz = tile.hasPlot ? tile.plotZ : tile.z;
-          const byaw = tile.hasPlot ? tile.plotYaw : tile.yaw;
-          grp.position.set(bx, by, bz); grp.rotation.y = byaw;
-          enableShadowsOnGroup(solidModel);
-          markersGroup.add(grp); tile.buildingMesh = grp;
-
-          if (!playHoloAnim) {
-            if (tile.plotMesh) { tile.plotMesh.visible = true; refreshPlotBaseColor(tile); }
-            grp.add(solidModel);
-            tile.buildingGlbLoaded = true; tile.buildingHoloDone = true;
-            return;
-          }
-
-          const solidPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), -9999);
-          const holoPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -9999);
-          const solidMats = [matOwner, matDark];
-          solidMats.forEach(m => { m.clippingPlanes = [solidPlane]; m.clipShadows = true; m.needsUpdate = true; });
-          const accentColor = isBlackF ? 0x00F0FF : accentHex;
-          const holoWireMat = new THREE.MeshBasicMaterial({
-            color: 0x00F0FF, wireframe: true, transparent: true, opacity: 0.6,
-            blending: THREE.AdditiveBlending, depthWrite: false, clippingPlanes: [holoPlane]
-          });
-          const holoShellMat = new THREE.MeshBasicMaterial({
-            color: accentColor, transparent: true, opacity: 0.32,
-            blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, clippingPlanes: [holoPlane]
-          });
-          const holoModel = solidModel.clone(true);
-          holoModel.scale.setScalar(1.01);
-          holoModel.traverse(o => { if (o.isMesh) { o.material = holoWireMat; o.castShadow = false; o.receiveShadow = false; } });
-          const holoShellModel = solidModel.clone(true);
-          holoShellModel.scale.setScalar(1.005);
-          holoShellModel.traverse(o => { if (o.isMesh) { o.material = holoShellMat; o.castShadow = false; o.receiveShadow = false; } });
-          const plotHoloWire = needPlotHolo ? attachPlotHoloReveal(tile, grp, solidPlane, holoPlane, holoWireMat, solidMats) : null;
-
-          const ringRad = 1.05;
-          const scanFxGroup = new THREE.Group();
-          const outerRing = new THREE.Mesh(new THREE.TorusGeometry(ringRad, 0.04, 10, 36), new THREE.MeshBasicMaterial({ color: 0x00F5FF, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
-          outerRing.rotation.x = Math.PI / 2;
-          const innerDisc = new THREE.Mesh(new THREE.RingGeometry(ringRad * 0.2, ringRad * 0.96, 32), new THREE.MeshBasicMaterial({ color: 0x38BDF8, transparent: true, opacity: 0.34, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
-          innerDisc.rotation.x = -Math.PI / 2;
-          scanFxGroup.add(outerRing, innerDisc);
-          const particles = [];
-          const particleGroup = new THREE.Group();
-          for (let i = 0; i < 18; i++) {
-            const bit = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.14, 0.065), new THREE.MeshBasicMaterial({ color: (i % 2 === 0) ? 0x00F5FF : accentColor, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
-            const ang = (i / 18) * Math.PI * 2;
-            bit.userData = { ang, rad: ringRad * (0.75 + (i % 3) * 0.12), phase: (i * 0.33) % 1.0, spd: 1.5 + (i % 3) * 0.3 };
-            particleGroup.add(bit); particles.push(bit);
-          }
-          const padRing = new THREE.Mesh(new THREE.RingGeometry(ringRad * 0.78, ringRad * 1.15, 36), new THREE.MeshBasicMaterial({ color: 0x00F0FF, transparent: true, opacity: 0.65, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
-          padRing.rotation.x = -Math.PI / 2; padRing.position.y = needPlotHolo ? -0.19 : 0.03;
-
-          grp.add(solidModel, holoModel, holoShellModel, scanFxGroup, particleGroup, padRing);
-          tile.buildingGlbLoaded = true;
-          playSound('holo_build');
-          activeHoloBuildingAnims.push({
-            epoch: gameSessionEpoch, tileIndex: tile.index, tile, grp,
-            solidModel, solidMats, holoModel, holoShellModel, plotHoloWire,
-            holoWireMat, holoShellMat, scanFxGroup, particleGroup, particles, padRing,
-            solidPlane, holoPlane, startY: needPlotHolo ? -0.24 : -0.04, topY: 1.1 + h,
-            startTime: performance.now(), duration: 2.0
-          });
-          return;
-        }
-
-        if (tile.level <= 0) return;
+        const isCorp = isCompanyTile(tile);
+        if (!isCorp && tile.level <= 0) return;
 
         const bldgKey = getBuildingModelKeyForTile(tile);
-        const lv = Math.max(1, Math.min(3, Math.floor(tile.level)));
+        const lv = isCorp
+          ? Math.max(1, Math.min(3, Math.floor(tile.corpLevel || 1)))
+          : Math.max(1, Math.min(3, Math.floor(tile.level)));
         const grp = new THREE.Group();
         const bx = tile.hasPlot ? tile.plotX : tile.x;
         const by = tile.hasPlot ? (tile.plotY + 0.22) : (tile.y + 0.32);
@@ -10761,7 +10973,7 @@
         const byaw = tile.hasPlot ? tile.plotYaw : tile.yaw;
         grp.position.set(bx, by, bz);
         grp.rotation.y = byaw;
-        grp.userData = { bldgKey, level: lv };
+        grp.userData = { bldgKey, level: lv, isCorp };
         markersGroup.add(grp);
         tile.buildingMesh = grp;
 
@@ -10776,7 +10988,15 @@
             metalness: isBlackF ? 0.6 : 0.25
           });
           const matWall = new THREE.MeshStandardMaterial({ color: isWhiteF ? 0x94A3B8 : 0xF8FAFC });
-          if (lv === 1) {
+          if (isCorp) {
+            const matDark = new THREE.MeshStandardMaterial({ color: isBlackF ? 0x94A3B8 : 0x1E293B, metalness: 0.65, roughness: 0.35 });
+            const podium = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.85, 0.35, 8), matDark); podium.position.y = 0.20;
+            const h = 0.75 + lv * 0.42;
+            const coreTower = new THREE.Mesh(new THREE.BoxGeometry(0.62, h, 0.62), matDark); coreTower.position.y = 0.36 + h / 2;
+            const halo = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.06, 10, 24), matOwner); halo.rotation.x = Math.PI / 2; halo.position.y = 0.40 + h;
+            const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.24 + lv * 0.04, 0), matOwner); crystal.position.y = 0.70 + h;
+            grp.add(podium, coreTower, halo, crystal);
+          } else if (lv === 1) {
             const body = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.45, 0.65), matWall); body.position.y = 0.225;
             const roof = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.4, 4), matOwner); roof.rotation.y = Math.PI / 4; roof.position.y = 0.65;
             grp.add(body, roof);
@@ -10794,14 +11014,16 @@
         };
 
         if (!bldgKey || typeof THREE.GLTFLoader !== 'function') {
+          if (tile.plotMesh) { tile.plotMesh.visible = true; refreshPlotBaseColor(tile); }
           mountFallbackProceduralHouse();
           return;
         }
 
         const expectedEpoch = gameSessionEpoch;
         loadCustomBuildingGLBTemplate(bldgKey).then((tpl) => {
-          if (expectedEpoch !== gameSessionEpoch || tile._bldgBuildSeq !== reqSeq || tile.buildingMesh !== grp || !tile.owner || tile.level <= 0) return;
-          if (!tpl) { mountFallbackProceduralHouse(); return; }
+          const curLv = isCorp ? Math.max(1, Math.min(3, Math.floor(tile.corpLevel || 1))) : tile.level;
+          if (expectedEpoch !== gameSessionEpoch || tile._bldgBuildSeq !== reqSeq || tile.buildingMesh !== grp || !tile.owner || curLv <= 0) return;
+          if (!tpl) { if (tile.plotMesh) { tile.plotMesh.visible = true; refreshPlotBaseColor(tile); } mountFallbackProceduralHouse(); return; }
 
           // 坐落于路边专属建筑地基台：1/2/3 级舒展拔地而起，完全不挡路格人物与载具！
           const pSize = tile.hasPlot ? (tile.plotSize || 2.16) : (tile.tileW || 2.3);
@@ -10959,39 +11181,49 @@
         const grp = new THREE.Group();
 
         if (tile.trap === 'roadblock') {
-          // 真立体 3D 拒马施工路障：紧贴格子顶面 (y=0.32)，不悬浮！
-          const metalMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.78, roughness: 0.32 });
-          const baseMat = new THREE.MeshStandardMaterial({ color: 0x1E293B, metalness: 0.5, roughness: 0.6 });
-          const stripeMat = new THREE.MeshStandardMaterial({ map: getHazardStripeTexture(), roughness: 0.35, metalness: 0.2 });
+          // 优先使用全新【机械黄黑拦路障】3D 高模横挡在马路顶面 (y=0.32)，并配闪烁红橙双警灯！
+          const beaconMatL = new THREE.MeshBasicMaterial({ color: 0xF59E0B, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
+          const beaconMatR = new THREE.MeshBasicMaterial({ color: 0xEF4444, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false });
+          const fallbackGrp = new THREE.Group();
+          const buildFallbackBarrier = () => {
+            const metalMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.78, roughness: 0.32 });
+            const baseMat = new THREE.MeshStandardMaterial({ color: 0x1E293B, metalness: 0.5, roughness: 0.6 });
+            const stripeMat = new THREE.MeshStandardMaterial({ map: getHazardStripeTexture(), roughness: 0.35, metalness: 0.2 });
+            [-0.66, 0.66].forEach(sideX => {
+              const foot = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.10, 0.68), baseMat); foot.position.set(sideX, 0.37, 0);
+              const legF = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.78, 10), metalMat); legF.position.set(sideX, 0.72, 0.14); legF.rotation.x = -0.22;
+              const legB = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.78, 10), metalMat); legB.position.set(sideX, 0.72, -0.14); legB.rotation.x = 0.22;
+              fallbackGrp.add(foot, legF, legB);
+            });
+            const railTop = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.22, 0.15), stripeMat); railTop.position.set(0, 0.96, 0);
+            const railBot = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.18, 0.14), stripeMat); railBot.position.set(0, 0.62, 0);
+            fallbackGrp.add(railTop, railBot);
+            grp.add(fallbackGrp);
+          };
 
-          [-0.66, 0.66].forEach(sideX => {
-            // 底部贴合地格表面的重型配重底座
-            const foot = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.10, 0.68), baseMat);
-            foot.position.set(sideX, 0.37, 0);
-            grp.add(foot);
-            // 前后斜撑 A 字金属立柱
-            const legF = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.78, 10), metalMat);
-            legF.position.set(sideX, 0.72, 0.14); legF.rotation.x = -0.22;
-            const legB = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.78, 10), metalMat);
-            legB.position.set(sideX, 0.72, -0.14); legB.rotation.x = 0.22;
-            grp.add(legF, legB);
-          });
-
-          // 上下双层立体黑黄警戒横梁
-          const railTop = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.22, 0.15), stripeMat);
-          railTop.position.set(0, 0.96, 0);
-          const railBot = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.18, 0.14), stripeMat);
-          railBot.position.set(0, 0.62, 0);
-          grp.add(railTop, railBot);
-
-          // 顶部双侧立体爆闪警示灯
-          const beaconMatL = new THREE.MeshStandardMaterial({ color: 0xF59E0B, emissive: 0xF59E0B, emissiveIntensity: 1.1 });
-          const beaconMatR = new THREE.MeshStandardMaterial({ color: 0xEF4444, emissive: 0xEF4444, emissiveIntensity: 0.4 });
-          const beaconL = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.10, 0.16, 14), beaconMatL);
-          beaconL.position.set(-0.62, 1.15, 0);
-          const beaconR = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.10, 0.16, 14), beaconMatR);
-          beaconR.position.set(0.62, 1.15, 0);
-          grp.add(beaconL, beaconR);
+          const expectedEpoch = gameSessionEpoch;
+          if (typeof THREE.GLTFLoader === 'function') {
+            loadPropGLBTemplate('prop_barrier_mech').then((tpl) => {
+              if (expectedEpoch !== gameSessionEpoch || tile.trapMesh !== grp || tile.trap !== 'roadblock') return;
+              if (!tpl) { buildFallbackBarrier(); return; }
+              const tw = tile.tileW || 2.3;
+              const maxSpan = tw * 0.86;
+              const rawSpan = Math.max(0.001, tpl.rawSize.x, tpl.rawSize.z);
+              const s = maxSpan / rawSpan;
+              const inst = tpl.holder.clone(true);
+              inst.rotation.y = -Math.PI / 2; // 栏杆横向跨过马路，迎面阻挡玩家！
+              inst.scale.setScalar(s);
+              inst.position.y = 0.32;
+              grp.add(inst);
+              const hTop = tpl.rawSize.y * s + 0.30;
+              const bL = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 12), beaconMatL); bL.position.set(-maxSpan * 0.30, hTop, 0);
+              const bR = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 12), beaconMatR); bR.position.set(maxSpan * 0.30, hTop, 0);
+              grp.add(bL, bR);
+              tile.roadblockGlbLoaded = true;
+            });
+          } else {
+            buildFallbackBarrier();
+          }
 
           animatedTrapEntries.push({ kind: 'roadblock', group: grp, beaconMatL, beaconMatR });
         } else if (tile.trap === 'landmine') {
@@ -13838,13 +14070,19 @@
         }
         if (Array.isArray(tiles) && tiles.length > 0) {
           tiles.forEach(t => {
-            if (t && t.type === 'property' && t.owner && t.level > 0) {
+            if (t && t.owner && ((t.type === 'property' && t.level > 0) || isCompanyTile(t))) {
               updateTileBuildingMesh(t, false);
             }
             if (t && SPECIAL_TILE_BUILDING_CONFIG[t.type]) {
               mountSpecialTileBuilding(t, nextQ);
             }
+            if (t && t.trap === 'roadblock') {
+              updateTileTrapMesh(t);
+            }
           });
+        }
+        if (mapProject && Array.isArray(mapProject.props) && mapProject.props.some(pr => PROP_CATALOG[pr.kind]?.glbPropKey)) {
+          rebuildPropsAndGroundOnly();
         }
         playSound('click');
         setLog(nextQ === 'hd'
@@ -16817,10 +17055,10 @@
             if (!p.isAI) showPropertyModal(t, 'buy_corp');
             else {
               if (p.cash >= t.price * 1.2) {
-                p.cash -= t.price; t.owner = p; t.corpLevel = 0; t.corpTurnCounter = 0; t.forgeReselectCounter = 0;
+                p.cash -= t.price; t.owner = p; t.corpLevel = 1; t.corpTurnCounter = 0; t.forgeReselectCounter = 0;
                 if (t.type === 'corp_forge') t.forgeCardId = 'pulse_missile';
                 p.propertiesCount++; updateTileBuildingMesh(t); refreshTileTexture(t); playSound('cash');
-                setLog(`🏢【企业并购】${p.name} 买下了【${t.name}】！`);
+                setLog(`🏢【企业并购】${p.name} 买下了 1 级【${t.name}】！`);
               }
               renderPlayerCards(); scheduleGameplayTimeout(() => finishTurn(bonusTurn), 850);
             }
@@ -17091,10 +17329,10 @@
         const btn = document.getElementById('btn-tycoon-prop-confirm');
 
         if (isCorp) {
-          const nextCorpLv = mode === 'buy_corp' ? 0 : Math.min(3, (tile.corpLevel || 0) + 1);
+          const nextCorpLv = mode === 'buy_corp' ? 1 : Math.min(3, (tile.corpLevel || 1) + 1);
           document.getElementById('tycoon-prop-modal-badge').innerText = mode === 'buy_corp'
-            ? '🏢 无限有限公司并购协议'
-            : `🏢 公司总部扩建 (升至 Lv.${nextCorpLv}/3)`;
+            ? '🏢 无限有限公司并购协议 (1级总部)'
+            : `🏢 全息总部升级 (升至 Lv.${nextCorpLv}/3)`;
           if (rentLbl) rentLbl.innerText = '企业周期特效 (免过路费)';
           let previewEffect = '企业运作中';
           if (tile.type === 'corp_forge') previewEffect = `每 ${Math.max(3, 6 - nextCorpLv)} 回合产卡`;
@@ -17138,13 +17376,13 @@
           player.cash -= cost;
           if (mode === 'buy_corp') {
             tile.owner = player;
-            tile.corpLevel = 0;
+            tile.corpLevel = 1;
             tile.corpTurnCounter = 0;
             tile.forgeReselectCounter = 0;
             player.propertiesCount++;
             playSound('cash');
             updateTileBuildingMesh(tile); refreshTileTexture(tile); renderPlayerCards(); selectTile(tile.index);
-            setLog(`🏢【企业并购】${player.name} 成功买下【${tile.name}】总部！`);
+            setLog(`🏢【企业并购】${player.name} 全息建成 1 级【${tile.name}】总部！`);
             if (tile.type === 'corp_forge' && !player.isAI) {
               openForgePickModal(tile, () => finishTurn(false), false, player);
               return;
@@ -18045,8 +18283,14 @@
                 if (entry.groundHolo && entry.groundHolo.material) entry.groundHolo.material.opacity = 0.38 + 0.32 * Math.sin(nowMs * 0.006 + entry.phase);
               } else if (entry.kind === 'roadblock') {
                 const blink = Math.sin(nowMs * 0.011) > 0;
-                if (entry.beaconMatL) entry.beaconMatL.emissiveIntensity = blink ? 1.35 : 0.25;
-                if (entry.beaconMatR) entry.beaconMatR.emissiveIntensity = blink ? 0.25 : 1.35;
+                if (entry.beaconMatL) {
+                  if ('emissiveIntensity' in entry.beaconMatL) entry.beaconMatL.emissiveIntensity = blink ? 1.35 : 0.25;
+                  else entry.beaconMatL.opacity = blink ? 0.95 : 0.18;
+                }
+                if (entry.beaconMatR) {
+                  if ('emissiveIntensity' in entry.beaconMatR) entry.beaconMatR.emissiveIntensity = blink ? 0.25 : 1.35;
+                  else entry.beaconMatR.opacity = blink ? 0.18 : 0.95;
+                }
               }
             }
           }
@@ -18436,7 +18680,7 @@
           }))
         }),
         getTiles: () => tiles,
-        _debug: () => ({ players, tiles, camera, updatePawnsPlacement, onPlayerLanded, refreshTileTexture, updateTileBuildingMesh, mountSpecialTileBuilding, renderPlayerCards, updateTurnBadge })
+        _debug: () => ({ players, tiles, camera, mapProject, updatePawnsPlacement, onPlayerLanded, refreshTileTexture, updateTileBuildingMesh, mountSpecialTileBuilding, updateTileTrapMesh, rebuildPropsAndGroundOnly, renderPlayerCards, updateTurnBadge })
       };
     })();
   </script>
