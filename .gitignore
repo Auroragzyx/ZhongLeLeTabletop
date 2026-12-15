@@ -1,5 +1,11 @@
-# 本地 3D 模型资产（仅保留在游戏本地客户端，不同步至 GitHub）
+# 本地 3D 模型与大体积媒体资产（仅保留在游戏本地客户端，不同步至 GitHub）
 assets/models_hd/
 *.glb
 *.glb.js
 *.fbx
+*.mp4
+assets/videos/*.dat
+
+# 桌面客户端运行期缓存与本地编译产物（外壳源码保留在 client_src/）
+ClientProfile/
+众乐乐桌游客户端.exe

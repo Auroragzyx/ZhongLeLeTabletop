@@ -1,0 +1,2249 @@
+{
+  "version": 2,
+  "name": "我的自由赛博都市",
+  "mapSize": 64,
+  "gridSnap": 2.5,
+  "roadWidth": 1.35,
+  "tiles": [
+    {
+      "id": "t_1001",
+      "x": -10,
+      "y": 0,
+      "z": 40,
+      "yaw": 3.142,
+      "type": "start",
+      "name": "起点 (GO)",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1006"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1003",
+      "x": -10,
+      "y": 0,
+      "z": 35,
+      "yaw": 0,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1001"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1004",
+      "x": -10,
+      "y": 0,
+      "z": 30,
+      "yaw": 0,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1003"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1005",
+      "x": -10,
+      "y": 0,
+      "z": 25,
+      "yaw": 0,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1004"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1006",
+      "x": -15,
+      "y": 0,
+      "z": 40,
+      "yaw": -1.571,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1007"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1007",
+      "x": -20,
+      "y": 0,
+      "z": 40,
+      "yaw": -1.571,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1008"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1008",
+      "x": -25,
+      "y": 0,
+      "z": 40,
+      "yaw": 3.142,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1009"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1009",
+      "x": -25,
+      "y": 0,
+      "z": 35,
+      "yaw": 3.142,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1010"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1010",
+      "x": -25,
+      "y": 0,
+      "z": 30,
+      "yaw": 3.142,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1011"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1011",
+      "x": -25,
+      "y": 0,
+      "z": 25,
+      "yaw": 3.142,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1021"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1013",
+      "x": -25,
+      "y": 0,
+      "z": 15,
+      "yaw": -1.571,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1014"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1014",
+      "x": -30,
+      "y": 0,
+      "z": 15,
+      "yaw": -1.571,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1023"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1017",
+      "x": -45,
+      "y": 0,
+      "z": 15,
+      "yaw": -1.571,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1018"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1018",
+      "x": -50,
+      "y": 0,
+      "z": 15,
+      "yaw": 3.142,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1027",
+        "t_1133"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1021",
+      "x": -25,
+      "y": 0,
+      "z": 20,
+      "yaw": 3.142,
+      "type": "portal",
+      "name": "传送门",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1013"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1022",
+      "x": -10,
+      "y": 0,
+      "z": 20,
+      "yaw": 0,
+      "type": "shop",
+      "name": "道具店",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1005"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1023",
+      "x": -35,
+      "y": 0,
+      "z": 15,
+      "yaw": -1.571,
+      "type": "reward",
+      "name": "幸运奖励",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1025"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1024",
+      "x": -10,
+      "y": 0,
+      "z": 15,
+      "yaw": 0,
+      "type": "reward",
+      "name": "幸运奖励",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1022"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1025",
+      "x": -40,
+      "y": 0,
+      "z": 15,
+      "yaw": -1.571,
+      "type": "lottery",
+      "name": "彩票店",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1017"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1026",
+      "x": -65,
+      "y": 0,
+      "z": 15,
+      "yaw": 3.142,
+      "type": "property",
+      "name": "自建街区 #22",
+      "price": 1500,
+      "rent": 380,
+      "groupId": "cyan",
+      "nextIds": [
+        "t_1035"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1027",
+      "x": -55,
+      "y": 0,
+      "z": 15,
+      "yaw": -1.571,
+      "type": "property",
+      "name": "自建街区 #22",
+      "price": 1500,
+      "rent": 380,
+      "groupId": "cyan",
+      "nextIds": [
+        "t_1028"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1028",
+      "x": -60,
+      "y": 0,
+      "z": 15,
+      "yaw": -1.571,
+      "type": "property",
+      "name": "自建街区 #22",
+      "price": 1500,
+      "rent": 380,
+      "groupId": "cyan",
+      "nextIds": [
+        "t_1026"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1029",
+      "x": -5,
+      "y": 0,
+      "z": 15,
+      "yaw": -1.571,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1024"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1030",
+      "x": 0,
+      "y": 0,
+      "z": 15,
+      "yaw": -1.571,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1029"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1031",
+      "x": 5,
+      "y": 0,
+      "z": 15,
+      "yaw": -1.571,
+      "type": "property",
+      "name": "自建街区 #25",
+      "price": 1500,
+      "rent": 380,
+      "groupId": "red",
+      "nextIds": [
+        "t_1030"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1033",
+      "x": 15,
+      "y": 0,
+      "z": 15,
+      "yaw": -1.571,
+      "type": "property",
+      "name": "自建街区 #27",
+      "price": 1500,
+      "rent": 380,
+      "groupId": "red",
+      "nextIds": [
+        "t_1034"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1034",
+      "x": 10,
+      "y": 0,
+      "z": 15,
+      "yaw": -1.571,
+      "type": "property",
+      "name": "自建街区 #27",
+      "price": 1500,
+      "rent": 380,
+      "groupId": "red",
+      "nextIds": [
+        "t_1031"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1035",
+      "x": -65,
+      "y": 0,
+      "z": 10,
+      "yaw": 3.142,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1036"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1036",
+      "x": -65,
+      "y": 0,
+      "z": 5,
+      "yaw": 3.142,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1037"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1037",
+      "x": -65,
+      "y": 0,
+      "z": 0,
+      "yaw": 3.142,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1038"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1038",
+      "x": -65,
+      "y": 0,
+      "z": -5,
+      "yaw": 3.142,
+      "type": "emp_grid",
+      "name": "电子笼网",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1039"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1039",
+      "x": -65,
+      "y": 0,
+      "z": -10,
+      "yaw": 3.142,
+      "type": "bank",
+      "name": "中央银行",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1040"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1040",
+      "x": -65,
+      "y": 0,
+      "z": -15,
+      "yaw": 3.142,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1041"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1041",
+      "x": -65,
+      "y": 0,
+      "z": -20,
+      "yaw": 3.142,
+      "type": "property",
+      "name": "自建街区 #34",
+      "price": 1500,
+      "rent": 380,
+      "groupId": "purple",
+      "nextIds": [
+        "t_1042"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1042",
+      "x": -65,
+      "y": 0,
+      "z": -25,
+      "yaw": 3.142,
+      "type": "property",
+      "name": "自建街区 #35",
+      "price": 1500,
+      "rent": 380,
+      "groupId": "purple",
+      "nextIds": [
+        "t_1043"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1043",
+      "x": -65,
+      "y": 0,
+      "z": -30,
+      "yaw": 3.142,
+      "type": "property",
+      "name": "自建街区 #36",
+      "price": 1500,
+      "rent": 380,
+      "groupId": "purple",
+      "nextIds": [
+        "t_1054"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1044",
+      "x": -60,
+      "y": 0,
+      "z": -30,
+      "yaw": -1.571,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1043"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1045",
+      "x": -55,
+      "y": 0,
+      "z": -30,
+      "yaw": -1.571,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1044"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1046",
+      "x": -70,
+      "y": 0,
+      "z": -30,
+      "yaw": 1.571,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1043"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1047",
+      "x": -75,
+      "y": 0,
+      "z": -30,
+      "yaw": 1.571,
+      "type": "penalty",
+      "name": "惩罚事件",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1046"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1048",
+      "x": -80,
+      "y": 0,
+      "z": -30,
+      "yaw": 1.571,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1047"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1050",
+      "x": -85,
+      "y": 0,
+      "z": -30,
+      "yaw": 1.571,
+      "type": "reward",
+      "name": "幸运奖励",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1048"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1051",
+      "x": -90,
+      "y": 0,
+      "z": -30,
+      "yaw": 1.571,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1050"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1052",
+      "x": -95,
+      "y": 0,
+      "z": -30,
+      "yaw": 1.571,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1051"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1053",
+      "x": -100,
+      "y": 0,
+      "z": -30,
+      "yaw": 1.571,
+      "type": "cage",
+      "name": "机械囚笼",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1052"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1054",
+      "x": -65,
+      "y": 0,
+      "z": -35,
+      "yaw": 3.142,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1055"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1055",
+      "x": -65,
+      "y": 0,
+      "z": -40,
+      "yaw": 3.142,
+      "type": "penalty",
+      "name": "惩罚事件",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1061"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1056",
+      "x": -55,
+      "y": 0,
+      "z": -25,
+      "yaw": 3.142,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1045"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1057",
+      "x": -55,
+      "y": 0,
+      "z": -20,
+      "yaw": 3.142,
+      "type": "shop",
+      "name": "道具店",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1056"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1058",
+      "x": -55,
+      "y": 0,
+      "z": -15,
+      "yaw": 3.142,
+      "type": "portal",
+      "name": "传送门",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1057"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1059",
+      "x": -55,
+      "y": 0,
+      "z": -10,
+      "yaw": 3.142,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1058"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1060",
+      "x": -55,
+      "y": 0,
+      "z": -5,
+      "yaw": 3.142,
+      "type": "hospital",
+      "name": "赛博医院",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1059"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1061",
+      "x": -65,
+      "y": 0,
+      "z": -45,
+      "yaw": 3.142,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1062"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1062",
+      "x": -65,
+      "y": 0,
+      "z": -50,
+      "yaw": 1.571,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1063"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1063",
+      "x": -60,
+      "y": 0,
+      "z": -50,
+      "yaw": 1.571,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1064"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1064",
+      "x": -55,
+      "y": 0,
+      "z": -50,
+      "yaw": 1.571,
+      "type": "property",
+      "name": "自建街区 #56",
+      "price": 1500,
+      "rent": 380,
+      "groupId": "amber",
+      "nextIds": [
+        "t_1065"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1065",
+      "x": -50,
+      "y": 0,
+      "z": -50,
+      "yaw": 1.571,
+      "type": "property",
+      "name": "自建街区 #57",
+      "price": 1500,
+      "rent": 380,
+      "groupId": "amber",
+      "nextIds": [
+        "t_1066"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1066",
+      "x": -45,
+      "y": 0,
+      "z": -50,
+      "yaw": 1.571,
+      "type": "property",
+      "name": "自建街区 #58",
+      "price": 1500,
+      "rent": 380,
+      "groupId": "amber",
+      "nextIds": [
+        "t_1067"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1067",
+      "x": -40,
+      "y": 0,
+      "z": -50,
+      "yaw": 1.571,
+      "type": "property",
+      "name": "自建街区 #59",
+      "price": 1500,
+      "rent": 380,
+      "groupId": "pink",
+      "nextIds": [
+        "t_1068"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1068",
+      "x": -35,
+      "y": 0,
+      "z": -50,
+      "yaw": 1.571,
+      "type": "property",
+      "name": "自建街区 #60",
+      "price": 1500,
+      "rent": 380,
+      "groupId": "pink",
+      "nextIds": [
+        "t_1069"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1069",
+      "x": -30,
+      "y": 0,
+      "z": -50,
+      "yaw": 1.571,
+      "type": "property",
+      "name": "自建街区 #61",
+      "price": 1500,
+      "rent": 380,
+      "groupId": "pink",
+      "nextIds": [
+        "t_1070"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1070",
+      "x": -25,
+      "y": 0,
+      "z": -50,
+      "yaw": 0,
+      "type": "penalty",
+      "name": "惩罚事件",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1071"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1071",
+      "x": -25,
+      "y": 0,
+      "z": -45,
+      "yaw": 0,
+      "type": "portal",
+      "name": "传送门",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1072"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1072",
+      "x": -25,
+      "y": 0,
+      "z": -40,
+      "yaw": 0,
+      "type": "lottery",
+      "name": "彩票店",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1073"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1073",
+      "x": -25,
+      "y": 0,
+      "z": -35,
+      "yaw": 0,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1074"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1074",
+      "x": -25,
+      "y": 0,
+      "z": -30,
+      "yaw": 0,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1075"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1075",
+      "x": -25,
+      "y": 0,
+      "z": -25,
+      "yaw": 0,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1076"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1076",
+      "x": -25,
+      "y": 0,
+      "z": -20,
+      "yaw": 0,
+      "type": "reward",
+      "name": "幸运奖励",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1077"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1077",
+      "x": -25,
+      "y": 0,
+      "z": -15,
+      "yaw": 0,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1142"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1079",
+      "x": -20,
+      "y": 0,
+      "z": -10,
+      "yaw": 1.571,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1080"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1080",
+      "x": -15,
+      "y": 0,
+      "z": -10,
+      "yaw": 1.571,
+      "type": "bank",
+      "name": "中央银行",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1081"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1081",
+      "x": -10,
+      "y": 0,
+      "z": -10,
+      "yaw": 1.571,
+      "type": "emp_grid",
+      "name": "电子笼网",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1082"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1082",
+      "x": -5,
+      "y": 0,
+      "z": -10,
+      "yaw": 1.571,
+      "type": "property",
+      "name": "自建街区 #74",
+      "price": 1500,
+      "rent": 380,
+      "groupId": "red",
+      "nextIds": [
+        "t_1083"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1083",
+      "x": 0,
+      "y": 0,
+      "z": -10,
+      "yaw": 1.571,
+      "type": "property",
+      "name": "自建街区 #75",
+      "price": 1500,
+      "rent": 380,
+      "groupId": "red",
+      "nextIds": [
+        "t_1084"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1084",
+      "x": 5,
+      "y": 0,
+      "z": -10,
+      "yaw": 3.142,
+      "type": "property",
+      "name": "自建街区 #76",
+      "price": 1500,
+      "rent": 380,
+      "groupId": "red",
+      "nextIds": [
+        "t_1085"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1085",
+      "x": 5,
+      "y": 0,
+      "z": -15,
+      "yaw": 3.142,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1086"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1086",
+      "x": 5,
+      "y": 0,
+      "z": -20,
+      "yaw": 3.142,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1087"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1087",
+      "x": 5,
+      "y": 0,
+      "z": -25,
+      "yaw": 3.142,
+      "type": "lottery",
+      "name": "彩票店",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1088"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1088",
+      "x": 5,
+      "y": 0,
+      "z": -30,
+      "yaw": 1.571,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1089"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1089",
+      "x": 10,
+      "y": 0,
+      "z": -30,
+      "yaw": 1.571,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1090"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1090",
+      "x": 15,
+      "y": 0,
+      "z": -30,
+      "yaw": 1.571,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1091"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1091",
+      "x": 20,
+      "y": 0,
+      "z": -30,
+      "yaw": 0,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1092",
+        "t_1104"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1092",
+      "x": 20,
+      "y": 0,
+      "z": -35,
+      "yaw": -1.571,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1101"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1093",
+      "x": 20,
+      "y": 0,
+      "z": -40,
+      "yaw": 3.142,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1094"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1094",
+      "x": 20,
+      "y": 0,
+      "z": -45,
+      "yaw": -1.571,
+      "type": "emp_grid",
+      "name": "电子笼网",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1095"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1095",
+      "x": 15,
+      "y": 0,
+      "z": -45,
+      "yaw": -1.571,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1096"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1096",
+      "x": 10,
+      "y": 0,
+      "z": -45,
+      "yaw": -1.571,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1097"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1097",
+      "x": 5,
+      "y": 0,
+      "z": -45,
+      "yaw": 3.142,
+      "type": "bank",
+      "name": "中央银行",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1116"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1098",
+      "x": 5,
+      "y": 0,
+      "z": -40,
+      "yaw": 1.571,
+      "type": "shop",
+      "name": "道具店",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1099"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1099",
+      "x": 10,
+      "y": 0,
+      "z": -40,
+      "yaw": 1.571,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1100"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1100",
+      "x": 15,
+      "y": 0,
+      "z": -40,
+      "yaw": 1.571,
+      "type": "reward",
+      "name": "幸运奖励",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1093"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1101",
+      "x": 15,
+      "y": 0,
+      "z": -35,
+      "yaw": -1.571,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1102"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1102",
+      "x": 10,
+      "y": 0,
+      "z": -35,
+      "yaw": -1.571,
+      "type": "penalty",
+      "name": "惩罚事件",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1103"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1103",
+      "x": 5,
+      "y": 0,
+      "z": -35,
+      "yaw": 3.142,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1098"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1104",
+      "x": 20,
+      "y": 0,
+      "z": -25,
+      "yaw": 0,
+      "type": "reward",
+      "name": "幸运奖励",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1105"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1105",
+      "x": 20,
+      "y": 0,
+      "z": -20,
+      "yaw": 0,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1106"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1106",
+      "x": 20,
+      "y": 0,
+      "z": -15,
+      "yaw": 0,
+      "type": "property",
+      "name": "街区地产",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1107"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1107",
+      "x": 20,
+      "y": 0,
+      "z": -10,
+      "yaw": 0,
+      "type": "property",
+      "name": "自建街区 #99",
+      "price": 1500,
+      "rent": 380,
+      "groupId": "amber",
+      "nextIds": [
+        "t_1108"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1108",
+      "x": 20,
+      "y": 0,
+      "z": -5,
+      "yaw": 1.571,
+      "type": "property",
+      "name": "自建街区 #100",
+      "price": 1500,
+      "rent": 380,
+      "groupId": "amber",
+      "nextIds": [
+        "t_1109"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1109",
+      "x": 25,
+      "y": 0,
+      "z": -5,
+      "yaw": 1.571,
+      "type": "property",
+      "name": "自建街区 #101",
+      "price": 1500,
+      "rent": 380,
+      "groupId": "pink",
+      "nextIds": [
+        "t_1110"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1110",
+      "x": 30,
+      "y": 0,
+      "z": -5,
+      "yaw": 0,
+      "type": "property",
+      "name": "自建街区 #102",
+      "price": 1500,
+      "rent": 380,
+      "groupId": "emerald",
+      "nextIds": [
+        "t_1127"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1111",
+      "x": 30,
+      "y": 0,
+      "z": -10,
+      "yaw": 0,
+      "type": "property",
+      "name": "自建街区 #103",
+      "price": 1500,
+      "rent": 380,
+      "groupId": "emerald",
+      "nextIds": [
+        "t_1110"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1112",
+      "x": 30,
+      "y": 0,
+      "z": -15,
+      "yaw": 0,
+      "type": "property",
+      "name": "自建街区 #104",
+      "price": 1500,
+      "rent": 380,
+      "groupId": "emerald",
+      "nextIds": [
+        "t_1111"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1113",
+      "x": 30,
+      "y": 0,
+      "z": -20,
+      "yaw": 0,
+      "type": "bank",
+      "name": "中央银行",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1112"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1114",
+      "x": 30,
+      "y": 0,
+      "z": -25,
+      "yaw": 0,
+      "type": "emp_grid",
+      "name": "电子笼网",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1113"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1115",
+      "x": 30,
+      "y": 0,
+      "z": -30,
+      "yaw": 0,
+      "type": "penalty",
+      "name": "惩罚事件",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1114"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1116",
+      "x": 5,
+      "y": 0,
+      "z": -50,
+      "yaw": 3.142,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1117"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1117",
+      "x": 5,
+      "y": 0,
+      "z": -55,
+      "yaw": 1.571,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1118"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1118",
+      "x": 10,
+      "y": 0,
+      "z": -55,
+      "yaw": 1.571,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1119"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1119",
+      "x": 15,
+      "y": 0,
+      "z": -55,
+      "yaw": 1.571,
+      "type": "emp_grid",
+      "name": "电子笼网",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1120"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1120",
+      "x": 20,
+      "y": 0,
+      "z": -55,
+      "yaw": 1.571,
+      "type": "reward",
+      "name": "幸运奖励",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1121"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1121",
+      "x": 25,
+      "y": 0,
+      "z": -55,
+      "yaw": 0,
+      "type": "shop",
+      "name": "道具店",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1122"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1122",
+      "x": 25,
+      "y": 0,
+      "z": -50,
+      "yaw": 0,
+      "type": "lottery",
+      "name": "彩票店",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1123"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1123",
+      "x": 25,
+      "y": 0,
+      "z": -45,
+      "yaw": 0,
+      "type": "property",
+      "name": "自建街区 #115",
+      "price": 1500,
+      "rent": 380,
+      "groupId": "red",
+      "nextIds": [
+        "t_1124"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1124",
+      "x": 25,
+      "y": 0,
+      "z": -40,
+      "yaw": 1.571,
+      "type": "property",
+      "name": "自建街区 #116",
+      "price": 1500,
+      "rent": 380,
+      "groupId": "red",
+      "nextIds": [
+        "t_1125"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1125",
+      "x": 30,
+      "y": 0,
+      "z": -40,
+      "yaw": 0,
+      "type": "property",
+      "name": "自建街区 #117",
+      "price": 1500,
+      "rent": 380,
+      "groupId": "purple",
+      "nextIds": [
+        "t_1126"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1126",
+      "x": 30,
+      "y": 0,
+      "z": -35,
+      "yaw": 0,
+      "type": "property",
+      "name": "自建街区 #118",
+      "price": 1500,
+      "rent": 380,
+      "groupId": "purple",
+      "nextIds": [
+        "t_1115"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1127",
+      "x": 30,
+      "y": 0,
+      "z": 0,
+      "yaw": 0,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1128"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1128",
+      "x": 30,
+      "y": 0,
+      "z": 5,
+      "yaw": 0,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1129"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1129",
+      "x": 30,
+      "y": 0,
+      "z": 10,
+      "yaw": 0,
+      "type": "penalty",
+      "name": "惩罚事件",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1130"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1130",
+      "x": 30,
+      "y": 0,
+      "z": 15,
+      "yaw": -1.571,
+      "type": "portal",
+      "name": "传送门",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1131"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1131",
+      "x": 25,
+      "y": 0,
+      "z": 15,
+      "yaw": -1.571,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1132"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1132",
+      "x": 20,
+      "y": 0,
+      "z": 15,
+      "yaw": -1.571,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1033"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1133",
+      "x": -50,
+      "y": 0,
+      "z": 10,
+      "yaw": 3.142,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1134"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1134",
+      "x": -50,
+      "y": 0,
+      "z": 5,
+      "yaw": 3.142,
+      "type": "penalty",
+      "name": "惩罚事件",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1135"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1135",
+      "x": -50,
+      "y": 0,
+      "z": 0,
+      "yaw": 3.142,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1136"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1136",
+      "x": -50,
+      "y": 0,
+      "z": -5,
+      "yaw": 1.571,
+      "type": "shop",
+      "name": "道具店",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1137"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1137",
+      "x": -45,
+      "y": 0,
+      "z": -5,
+      "yaw": 1.571,
+      "type": "property",
+      "name": "街区地产",
+      "price": 0,
+      "rent": 0,
+      "groupId": "cyan",
+      "nextIds": [
+        "t_1138"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1138",
+      "x": -40,
+      "y": 0,
+      "z": -5,
+      "yaw": 1.571,
+      "type": "property",
+      "name": "街区地产",
+      "price": 0,
+      "rent": 0,
+      "groupId": "cyan",
+      "nextIds": [
+        "t_1139"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1139",
+      "x": -35,
+      "y": 0,
+      "z": -5,
+      "yaw": 3.142,
+      "type": "emp_grid",
+      "name": "电子笼网",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1140"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1140",
+      "x": -35,
+      "y": 0,
+      "z": -10,
+      "yaw": 1.571,
+      "type": "reward",
+      "name": "幸运奖励",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1141"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1141",
+      "x": -30,
+      "y": 0,
+      "z": -10,
+      "yaw": 1.571,
+      "type": "normal",
+      "name": "普通格子",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1142"
+      ],
+      "linkCurves": {}
+    },
+    {
+      "id": "t_1142",
+      "x": -25,
+      "y": 0,
+      "z": -10,
+      "yaw": 1.571,
+      "type": "penalty",
+      "name": "惩罚事件",
+      "price": 0,
+      "rent": 0,
+      "groupId": null,
+      "nextIds": [
+        "t_1079"
+      ],
+      "linkCurves": {}
+    }
+  ],
+  "props": [
+    {
+      "id": "p_1796614428327",
+      "kind": "lamp",
+      "x": -32.54,
+      "y": 0,
+      "z": -47.81,
+      "rotY": 0,
+      "scale": 1,
+      "textureSlot": -1,
+      "colorHex": "#FDE047",
+      "customTexDataUrl": null
+    },
+    {
+      "id": "p_1796614433255",
+      "kind": "lamp",
+      "x": -42.52,
+      "y": 0,
+      "z": -47.63,
+      "rotY": 0,
+      "scale": 1,
+      "textureSlot": -1,
+      "colorHex": "#FDE047",
+      "customTexDataUrl": null
+    },
+    {
+      "id": "p_1796614438417",
+      "kind": "lamp",
+      "x": -50.04,
+      "y": 0,
+      "z": -47.5,
+      "rotY": 0,
+      "scale": 1,
+      "textureSlot": -1,
+      "colorHex": "#FDE047",
+      "customTexDataUrl": null
+    },
+    {
+      "id": "p_1796614443128",
+      "kind": "lamp",
+      "x": -59.9,
+      "y": 0,
+      "z": -47.48,
+      "rotY": 0,
+      "scale": 1,
+      "textureSlot": -1,
+      "colorHex": "#FDE047",
+      "customTexDataUrl": null
+    }
+  ],
+  "textures": {
+    "ground": {
+      "dataUrl": null,
+      "repeatX": 14,
+      "repeatY": 14
+    },
+    "road": {
+      "dataUrl": null,
+      "repeatX": 4,
+      "repeatY": 1
+    },
+    "tileBase": {
+      "dataUrl": null
+    },
+    "skyBg": {
+      "dataUrl": null
+    },
+    "buildings": [
+      {
+        "name": "大楼立面贴图 #1",
+        "dataUrl": null,
+        "emissive": true
+      },
+      {
+        "name": "大楼立面贴图 #2",
+        "dataUrl": null,
+        "emissive": true
+      },
+      {
+        "name": "大楼立面贴图 #3",
+        "dataUrl": null,
+        "emissive": true
+      }
+    ],
+    "props": [
+      {
+        "name": "布景/贴图板纹理",
+        "dataUrl": null,
+        "emissive": true
+      }
+    ]
+  },
+  "atmosphere": {
+    "preset": "sunset",
+    "sunAzimuth": 45,
+    "sunElevation": 42,
+    "sunIntensity": 1.65,
+    "sunColor": "#FFF4D6",
+    "ambientIntensity": 0.95,
+    "ambientSky": "#BAE6FD",
+    "ambientGround": "#1E293B",
+    "shadowsEnabled": true,
+    "pointLightsEnabled": true,
+    "exposure": 1.15,
+    "fogDensity": 0.004,
+    "fogColor": "#0B192C",
+    "groundColor": "#0B192C",
+    "roadColor": "#1E293B",
+    "roadLineColor": "#00E5FF"
+  }
+}
