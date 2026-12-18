@@ -191,8 +191,8 @@
       piece_pink:   'assets/models/aero/piece_pink.glb',
       center_crown: 'assets/models/aero/center_crown.glb',
       board_frame:  'assets/models/aero/board_frame.glb',
-      sky_day:      'assets/skyboxes/aero_day_sky.jpg',
-      sky_night:    'assets/skyboxes/aero_night_sky.jpg'
+      sky_day:      null,
+      sky_night:    null
     };
 
     // 定制 SVG 图标常量（彻底告别彩色 Emoji）
@@ -1585,11 +1585,15 @@
         if (frameScene) applyCustomBoardFrame(frameScene);
       }
 
-      const daySkyProbe = await silentProbeResource(EXTERNAL_ASSET_SLOTS.sky_day);
-      if (daySkyProbe && daySkyProbe.url) applyCustomSkyTexture(true, daySkyProbe.url);
+      if (EXTERNAL_ASSET_SLOTS.sky_day) {
+        const daySkyProbe = await silentProbeResource(EXTERNAL_ASSET_SLOTS.sky_day);
+        if (daySkyProbe && daySkyProbe.url) applyCustomSkyTexture(true, daySkyProbe.url);
+      }
 
-      const nightSkyProbe = await silentProbeResource(EXTERNAL_ASSET_SLOTS.sky_night);
-      if (nightSkyProbe && nightSkyProbe.url) applyCustomSkyTexture(false, nightSkyProbe.url);
+      if (EXTERNAL_ASSET_SLOTS.sky_night) {
+        const nightSkyProbe = await silentProbeResource(EXTERNAL_ASSET_SLOTS.sky_night);
+        if (nightSkyProbe && nightSkyProbe.url) applyCustomSkyTexture(false, nightSkyProbe.url);
+      }
     }
 
     // =========================================================================
@@ -2280,7 +2284,7 @@
         addPanel(12, 4.5, 0xCF8AA8, [11, 4, 0], [0, -Math.PI / 2, 0]);
         addPanel(24, 24, 0x16243D, [0, -6, 0], [-Math.PI / 2, 0, 0]);
 
-        const envRT = pmremGen.fromScene(envScene, 0.055);
+        const envRT = pmremGen.fromScene(envScene, 0.04);
         if (global.markSharedAsset) global.markSharedAsset(envRT.texture);
         scene.environment = envRT.texture;
         if (global.disposeObject3D) global.disposeObject3D(envScene);
@@ -2678,8 +2682,10 @@
       }
 
       if (aerialCount > 0) {
+        const isAeroScene = (targetScene === scene);
+        const fxGen = isAeroScene ? matchGen : 0;
         setTimeout(() => {
-          if (!targetScene) return;
+          if (!targetScene || (isAeroScene && fxGen !== matchGen)) return;
           if (!global.__zllSharedFireworkAerialGeo) {
             const g2 = new THREE.OctahedronGeometry(0.09, 0);
             global.__zllSharedFireworkAerialGeo = global.markSharedAsset ? global.markSharedAsset(g2) : g2;
@@ -2752,12 +2758,41 @@
     }
 
     // =========================================================================
-    // 12. 实时渲染循环（隐藏停渲染 + 昼夜平滑着色 + 中央星冠自转 + FPS 汇报）
+    // 12. 实时渲染循环（隐藏停循环 + 昼夜平滑着色 + 中央星冠自转 + FPS 汇报）
     // =========================================================================
     let renderLoopActive = false;
+    let renderRafId = null;
+    let renderLoopObserversBound = false;
     let lastTickNow = performance.now();
     let fpsFrames = 0;
     let fpsLastSample = performance.now();
+
+    function stop3DRenderLoop() {
+      if (renderRafId !== null) {
+        cancelAnimationFrame(renderRafId);
+        renderRafId = null;
+      }
+      renderLoopActive = false;
+    }
+
+    function bindRenderLoopLifecycleObservers() {
+      if (renderLoopObserversBound) return;
+      renderLoopObserversBound = true;
+      const syncLoopVisibility = () => {
+        const aeroView = document.getElementById('view-game-aero');
+        if (!aeroView || aeroView.classList.contains('hidden') || document.hidden) {
+          stop3DRenderLoop();
+        } else if (renderer && scene && camera) {
+          start3DRenderLoop();
+        }
+      };
+      document.addEventListener('visibilitychange', syncLoopVisibility);
+      const aeroView = document.getElementById('view-game-aero');
+      if (aeroView && typeof MutationObserver === 'function') {
+        const obs = new MutationObserver(syncLoopVisibility);
+        obs.observe(aeroView, { attributes: true, attributeFilter: ['class'] });
+      }
+    }
 
     function reportAeroFrameFps(nowMs) {
       if (typeof global.__zllReportFrame === 'function') {
@@ -2782,21 +2817,28 @@
     }
 
     function start3DRenderLoop() {
+      bindRenderLoopLifecycleObservers();
       if (renderLoopActive) return;
+      const aeroViewInit = document.getElementById('view-game-aero');
+      if (!aeroViewInit || aeroViewInit.classList.contains('hidden') || document.hidden) {
+        return;
+      }
       renderLoopActive = true;
       lastTickNow = performance.now();
       fpsFrames = 0;
       fpsLastSample = performance.now();
 
       function tick(now) {
-        requestAnimationFrame(tick);
+        renderRafId = null;
         const aeroView = document.getElementById('view-game-aero');
         if (!aeroView || aeroView.classList.contains('hidden') || document.hidden) {
+          renderLoopActive = false;
           lastTickNow = now;
           fpsFrames = 0;
           fpsLastSample = now;
           return;
         }
+        renderRafId = requestAnimationFrame(tick);
 
         const dt = Math.min(0.05, Math.max(0.001, (now - lastTickNow) * 0.001));
         lastTickNow = now;
@@ -2896,7 +2938,7 @@
           reportAeroFrameFps(now);
         }
       }
-      requestAnimationFrame(tick);
+      renderRafId = requestAnimationFrame(tick);
     }
 
     // =========================================================================
@@ -2929,22 +2971,48 @@
     let aiCallingRoll = false;
     let pausedPendingAction = null;
     let pendingPostRollArgs = null;
+    let matchGen = 0;
     const tempAIFactions = new Set();
-    const managedTimers = new Set();
+    const managedTimers = new Map();
 
-    function scheduleAeroTimer(fn, delayMs) {
+    function hasPendingAeroAction(actionName) {
+      for (const meta of managedTimers.values()) {
+        if (meta && meta.pendingAction === actionName) return true;
+      }
+      return false;
+    }
+
+    function scheduleAeroTimer(fn, delayMs, opts = null) {
+      const gen = matchGen;
+      const pendingAction = (opts && opts.pendingAction) || null;
+      const keepOnPause = !!(opts && opts.keepOnPause);
       const tid = setTimeout(() => {
         managedTimers.delete(tid);
-        if (isMatchPaused) return;
+        if (gen !== matchGen) return;
+        if (isMatchPaused && !keepOnPause) {
+          if (pendingAction && (!pausedPendingAction || pendingAction === 'end_turn')) {
+            pausedPendingAction = pendingAction;
+          }
+          return;
+        }
         fn();
       }, delayMs);
-      managedTimers.add(tid);
+      managedTimers.set(tid, { pendingAction, keepOnPause, gen });
       return tid;
     }
 
-    function clearAllAeroTimers() {
-      managedTimers.forEach(tid => clearTimeout(tid));
-      managedTimers.clear();
+    function clearAllAeroTimers(forMatchReset = true) {
+      managedTimers.forEach((meta, tid) => {
+        if (forMatchReset || !meta || !meta.keepOnPause) {
+          if (!forMatchReset && meta && meta.pendingAction) {
+            if (!pausedPendingAction || meta.pendingAction === 'end_turn') {
+              pausedPendingAction = meta.pendingAction;
+            }
+          }
+          clearTimeout(tid);
+          managedTimers.delete(tid);
+        }
+      });
     }
 
     function isGlobalMultiplayerPaused() {
@@ -3057,11 +3125,11 @@
           }
           performPieceAction(color, bestIdx, pendingDice);
         } else {
-          scheduleAeroTimer(endTurn, getAeroDelay(420));
+          scheduleAeroTimer(endTurn, getAeroDelay(420), { pendingAction: 'end_turn' });
         }
       } else {
         aiCallingRoll = true;
-        scheduleAeroTimer(playerRollDice, getAeroDelay(480));
+        scheduleAeroTimer(playerRollDice, getAeroDelay(480), { pendingAction: 'ai_turn' });
       }
     }
 
@@ -3071,7 +3139,7 @@
       const logEl = document.getElementById('game-event-log');
 
       if (nextState) {
-        clearAllAeroTimers();
+        clearAllAeroTimers(false);
         aiCallingRoll = false;
         clearMovePreview();
         const who = byNickname ? `【${byNickname}】` : '';
@@ -3096,15 +3164,23 @@
       }
       if (pausedPendingAction === 'end_turn') {
         pausedPendingAction = null;
-        scheduleAeroTimer(endTurn, getAeroDelay(320));
+        scheduleAeroTimer(endTurn, getAeroDelay(320), { pendingAction: 'end_turn' });
         return;
       }
-      if (pausedPendingAction === 'extra_roll') {
+      if (pausedPendingAction === 'ai_bonus_roll' || pausedPendingAction === 'extra_roll') {
         pausedPendingAction = null;
         const curColor = players[activePlayerIdx];
         if (shouldLocalDriveBot(curColor)) {
           aiCallingRoll = true;
-          scheduleAeroTimer(playerRollDice, getAeroDelay(520));
+          scheduleAeroTimer(playerRollDice, getAeroDelay(520), { pendingAction: 'ai_bonus_roll' });
+        }
+        return;
+      }
+      if (pausedPendingAction === 'ai_turn') {
+        pausedPendingAction = null;
+        const curColor = players[activePlayerIdx];
+        if (!isVotePaused && !isDiceRolling && !isAnimatingMove && shouldLocalDriveBot(curColor)) {
+          driveTakeoverChoiceOrRoll(curColor);
         }
         return;
       }
@@ -3220,6 +3296,9 @@
           return;
         }
         if (isVotePaused && activeVoteState && activeVoteState.votes[color] === null && shouldLocalDriveBot(color)) {
+          if (activeVoteState.aiVoteSchedule) {
+            activeVoteState.aiVoteSchedule[color] = Math.max(1, (activeVoteState.secondsLeft || 15) - 1);
+          }
           scheduleAeroTimer(() => {
             if (!activeVoteState || activeVoteState.votes[color] !== null) return;
             const doneCnt = gameState[color].filter(b => b.state === 'done').length;
@@ -3258,13 +3337,13 @@
       }
 
       const w = gridToWorld(gp[0], gp[1]);
-      // 同格叠机环形微错开防止穿模
+      // 同格叠机环形微错开防止穿模（runway 严格同阵营过滤；ready 起飞位多机小半径环形错开）
       let offsetX = 0, offsetZ = 0;
-      if (piece.state === 'active' || piece.state === 'runway') {
+      if (piece.state === 'active') {
         let sameCount = 0, myOrder = 0;
         players.forEach(c => {
           gameState[c].forEach((other, oi) => {
-            if (other.state === piece.state && other.pos === piece.pos) {
+            if (other.state === 'active' && other.pos === piece.pos) {
               if (c === color && oi === idx) myOrder = sameCount;
               sameCount++;
             }
@@ -3275,8 +3354,50 @@
           offsetX = Math.cos(ang) * 0.22;
           offsetZ = Math.sin(ang) * 0.22;
         }
+      } else if (piece.state === 'runway') {
+        let sameCount = 0, myOrder = 0;
+        (gameState[color] || []).forEach((other, oi) => {
+          if (other.state === 'runway' && other.pos === piece.pos) {
+            if (oi === idx) myOrder = sameCount;
+            sameCount++;
+          }
+        });
+        if (sameCount > 1) {
+          const ang = (myOrder / sameCount) * Math.PI * 2;
+          offsetX = Math.cos(ang) * 0.20;
+          offsetZ = Math.sin(ang) * 0.20;
+        }
+      } else if (piece.state === 'ready') {
+        let sameCount = 0, myOrder = 0;
+        (gameState[color] || []).forEach((other, oi) => {
+          if (other.state === 'ready') {
+            if (oi === idx) myOrder = sameCount;
+            sameCount++;
+          }
+        });
+        if (sameCount > 1) {
+          const ang = (myOrder / sameCount) * Math.PI * 2 + Math.PI / 4;
+          offsetX = Math.cos(ang) * 0.20;
+          offsetZ = Math.sin(ang) * 0.20;
+        }
       }
       return { x: w.x + offsetX, z: w.z + offsetZ };
+    }
+
+    function realignSameColorStaggeredPieces(color, excludeIdx = -1) {
+      const arr = gameState[color] || [];
+      for (let i = 0; i < arr.length; i++) {
+        if (i === excludeIdx) continue;
+        const p = arr[i];
+        const m = birdMeshes[color] && birdMeshes[color][i];
+        if (!p || !m || m.userData.isMovingAnim) continue;
+        if (p.state === 'ready' || p.state === 'runway' || p.state === 'active') {
+          const pos = getPieceTargetWorldPos(color, i);
+          m.position.x = pos.x;
+          m.position.z = pos.z;
+          updatePieceContactShadow(color, i, m);
+        }
+      }
     }
 
     function snapAll3DMeeplesImmediately() {
@@ -3328,10 +3449,12 @@
       });
     }
 
-    function animateHopStep(color, idx, destX, destZ, durationMs = 240, arcHeight = 0.85) {
+    function animateHopStep(color, idx, destX, destZ, durationMs = 240, arcHeight = 0.85, expectedGen = matchGen) {
       return new Promise(resolve => {
-        const mesh = birdMeshes[color][idx];
-        if (!mesh) return resolve();
+        const gen = expectedGen;
+        if (gen !== matchGen) return resolve(false);
+        const mesh = birdMeshes[color] && birdMeshes[color][idx];
+        if (!mesh) return resolve(false);
         mesh.userData.isMovingAnim = true;
         const startX = mesh.position.x;
         const startZ = mesh.position.z;
@@ -3347,6 +3470,10 @@
         const startTime = performance.now();
         const effDur = getAeroDelay(durationMs);
         function frame(now) {
+          if (gen !== matchGen) {
+            mesh.userData.isMovingAnim = false;
+            return resolve(false);
+          }
           const p = Math.min(1, (now - startTime) / effDur);
           mesh.position.x = startX + dx * p;
           mesh.position.z = startZ + dz * p;
@@ -3358,7 +3485,7 @@
             mesh.position.set(destX, 0, destZ);
             mesh.userData.isMovingAnim = false;
             safePlaySound('hop');
-            resolve();
+            resolve(true);
           }
         }
         requestAnimationFrame(frame);
@@ -3574,8 +3701,9 @@
         } else {
           st.phase = 'rolling';
           renderOpeningRollModal();
+          const gen = matchGen;
           const tid = setTimeout(() => {
-            if (!openingRollState) return;
+            if (gen !== matchGen || !openingRollState) return;
             st.tiedColors.forEach(c => st.scores[c].push(Math.floor(Math.random() * 6) + 1));
             safePlaySound('dice');
             evaluateOpeningRolls();
@@ -3598,8 +3726,9 @@
       });
       safePlaySound('open');
       renderOpeningRollModal();
+      const gen = matchGen;
       const countdownTid = setInterval(() => {
-        if (!isOpeningRollPhase || !openingRollState || openingRollState.phase !== 'done') {
+        if (gen !== matchGen || !isOpeningRollPhase || !openingRollState || openingRollState.phase !== 'done') {
           clearInterval(countdownTid);
           return;
         }
@@ -3630,7 +3759,7 @@
 
       if (shouldLocalDriveBot(firstColor)) {
         aiCallingRoll = true;
-        scheduleAeroTimer(playerRollDice, getAeroDelay(700));
+        scheduleAeroTimer(playerRollDice, getAeroDelay(700), { pendingAction: 'ai_turn' });
       }
     }
 
@@ -3652,8 +3781,9 @@
       });
       safePlaySound('open');
       renderOpeningRollModal();
+      const gen = matchGen;
       const countdownTid = setInterval(() => {
-        if (!isOpeningRollPhase || !openingRollState || openingRollState.phase !== 'done') {
+        if (gen !== matchGen || !isOpeningRollPhase || !openingRollState || openingRollState.phase !== 'done') {
           clearInterval(countdownTid);
           return;
         }
@@ -3732,15 +3862,19 @@
         st.scores.blue.push(Math.floor(Math.random() * 6) + 1);
         renderOpeningRollModal();
 
+        const gen = matchGen;
         const aiList = ['yellow', 'purple', 'pink'];
         aiList.forEach((c, idx) => {
           const tid = setTimeout(() => {
-            if (!openingRollState) return;
+            if (gen !== matchGen || !openingRollState) return;
             st.scores[c].push(Math.floor(Math.random() * 6) + 1);
             safePlaySound('dice');
             renderOpeningRollModal();
             if (idx === aiList.length - 1) {
-              const finTid = setTimeout(evaluateOpeningRolls, 320);
+              const finTid = setTimeout(() => {
+                if (gen !== matchGen || !openingRollState) return;
+                evaluateOpeningRolls();
+              }, 320);
               st.timers.push(finTid);
             }
           }, 220 * (idx + 1));
@@ -3751,7 +3885,11 @@
         safePlaySound('dice');
         st.tiedColors.forEach(c => st.scores[c].push(Math.floor(Math.random() * 6) + 1));
         renderOpeningRollModal();
-        const tid = setTimeout(evaluateOpeningRolls, 360);
+        const gen = matchGen;
+        const tid = setTimeout(() => {
+          if (gen !== matchGen || !openingRollState) return;
+          evaluateOpeningRolls();
+        }, 360);
         st.timers.push(tid);
       }
     }
@@ -3775,6 +3913,7 @@
 
     function returnToMainMenu() {
       safePlaySound('click');
+      ++matchGen;
       if (isAeroMultiplayer && global.MultiplayerApp && MultiplayerApp.getRoom()) {
         MultiplayerApp.leaveCurrentRoom(false);
       }
@@ -3784,10 +3923,13 @@
       pausedPendingAction = null;
       pendingPostRollArgs = null;
       tempAIFactions.clear();
-      clearAllAeroTimers();
+      clearAllAeroTimers(true);
       stopOpeningRollTimers();
+      openingRollState = null;
       isOpeningRollPhase = false;
       clearMovePreview();
+      const diceCube = document.getElementById('dice-cube');
+      if (diceCube) diceCube.classList.remove('is-rolling', 'animate-dice-roll');
       const openModalEl = document.getElementById('modal-aero-opening-roll');
       if (openModalEl) openModalEl.classList.add('hidden');
       stopEndgameVoteTimer();
@@ -3795,8 +3937,11 @@
       if (voteModal) voteModal.classList.add('hidden');
       isVotePaused = false;
       matchEnded = true;
+      isDiceRolling = false;
       isAnimatingMove = false;
       waitingForPlayerChoice = false;
+      aiCallingRoll = false;
+      stop3DRenderLoop();
       syncAeroHudButtonsVisibility();
       const aeroView = document.getElementById('view-game-aero');
       if (aeroView) aeroView.classList.add('hidden');
@@ -3807,10 +3952,14 @@
     }
 
     function resetGameData(mpRoom = null) {
-      clearAllAeroTimers();
+      ++matchGen;
+      clearAllAeroTimers(true);
       stopOpeningRollTimers();
+      openingRollState = null;
       isOpeningRollPhase = false;
       clearMovePreview();
+      const diceCube = document.getElementById('dice-cube');
+      if (diceCube) diceCube.classList.remove('is-rolling', 'animate-dice-roll');
       const openModalEl = document.getElementById('modal-aero-opening-roll');
       if (openModalEl) openModalEl.classList.add('hidden');
       stopEndgameVoteTimer();
@@ -3883,7 +4032,10 @@
       const speedBtn = document.getElementById('btn-spectator-speed');
       if (speedBtn) speedBtn.innerText = '观战倍速: 1× (正常)';
       const testVoteBtn = document.getElementById('btn-test-fill-votes');
-      if (testVoteBtn) testVoteBtn.classList.toggle('hidden', isAeroMultiplayer);
+      if (testVoteBtn) {
+        testVoteBtn.classList.add('hidden');
+        testVoteBtn.style.display = 'none';
+      }
       const diceTxt = document.getElementById('dice-result-text');
       if (diceTxt) diceTxt.innerText = '待命 · 按 SPACE';
       setCrystalDiceFace(6);
@@ -3914,6 +4066,10 @@
         aiCallingRoll = false;
         return;
       }
+      if (hasPendingAeroAction('end_turn') || pausedPendingAction === 'end_turn') {
+        aiCallingRoll = false;
+        return;
+      }
       if (!aiCallingRoll && waitingForPlayerChoice && !isOpeningRollPhase && !matchEnded && !isVotePaused && !isAnimatingMove) {
         autoPickMove();
         return;
@@ -3926,11 +4082,24 @@
         const dnRand = Math.random() * 100;
         let forcedAiPick = null;
         if (isAeroMultiplayer && !isHumanActiveTurn(curColor)) {
+          const useStoredFlags = isAeroMultiplayer || hasRestoredSaveRules;
+          const dayREnabled = useStoredFlags ? aeroRuleFlags.dayR : !!document.getElementById('chk-day-reward')?.checked;
+          const nightREnabled = useStoredFlags ? aeroRuleFlags.nightR : !!document.getElementById('chk-night-reward')?.checked;
+          let simulatedReadyIdx = -1;
+          if (!isDayTime && diceVal === getEffectiveNightTrigger() && dnRand < 8 && nightREnabled) {
+            simulatedReadyIdx = gameState[curColor].findIndex(b => b.state === 'home');
+          }
           const elig = [];
-          gameState[curColor].forEach((b, idx) => { if (isPieceEligibleForMove(b, diceVal)) elig.push(idx); });
+          gameState[curColor].forEach((b, idx) => {
+            if (idx === simulatedReadyIdx) {
+              elig.push(idx);
+            } else if (isPieceEligibleForMove(b, diceVal)) {
+              elig.push(idx);
+            }
+          });
           if (elig.length > 0) {
-            const extraPreview = (isDayTime && diceVal === getEffectiveDayTrigger() && dnRand < 8 && aeroRuleFlags.dayR) ? 2 : 0;
-            forcedAiPick = pickBestAeroAIMove(curColor, diceVal + extraPreview, elig);
+            const extraPreview = (isDayTime && diceVal === getEffectiveDayTrigger() && dnRand < 8 && dayREnabled) ? 2 : 0;
+            forcedAiPick = pickBestAeroAIMove(curColor, diceVal + extraPreview, elig, simulatedReadyIdx);
           }
         }
         if (isAeroMultiplayer && global.MultiplayerApp) {
@@ -3941,6 +4110,7 @@
     }
 
     function executeDiceRoll(explicitDice = null, explicitDnRand = null, forcedAiPick = null) {
+      const gen = matchGen;
       isDiceRolling = true;
       safePlaySound('dice');
       const cube = document.getElementById('dice-cube');
@@ -3948,7 +4118,8 @@
       const resTxt = document.getElementById('dice-result-text');
       if (resTxt) resTxt.innerText = '星晶翻滚中...';
 
-      setTimeout(() => {
+      scheduleAeroTimer(() => {
+        if (gen !== matchGen) return;
         if (cube) cube.classList.remove('is-rolling', 'animate-dice-roll');
         if (isOpeningRollPhase || matchEnded || isVotePaused || hasSeatFinished(players[activePlayerIdx])) {
           isDiceRolling = false;
@@ -3967,7 +4138,7 @@
         }
 
         processTurnStep(lastDiceValue, explicitDnRand, forcedAiPick);
-      }, getAeroDelay(620));
+      }, getAeroDelay(620), { keepOnPause: true });
     }
 
     function processTurnStep(dice, explicitDnRand = null, forcedAiPick = null) {
@@ -3996,7 +4167,7 @@
           const logEl = document.getElementById('game-event-log');
           if (logEl) logEl.innerText = log;
           if (isGlobalMultiplayerPaused()) { pausedPendingAction = 'end_turn'; return; }
-          scheduleAeroTimer(endTurn, getAeroDelay(900));
+          scheduleAeroTimer(endTurn, getAeroDelay(900), { pendingAction: 'end_turn' });
           return;
         }
       } else if (!isDayTime && dice === nightTrig) {
@@ -4018,7 +4189,7 @@
             const logEl = document.getElementById('game-event-log');
             if (logEl) logEl.innerText = log;
             if (isGlobalMultiplayerPaused()) { pausedPendingAction = 'end_turn'; return; }
-            scheduleAeroTimer(endTurn, getAeroDelay(900));
+            scheduleAeroTimer(endTurn, getAeroDelay(900), { pendingAction: 'end_turn' });
             return;
           }
         }
@@ -4034,7 +4205,7 @@
         log += ` 无可移动棋子，回合移交下家。`;
         if (logEl) logEl.innerText = log;
         if (isGlobalMultiplayerPaused()) { pausedPendingAction = 'end_turn'; return; }
-        scheduleAeroTimer(endTurn, getAeroDelay(860));
+        scheduleAeroTimer(endTurn, getAeroDelay(860), { pendingAction: 'end_turn' });
         return;
       }
 
@@ -4069,7 +4240,7 @@
       }
     }
 
-    function pickBestAeroAIMove(curColor, totalSteps, eligibleIndices) {
+    function pickBestAeroAIMove(curColor, totalSteps, eligibleIndices, simulatedReadyIdx = -1) {
       const fac = FACTIONS_CONFIG[curColor];
       const hasEnemyAt = (tPos) => players.some(
         p => p !== curColor && gameState[p].some(b => b.state === 'active' && b.pos === tPos)
@@ -4089,17 +4260,20 @@
         return bonus;
       };
 
-      let bestIdx = eligibleIndices[0];
+      // 严格确定性评分与索引序平局规则（无未同步 Math.random，确保联机双端选子 100% 一致）
+      const sortedEligible = [...eligibleIndices].sort((a, b) => a - b);
+      let bestIdx = sortedEligible[0];
       let bestScore = -Infinity;
-      eligibleIndices.forEach(idx => {
+      sortedEligible.forEach(idx => {
         const p = gameState[curColor][idx];
+        const effState = (idx === simulatedReadyIdx) ? 'ready' : p.state;
         let score = 0;
-        if (p.state === 'home') {
-          score = 85 + Math.random() * 6;
-        } else if (p.state === 'ready') {
+        if (effState === 'home') {
+          score = 85 - idx * 0.01;
+        } else if (effState === 'ready') {
           const landPos = (fac.startTile + totalSteps - 1) % 52;
-          score = 65 + totalSteps * 2 + scoreTrackLanding(landPos, totalSteps);
-        } else if (p.state === 'active') {
+          score = 65 + totalSteps * 2 + scoreTrackLanding(landPos, totalSteps) - idx * 0.01;
+        } else if (effState === 'active') {
           let simState = 'active', simPos = p.pos, simSteps = p.steps, runDir = 1;
           for (let s = 0; s < totalSteps; s++) {
             if (simState === 'active') {
@@ -4118,17 +4292,17 @@
               simPos += runDir;
             }
           }
-          score = simState === 'runway'
+          score = (simState === 'runway'
             ? (simPos === 5 ? 260 : 180 + simPos * 10)
-            : (40 + simSteps + scoreTrackLanding(simPos, simSteps));
-        } else if (p.state === 'runway') {
+            : (40 + simSteps + scoreTrackLanding(simPos, simSteps))) - idx * 0.01;
+        } else if (effState === 'runway') {
           let simPos = p.pos, runDir = 1;
           for (let s = 0; s < totalSteps; s++) {
             if (simPos === 5) runDir = -1;
             else if (simPos === 0 && runDir === -1) runDir = 1;
             simPos += runDir;
           }
-          score = simPos === 5 ? 260 : (160 + simPos * 10 - (simPos < p.pos ? 35 : 0));
+          score = (simPos === 5 ? 260 : (160 + simPos * 10 - (simPos < p.pos ? 35 : 0))) - idx * 0.01;
         }
         if (score > bestScore) {
           bestScore = score;
@@ -4167,6 +4341,8 @@
     }
 
     async function performPieceAction(color, idx, steps) {
+      const gen = matchGen;
+      if (!gameState[color] || !gameState[color][idx]) return;
       isAnimatingMove = true;
       clearMovePreview();
       const piece = gameState[color][idx];
@@ -4176,27 +4352,35 @@
       if (piece.state === 'home') {
         piece.state = 'ready';
         piece.steps = 0;
+        realignSameColorStaggeredPieces(color, idx);
         const w = getPieceTargetWorldPos(color, idx);
-        await animateHopStep(color, idx, w.x, w.z, 340, 1.2);
+        await animateHopStep(color, idx, w.x, w.z, 340, 1.2, gen);
+        if (gen !== matchGen) return;
         updateGameUI();
       } else if (piece.state === 'ready') {
         piece.state = 'active';
         piece.pos = fac.startTile;
         piece.steps = 1;
+        realignSameColorStaggeredPieces(color, idx);
         let w = getPieceTargetWorldPos(color, idx);
-        await animateHopStep(color, idx, w.x, w.z, 250, 0.9);
+        await animateHopStep(color, idx, w.x, w.z, 250, 0.9, gen);
+        if (gen !== matchGen) return;
 
         for (let s = 1; s < steps; s++) {
+          if (gen !== matchGen) return;
           piece.pos = (piece.pos + 1) % 52;
           piece.steps++;
           w = getPieceTargetWorldPos(color, idx);
-          await animateHopStep(color, idx, w.x, w.z, 200, 0.75);
+          await animateHopStep(color, idx, w.x, w.z, 200, 0.75, gen);
+          if (gen !== matchGen) return;
         }
 
-        await checkPostTrackMoves(color, idx);
+        await checkPostTrackMoves(color, idx, gen);
+        if (gen !== matchGen) return;
       } else if (piece.state === 'active') {
         let runDir = 1;
         for (let s = 0; s < steps; s++) {
+          if (gen !== matchGen) return;
           if (piece.state === 'active') {
             if (piece.steps >= 37) {
               piece.state = 'runway';
@@ -4213,28 +4397,36 @@
             piece.pos += runDir;
           }
           const w = getPieceTargetWorldPos(color, idx);
-          await animateHopStep(color, idx, w.x, w.z, 195, 0.75);
+          await animateHopStep(color, idx, w.x, w.z, 195, 0.75, gen);
+          if (gen !== matchGen) return;
         }
 
         if (piece.state === 'active') {
-          await checkPostTrackMoves(color, idx);
+          await checkPostTrackMoves(color, idx, gen);
+          if (gen !== matchGen) return;
         } else if (piece.state === 'runway' && piece.pos === 5) {
-          await crownPieceDone(color, idx);
+          await crownPieceDone(color, idx, gen);
+          if (gen !== matchGen) return;
         }
       } else if (piece.state === 'runway') {
         let dir = 1;
         for (let s = 0; s < steps; s++) {
+          if (gen !== matchGen) return;
           if (piece.pos === 5) dir = -1;
           else if (piece.pos === 0 && dir === -1) dir = 1;
           piece.pos += dir;
           const w = getPieceTargetWorldPos(color, idx);
-          await animateHopStep(color, idx, w.x, w.z, 205, 0.72);
+          await animateHopStep(color, idx, w.x, w.z, 205, 0.72, gen);
+          if (gen !== matchGen) return;
         }
         if (piece.pos === 5) {
-          await crownPieceDone(color, idx);
+          await crownPieceDone(color, idx, gen);
+          if (gen !== matchGen) return;
         }
       }
 
+      if (gen !== matchGen) return;
+      realignSameColorStaggeredPieces(color, -1);
       isAnimatingMove = false;
       updateGameUI();
 
@@ -4247,12 +4439,12 @@
         consecutiveSixes++;
         if (logEl) logEl.innerText = `【${fac.name}】掷出 6 点极佳运气，奖励再掷一次！`;
         if (isGlobalMultiplayerPaused()) {
-          pausedPendingAction = 'extra_roll';
+          pausedPendingAction = 'ai_bonus_roll';
           return;
         }
         if (shouldLocalDriveBot(color)) {
           aiCallingRoll = true;
-          scheduleAeroTimer(playerRollDice, getAeroDelay(720));
+          scheduleAeroTimer(playerRollDice, getAeroDelay(720), { pendingAction: 'ai_bonus_roll' });
         }
       } else {
         consecutiveSixes = 0;
@@ -4260,16 +4452,20 @@
           pausedPendingAction = 'end_turn';
           return;
         }
-        scheduleAeroTimer(endTurn, getAeroDelay(480));
+        scheduleAeroTimer(endTurn, getAeroDelay(480), { pendingAction: 'end_turn' });
+        updateGameUI();
       }
     }
 
-    async function checkPostTrackMoves(color, idx) {
+    async function checkPostTrackMoves(color, idx, expectedGen = matchGen) {
+      const gen = expectedGen;
+      if (gen !== matchGen) return;
       const piece = gameState[color][idx];
       const fac = FACTIONS_CONFIG[color];
       const logEl = document.getElementById('game-event-log');
 
-      await checkAndBumpOpponents(color, idx, piece.pos);
+      await checkAndBumpOpponents(color, idx, piece.pos, gen);
+      if (gen !== matchGen) return;
 
       // 跨道虚线捷径
       if (piece.pos === fac.shortcutTrigger) {
@@ -4280,8 +4476,9 @@
         safePlaySound('open');
         triggerCameraFocusImpulse(w.x, w.z, -2.6, 0.08, 620);
         showActionBanner('STARLIGHT SHORTCUT', '星轨飞跃！', 'fx-shortcut');
-        await animateHopStep(color, idx, w.x, w.z, 540, 2.3);
-        await checkAndBumpOpponents(color, idx, piece.pos);
+        await animateHopStep(color, idx, w.x, w.z, 540, 2.3, gen);
+        if (gen !== matchGen) return;
+        await checkAndBumpOpponents(color, idx, piece.pos, gen);
         return;
       }
 
@@ -4294,8 +4491,10 @@
         const w = getPieceTargetWorldPos(color, idx);
         safePlaySound('open');
         showActionBanner('RESONANCE BOOST', '顺风滑翔 +4！', 'fx-shortcut');
-        await animateHopStep(color, idx, w.x, w.z, 400, 1.65);
-        await checkAndBumpOpponents(color, idx, piece.pos);
+        await animateHopStep(color, idx, w.x, w.z, 400, 1.65, gen);
+        if (gen !== matchGen) return;
+        await checkAndBumpOpponents(color, idx, piece.pos, gen);
+        if (gen !== matchGen) return;
 
         // 二段奇袭连跳
         if (piece.pos === fac.shortcutTrigger) {
@@ -4305,16 +4504,22 @@
           const w2 = getPieceTargetWorldPos(color, idx);
           triggerCameraFocusImpulse(w2.x, w2.z, -3.1, 0.12, 680);
           showActionBanner('DOUBLE STARLEAP', '二段星轨飞跃！', 'fx-shortcut');
-          await animateHopStep(color, idx, w2.x, w2.z, 540, 2.4);
-          await checkAndBumpOpponents(color, idx, piece.pos);
+          await animateHopStep(color, idx, w2.x, w2.z, 540, 2.4, gen);
+          if (gen !== matchGen) return;
+          await checkAndBumpOpponents(color, idx, piece.pos, gen);
         }
       }
     }
 
     function animateBoardImpactJolt() {
       if (!boardGroup) return;
+      const gen = matchGen;
       const start = performance.now();
       function jolt(now) {
+        if (gen !== matchGen) {
+          boardGroup.position.y = 0;
+          return;
+        }
         const p = Math.min(1, (now - start) / 240);
         boardGroup.position.y = -Math.sin(p * Math.PI) * 0.14;
         if (p < 1) requestAnimationFrame(jolt);
@@ -4323,11 +4528,13 @@
       requestAnimationFrame(jolt);
     }
 
-    function animateStompCrushAndFlyHome(attackerColor, attackerIdx, victimColor, victimIdx, destX, destZ) {
+    function animateStompCrushAndFlyHome(attackerColor, attackerIdx, victimColor, victimIdx, destX, destZ, expectedGen = matchGen) {
       return new Promise(resolve => {
+        const gen = expectedGen;
+        if (gen !== matchGen) return resolve(false);
         const attackerMesh = birdMeshes[attackerColor]?.[attackerIdx];
         const victimMesh = birdMeshes[victimColor]?.[victimIdx];
-        if (!victimMesh) return resolve();
+        if (!victimMesh) return resolve(false);
 
         if (attackerMesh) attackerMesh.userData.isMovingAnim = true;
         victimMesh.userData.isMovingAnim = true;
@@ -4341,6 +4548,11 @@
 
         let fxTriggered = false;
         function stageCrush(now) {
+          if (gen !== matchGen) {
+            victimMesh.userData.isMovingAnim = false;
+            if (attackerMesh) attackerMesh.userData.isMovingAnim = false;
+            return resolve(false);
+          }
           const elapsed = now - t0;
           if (elapsed < 140) {
             const p = elapsed / 140;
@@ -4372,6 +4584,11 @@
               const flyStart = performance.now();
               const flyDur = getAeroDelay(600);
               function stageFlyHome(now2) {
+                if (gen !== matchGen) {
+                  victimMesh.userData.isMovingAnim = false;
+                  if (attackerMesh) attackerMesh.userData.isMovingAnim = false;
+                  return resolve(false);
+                }
                 const fp = Math.min(1, (now2 - flyStart) / flyDur);
                 const easeOut = 1 - Math.pow(1 - fp, 2);
                 victimMesh.position.x = impactX + (destX - impactX) * easeOut;
@@ -4391,7 +4608,7 @@
                   victimMesh.userData.isMovingAnim = false;
                   if (attackerMesh) attackerMesh.userData.isMovingAnim = false;
                   safePlaySound('hop');
-                  resolve();
+                  resolve(true);
                 }
               }
               requestAnimationFrame(stageFlyHome);
@@ -4402,10 +4619,13 @@
       });
     }
 
-    async function checkAndBumpOpponents(activeColor, activeIdx, tilePos) {
+    async function checkAndBumpOpponents(activeColor, activeIdx, tilePos, expectedGen = matchGen) {
+      const gen = expectedGen;
+      if (gen !== matchGen) return;
       for (const otherColor of players) {
         if (otherColor === activeColor) continue;
         for (let oi = 0; oi < 4; oi++) {
+          if (gen !== matchGen) return;
           const ob = gameState[otherColor][oi];
           if (ob.state === 'active' && ob.pos === tilePos) {
             ob.state = 'home';
@@ -4413,13 +4633,16 @@
             const dest = getPieceTargetWorldPos(otherColor, oi);
             const logEl = document.getElementById('game-event-log');
             if (logEl) logEl.innerText += ` 【${FACTIONS_CONFIG[activeColor].name}】凌空踩爆【${FACTIONS_CONFIG[otherColor].name}】，烟花齐放并踹回基地！`;
-            await animateStompCrushAndFlyHome(activeColor, activeIdx, otherColor, oi, dest.x, dest.z);
+            await animateStompCrushAndFlyHome(activeColor, activeIdx, otherColor, oi, dest.x, dest.z, gen);
+            if (gen !== matchGen) return;
           }
         }
       }
     }
 
-    async function crownPieceDone(color, idx) {
+    async function crownPieceDone(color, idx, expectedGen = matchGen) {
+      const gen = expectedGen;
+      if (gen !== matchGen) return;
       gameState[color][idx].state = 'done';
       safePlaySound('victory');
       const w = getPieceTargetWorldPos(color, idx);
@@ -4430,7 +4653,8 @@
         aerialCount: 24,
         aerialHeight: 1.75
       });
-      await animateHopStep(color, idx, w.x, w.z, 320, 1.3);
+      await animateHopStep(color, idx, w.x, w.z, 320, 1.3, gen);
+      if (gen !== matchGen) return;
       if (birdMeshes[color][idx]) {
         birdMeshes[color][idx].scale.set(0.72, 0.72, 0.72);
       }
@@ -4506,9 +4730,11 @@
         showAeroFinalLeaderboard(true);
       } else if (contCnt >= 2 && (!isAeroMultiplayer ? st.votes[myAeroColor] !== null : (endCnt + contCnt >= 4 || contCnt >= 2))) {
         stopEndgameVoteTimer();
-        setTimeout(() => {
+        const gen = matchGen;
+        scheduleAeroTimer(() => {
+          if (gen !== matchGen) return;
           closeEndgameVoteModal(false, '反对票已过半（无法凑满 3 票结束），已进入观众席继续观战！');
-        }, 700);
+        }, 700, { keepOnPause: true });
       }
     }
 
@@ -4560,11 +4786,12 @@
         pausedPendingAction = 'end_turn';
         return;
       }
-      scheduleAeroTimer(endTurn, getAeroDelay(420));
+      scheduleAeroTimer(endTurn, getAeroDelay(420), { pendingAction: 'end_turn' });
     }
 
     function openEndgameVoteModal(winnerColor) {
       stopEndgameVoteTimer();
+      const gen = matchGen;
       isVotePaused = true;
       const aiVoteSchedule = {};
       const aiSeats = players.filter(c => shouldLocalDriveBot(c) && c !== winnerColor);
@@ -4587,6 +4814,10 @@
       if (modal) modal.classList.remove('hidden');
 
       activeVoteState.timerId = setInterval(() => {
+        if (gen !== matchGen) {
+          stopEndgameVoteTimer();
+          return;
+        }
         if (!activeVoteState) return;
         if (isGlobalMultiplayerPaused()) return; // 联机暂停态彻底冻结 15 秒投票倒计时
         activeVoteState.secondsLeft--;
@@ -4653,6 +4884,7 @@
 
     function handleAeroPlayerFinished(color) {
       if (matchEnded || finishedOrder.includes(color)) return;
+      const gen = matchGen;
       finishedOrder.push(color);
       const rank = finishedOrder.length;
       const fac = FACTIONS_CONFIG[color];
@@ -4677,13 +4909,19 @@
         stopEndgameVoteTimer();
         const voteModal = document.getElementById('modal-endgame-vote');
         if (voteModal) voteModal.classList.add('hidden');
-        setTimeout(() => showAeroFinalLeaderboard(false), 450);
+        scheduleAeroTimer(() => {
+          if (gen !== matchGen) return;
+          showAeroFinalLeaderboard(false);
+        }, 450, { keepOnPause: true });
         return;
       }
 
       if (finishedOrder.length === 1 && !firstWinnerVoteShown) {
         firstWinnerVoteShown = true;
-        setTimeout(() => openEndgameVoteModal(color), 320);
+        scheduleAeroTimer(() => {
+          if (gen !== matchGen || matchEnded) return;
+          openEndgameVoteModal(color);
+        }, 320, { keepOnPause: true });
         return;
       }
 
@@ -4691,13 +4929,13 @@
         pausedPendingAction = 'end_turn';
         return;
       }
-      scheduleAeroTimer(endTurn, getAeroDelay(650));
+      scheduleAeroTimer(endTurn, getAeroDelay(650), { pendingAction: 'end_turn' });
     }
 
     function endTurn() {
       const aeroView = document.getElementById('view-game-aero');
       if (!aeroView || aeroView.classList.contains('hidden')) return;
-      if (matchEnded || isVotePaused || isGlobalMultiplayerPaused() || finishedOrder.length >= players.length) return;
+      if (matchEnded || isVotePaused || isOpeningRollPhase || isGlobalMultiplayerPaused() || finishedOrder.length >= players.length) return;
 
       completedTurns++;
       consecutiveSixes = 0;
@@ -4731,7 +4969,7 @@
       const nextColor = players[activePlayerIdx];
       if (shouldLocalDriveBot(nextColor)) {
         aiCallingRoll = true;
-        scheduleAeroTimer(playerRollDice, getAeroDelay(720));
+        scheduleAeroTimer(playerRollDice, getAeroDelay(720), { pendingAction: 'ai_turn' });
       }
     }
 
@@ -4876,7 +5114,8 @@
         specTitle.innerText = `观众席 · 第 ${rank} 名完赛`;
       }
 
-      const isLocked = myFinished || matchEnded || isOpeningRollPhase || pausedNow || !isMyTurnNow;
+      const isEndTurnTransition = hasPendingAeroAction('end_turn') || pausedPendingAction === 'end_turn';
+      const isLocked = myFinished || matchEnded || isOpeningRollPhase || pausedNow || !isMyTurnNow || isEndTurnTransition;
       if (rollShell) rollShell.classList.toggle('is-locked', isLocked);
       if (rollBtn) rollBtn.disabled = isLocked;
 
@@ -4986,6 +5225,18 @@
         gameSpeedMultiplier,
         spectatorFastMode: !!spectatorFastMode,
         isOpeningRollPhase: !!isOpeningRollPhase,
+        openingRollState: (isOpeningRollPhase && openingRollState) ? {
+          phase: openingRollState.phase || 'waiting_human',
+          scores: {
+            blue: Array.isArray(openingRollState.scores?.blue) ? [...openingRollState.scores.blue] : [],
+            yellow: Array.isArray(openingRollState.scores?.yellow) ? [...openingRollState.scores.yellow] : [],
+            purple: Array.isArray(openingRollState.scores?.purple) ? [...openingRollState.scores.purple] : [],
+            pink: Array.isArray(openingRollState.scores?.pink) ? [...openingRollState.scores.pink] : []
+          },
+          tiedColors: Array.isArray(openingRollState.tiedColors) ? [...openingRollState.tiedColors] : [],
+          finalOrder: Array.isArray(openingRollState.finalOrder) ? [...openingRollState.finalOrder] : [],
+          autoSecondsLeft: typeof openingRollState.autoSecondsLeft === 'number' ? openingRollState.autoSecondsLeft : undefined
+        } : null,
         tempAIFactions: Array.from(tempAIFactions)
       };
     }
@@ -4999,6 +5250,10 @@
       if (isOpeningRollPhase) {
         showAeroToast('请先完成开局摇骰定序后再存档');
         return { ok: false, reason: 'opening_roll' };
+      }
+      if (isDiceRolling || isAnimatingMove || isVotePaused || hasPendingAeroAction('end_turn')) {
+        showAeroToast('请等待当前掷骰/行棋/投票完成后再存档');
+        return { ok: false, reason: 'busy_state' };
       }
       const snap = buildMatchSnapshot();
       try {
@@ -5028,11 +5283,15 @@
       }
 
       const isMpSync = !!(opts && opts.isMultiplayerSync);
+      const prevOpeningRollState = openingRollState;
 
-      clearAllAeroTimers();
+      ++matchGen;
+      clearAllAeroTimers(true);
       stopOpeningRollTimers();
       stopEndgameVoteTimer();
       clearMovePreview();
+      const diceCube = document.getElementById('dice-cube');
+      if (diceCube) diceCube.classList.remove('is-rolling', 'animate-dice-roll');
 
       ['modal-aero-opening-roll', 'modal-endgame-vote', 'modal-victory', 'modal-load-save', 'modal-online-lobby', 'modal-lan-lobby', 'modal-multiplayer-room', 'modal-wizard'].forEach(id => {
         const el = document.getElementById(id);
@@ -5098,9 +5357,51 @@
       firstWinnerVoteShown = !!snap.firstWinnerVoteShown || finishedOrder.length > 0;
       matchEnded = !!snap.matchEnded || finishedOrder.length >= players.length;
 
-      // 读档/重连恢复直接跳过开局定序弹窗
-      isOpeningRollPhase = false;
-      openingRollState = null;
+      // 开局定序阶段联机重连保留/还原 openingRollState，非定序阶段清理定序态
+      if (isMpSync && snap.isOpeningRollPhase) {
+        isOpeningRollPhase = true;
+        if (snap.openingRollState && typeof snap.openingRollState === 'object') {
+          const rawOs = snap.openingRollState;
+          openingRollState = {
+            phase: rawOs.phase || 'waiting_human',
+            scores: {
+              blue: Array.isArray(rawOs.scores?.blue) ? [...rawOs.scores.blue] : [],
+              yellow: Array.isArray(rawOs.scores?.yellow) ? [...rawOs.scores.yellow] : [],
+              purple: Array.isArray(rawOs.scores?.purple) ? [...rawOs.scores.purple] : [],
+              pink: Array.isArray(rawOs.scores?.pink) ? [...rawOs.scores.pink] : []
+            },
+            tiedColors: Array.isArray(rawOs.tiedColors) ? [...rawOs.tiedColors] : [],
+            finalOrder: Array.isArray(rawOs.finalOrder) ? [...rawOs.finalOrder] : [],
+            autoSecondsLeft: typeof rawOs.autoSecondsLeft === 'number' ? rawOs.autoSecondsLeft : undefined,
+            timers: []
+          };
+        } else if (prevOpeningRollState && typeof prevOpeningRollState === 'object') {
+          openingRollState = {
+            phase: prevOpeningRollState.phase || 'waiting_human',
+            scores: {
+              blue: Array.isArray(prevOpeningRollState.scores?.blue) ? [...prevOpeningRollState.scores.blue] : [],
+              yellow: Array.isArray(prevOpeningRollState.scores?.yellow) ? [...prevOpeningRollState.scores.yellow] : [],
+              purple: Array.isArray(prevOpeningRollState.scores?.purple) ? [...prevOpeningRollState.scores.purple] : [],
+              pink: Array.isArray(prevOpeningRollState.scores?.pink) ? [...prevOpeningRollState.scores.pink] : []
+            },
+            tiedColors: Array.isArray(prevOpeningRollState.tiedColors) ? [...prevOpeningRollState.tiedColors] : [],
+            finalOrder: Array.isArray(prevOpeningRollState.finalOrder) ? [...prevOpeningRollState.finalOrder] : [],
+            autoSecondsLeft: prevOpeningRollState.autoSecondsLeft,
+            timers: []
+          };
+        } else {
+          openingRollState = {
+            phase: 'waiting_human',
+            scores: { blue: [], yellow: [], purple: [], pink: [] },
+            tiedColors: [],
+            finalOrder: [],
+            timers: []
+          };
+        }
+      } else {
+        isOpeningRollPhase = false;
+        openingRollState = null;
+      }
       isVotePaused = false;
       isDiceRolling = false;
       isAnimatingMove = false;
@@ -5196,9 +5497,35 @@
         }
       }
 
-      // 6) 还原选子待机态校验
+      // 6) 防死锁兜底 + 还原选子待机态校验
+      players.forEach(c => {
+        if (!finishedOrder.includes(c) && gameState[c] && gameState[c].length === 4 && gameState[c].every(b => b.state === 'done')) {
+          finishedOrder.push(c);
+        }
+      });
+      if (finishedOrder.length >= players.length) {
+        matchEnded = true;
+      }
+      let autoAdvancedSeat = false;
+      if (!matchEnded && !isOpeningRollPhase && hasSeatFinished(players[activePlayerIdx])) {
+        let foundUnfinished = -1;
+        for (let step = 1; step <= players.length; step++) {
+          const candidate = (activePlayerIdx + step) % players.length;
+          if (!hasSeatFinished(players[candidate])) {
+            foundUnfinished = candidate;
+            break;
+          }
+        }
+        if (foundUnfinished !== -1) {
+          activePlayerIdx = foundUnfinished;
+          autoAdvancedSeat = true;
+        } else {
+          matchEnded = true;
+        }
+      }
+
       const curColor = players[activePlayerIdx];
-      let canWaitChoice = !!snap.waitingForPlayerChoice && !matchEnded;
+      let canWaitChoice = !autoAdvancedSeat && !isOpeningRollPhase && !!snap.waitingForPlayerChoice && !matchEnded;
       if (canWaitChoice) {
         const hasElig = gameState[curColor].some(b => isPieceEligibleForMove(b, lastDiceValue));
         if (!hasElig) canWaitChoice = false;
@@ -5219,7 +5546,10 @@
       if (roundEl) roundEl.innerText = `昼夜轮换: 第 ${currentRound} / ${localRoundCycleLimit} 大回合`;
 
       const testVoteBtn = document.getElementById('btn-test-fill-votes');
-      if (testVoteBtn) testVoteBtn.classList.toggle('hidden', isAeroMultiplayer);
+      if (testVoteBtn) {
+        testVoteBtn.classList.add('hidden');
+        testVoteBtn.style.display = 'none';
+      }
       const speedBtn = document.getElementById('btn-spectator-speed');
       if (speedBtn) speedBtn.innerText = spectatorFastMode ? '观战倍速: 4× (极速快进)' : '观战倍速: 1× (正常)';
 
@@ -5254,15 +5584,55 @@
       }
       showAeroToast(isMpSync ? '重连同步完成，已恢复最新战局' : '读档成功，已原地恢复对局');
 
-      // 8) 若当前轮到本端控制的 AI / 代管 AI 且未暂停，自动续接行动
-      if (!matchEnded && !isMatchPaused && shouldLocalDriveBot(curColor)) {
-        scheduleAeroTimer(() => driveTakeoverChoiceOrRoll(curColor), getAeroDelay(620));
+      // 8) 若处于开局定序重连则还原定序弹窗与倒计时；否则若轮到本端控制 AI 且未暂停，自动续接行动
+      if (isOpeningRollPhase && openingRollState) {
+        const openModalEl = document.getElementById('modal-aero-opening-roll');
+        if (openModalEl) openModalEl.classList.remove('hidden');
+        renderOpeningRollModal();
+        if (openingRollState.phase === 'done' && openingRollState.finalOrder.length === 4) {
+          if (typeof openingRollState.autoSecondsLeft !== 'number' || openingRollState.autoSecondsLeft <= 0) {
+            openingRollState.autoSecondsLeft = 4;
+          }
+          const gen = matchGen;
+          const countdownTid = setInterval(() => {
+            if (gen !== matchGen || !isOpeningRollPhase || !openingRollState || openingRollState.phase !== 'done') {
+              clearInterval(countdownTid);
+              return;
+            }
+            if (isGlobalMultiplayerPaused()) return;
+            openingRollState.autoSecondsLeft--;
+            renderOpeningRollModal();
+            if (openingRollState.autoSecondsLeft <= 0) {
+              clearInterval(countdownTid);
+              finishOpeningRollPhase();
+            }
+          }, 1000);
+          openingRollState.timers.push(countdownTid);
+        } else if (isAeroMultiplayer && global.MultiplayerApp && MultiplayerApp.isHost() && !isMatchPaused) {
+          hostCheckAndResolveMultiplayerOpening();
+        }
+      } else if (!matchEnded && !isMatchPaused && shouldLocalDriveBot(curColor)) {
+        scheduleAeroTimer(() => driveTakeoverChoiceOrRoll(curColor), getAeroDelay(620), { pendingAction: 'ai_turn' });
       }
       return true;
     }
 
     function loadFromSave(snapshot) {
       return applyMatchSnapshot(snapshot, { isMultiplayerSync: false });
+    }
+
+    function isAeroBlockingModalOpen() {
+      const openModals = document.querySelectorAll('.modal-backdrop:not(.hidden)');
+      for (let i = 0; i < openModals.length; i++) {
+        const m = openModals[i];
+        if (m.id === 'modal-aero-opening-roll' && isOpeningRollPhase) continue;
+        return true;
+      }
+      const pauseOverlay = document.getElementById('zll-match-pause-overlay');
+      if (pauseOverlay && !pauseOverlay.classList.contains('hidden') && pauseOverlay.style.display !== 'none') {
+        return true;
+      }
+      return false;
     }
 
     let lastSpaceTriggerMs = 0;
@@ -5272,6 +5642,7 @@
       const aero = document.getElementById('view-game-aero');
       if (!aero || aero.classList.contains('hidden')) return false;
       if (isGlobalMultiplayerPaused()) return false;
+      if (isAeroBlockingModalOpen()) return false;
       lastSpaceTriggerMs = now;
 
       if (isOpeningRollPhase) {
@@ -5294,6 +5665,7 @@
         if (!aero || aero.classList.contains('hidden')) return;
         const tag = document.activeElement ? document.activeElement.tagName : '';
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        if (isAeroBlockingModalOpen()) return;
         e.preventDefault();
         handleSpaceKey();
       });

@@ -6,11 +6,19 @@ using System.Globalization;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
+
+[assembly: AssemblyTitle("众乐乐桌游桌面客户端")]
+[assembly: AssemblyDescription("众乐乐桌游：多元桌游工坊 原生桌面客户端")]
+[assembly: AssemblyProduct("众乐乐桌游：多元桌游工坊")]
+[assembly: AssemblyCompany("ZhongLeLe Tabletop")]
+[assembly: AssemblyVersion("0.6.1.0")]
+[assembly: AssemblyFileVersion("0.6.1.0")]
 
 namespace ZhongLeLeClient
 {
@@ -18,6 +26,10 @@ namespace ZhongLeLeClient
     {
         private static string _rootDir;
         private static string _rootDirPrefix;
+        private static string _indexPath;
+        private static string _faviconPath;
+        private static string _assetsDirPrefix;
+        private static string _mapsDirPrefix;
         private static string _savedMapsDir;
         private static string _savedMapsDirPrefix;
         private static string _activeMapPath;
@@ -25,15 +37,17 @@ namespace ZhongLeLeClient
         private static string _savedGamesDirPrefix;
         private static readonly object _mapFileLock = new object();
         private static readonly object _saveFileLock = new object();
+        private static readonly object _winConfigLock = new object();
         private const int MaxMapBodyBytes = 32 * 1024 * 1024;
         private static readonly Regex SaveKeyRegex = new Regex(@"^[a-zA-Z0-9_-]{1,40}\z", RegexOptions.Compiled);
         private static readonly Regex MapSlotKeyRegex = new Regex(@"^[a-zA-Z0-9_-]{1,48}\z", RegexOptions.Compiled);
-        private static readonly Regex AllowedOriginRegex = new Regex(@"^http://(127\.0\.0\.1|localhost)(:(\d{1,5}))?\z", RegexOptions.IgnoreCase | RegexOptions.Compiled);
         private static string _profileDir;
         private static string _winConfigPath;
         private static TcpListener _listener;
+        private static volatile int _serverPort = 0;
         private static volatile bool _running = true;
         private static volatile int _enginePid = 0;
+        private static volatile bool _brandingApplied = false;
         private static IntPtr _cachedHwnd = IntPtr.Zero;
         private static IntPtr _savedWindowedStyle = IntPtr.Zero;
         private static IntPtr _savedWindowedExStyle = IntPtr.Zero;
@@ -42,8 +56,17 @@ namespace ZhongLeLeClient
         private static int _curWidth = 1440;
         private static int _curHeight = 900;
 
-        // Win32 API for true desktop window mode (Fullscreen / Borderless / Windowed + Custom Resolution)
+        // Win32 API for true desktop window mode (Fullscreen / Borderless / Windowed + Custom Resolution + High DPI)
         private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern bool SetProcessDpiAwarenessContext(IntPtr dpiContext);
+
+        [DllImport("shcore.dll")]
+        private static extern int SetProcessDpiAwareness(int awareness);
+
+        [DllImport("user32.dll")]
+        private static extern bool SetProcessDPIAware();
 
         [DllImport("user32.dll")]
         private static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
@@ -57,8 +80,17 @@ namespace ZhongLeLeClient
         [DllImport("user32.dll")]
         private static extern bool IsWindow(IntPtr hWnd);
 
+        [DllImport("user32.dll")]
+        private static extern bool IsIconic(IntPtr hWnd);
+
+        [DllImport("user32.dll")]
+        private static extern bool SetForegroundWindow(IntPtr hWnd);
+
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
         private static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern int GetClassName(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
 
         [DllImport("user32.dll", EntryPoint = "GetWindowLongPtr")]
         private static extern IntPtr GetWindowLongPtr64(IntPtr hWnd, int nIndex);
@@ -73,13 +105,13 @@ namespace ZhongLeLeClient
         private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
 
         [DllImport("user32.dll")]
-        private static extern int GetSystemMetrics(int nIndex);
+        private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint dwFlags);
+
+        [DllImport("user32.dll", CharSet = CharSet.Auto)]
+        private static extern bool GetMonitorInfo(IntPtr hMonitor, ref MONITORINFO lpmi);
 
         [DllImport("user32.dll")]
         private static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
-
-        [DllImport("user32.dll")]
-        private static extern bool AdjustWindowRectEx(ref RECT lpRect, uint dwStyle, bool bMenu, uint dwExStyle);
 
         [DllImport("user32.dll", CharSet = CharSet.Auto)]
         private static extern IntPtr SendMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
@@ -127,6 +159,20 @@ namespace ZhongLeLeClient
             public int Left, Top, Right, Bottom;
         }
 
+        [StructLayout(LayoutKind.Sequential)]
+        private struct MONITORINFO
+        {
+            public int cbSize;
+            public RECT rcMonitor;
+            public RECT rcWork;
+            public uint dwFlags;
+        }
+
+        private const uint MONITOR_DEFAULTTOPRIMARY = 0x00000001;
+        private const uint MONITOR_DEFAULTTONEAREST = 0x00000002;
+        private static readonly IntPtr DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 = new IntPtr(-4);
+        private static readonly IntPtr DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE = new IntPtr(-3);
+
         private const int GWL_STYLE = -16;
         private const int GWL_EXSTYLE = -20;
         private const long WS_CAPTION = 0x00C00000L;
@@ -146,9 +192,6 @@ namespace ZhongLeLeClient
         private const uint SWP_SHOWWINDOW = 0x0040;
         private const uint SWP_NOOWNERZORDER = 0x0200;
         private const int SW_RESTORE = 9;
-        private const int SM_CXSCREEN = 0;
-        private const int SM_CYSCREEN = 1;
-        private static readonly IntPtr HWND_TOP = new IntPtr(0);
         private static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
         private static readonly IntPtr HWND_NOTOPMOST = new IntPtr(-2);
 
@@ -176,14 +219,48 @@ namespace ZhongLeLeClient
             { ".wasm", "application/wasm" }
         };
 
-        [STAThread]
-        static void Main(string[] args)
+        private static void EnableHighDpiAwareness()
         {
-            Application.EnableVisualStyles();
-            _rootDir = Path.GetFullPath(AppDomain.CurrentDomain.BaseDirectory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            try
+            {
+                if (SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2)) return;
+                if (SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE)) return;
+            }
+            catch (EntryPointNotFoundException) { }
+            catch (DllNotFoundException) { }
+            catch { }
+
+            try
+            {
+                if (SetProcessDpiAwareness(2 /* PROCESS_PER_MONITOR_DPI_AWARE */) == 0) return;
+            }
+            catch (EntryPointNotFoundException) { }
+            catch (DllNotFoundException) { }
+            catch { }
+
+            try
+            {
+                SetProcessDPIAware();
+            }
+            catch { }
+        }
+
+        private static void InitializePaths(string rootDir)
+        {
+            _rootDir = Path.GetFullPath(rootDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
             _rootDirPrefix = _rootDir.EndsWith(Path.DirectorySeparatorChar.ToString(), StringComparison.Ordinal)
                 ? _rootDir
                 : _rootDir + Path.DirectorySeparatorChar;
+            _indexPath = Path.GetFullPath(Path.Combine(_rootDir, "index.html"));
+            _faviconPath = Path.GetFullPath(Path.Combine(_rootDir, "favicon.ico"));
+            string assetsDir = Path.GetFullPath(Path.Combine(_rootDir, "assets"));
+            _assetsDirPrefix = assetsDir.EndsWith(Path.DirectorySeparatorChar.ToString(), StringComparison.Ordinal)
+                ? assetsDir
+                : assetsDir + Path.DirectorySeparatorChar;
+            string mapsDir = Path.GetFullPath(Path.Combine(_rootDir, "maps"));
+            _mapsDirPrefix = mapsDir.EndsWith(Path.DirectorySeparatorChar.ToString(), StringComparison.Ordinal)
+                ? mapsDir
+                : mapsDir + Path.DirectorySeparatorChar;
             _savedMapsDir = Path.GetFullPath(Path.Combine(_rootDir, "SavedMaps"));
             _savedMapsDirPrefix = _savedMapsDir.EndsWith(Path.DirectorySeparatorChar.ToString(), StringComparison.Ordinal)
                 ? _savedMapsDir
@@ -193,8 +270,15 @@ namespace ZhongLeLeClient
             _savedGamesDirPrefix = _savedGamesDir.EndsWith(Path.DirectorySeparatorChar.ToString(), StringComparison.Ordinal)
                 ? _savedGamesDir
                 : _savedGamesDir + Path.DirectorySeparatorChar;
-            string indexPath = Path.Combine(_rootDir, "index.html");
-            if (!File.Exists(indexPath))
+        }
+
+        [STAThread]
+        static void Main(string[] args)
+        {
+            EnableHighDpiAwareness();
+            Application.EnableVisualStyles();
+            InitializePaths(AppDomain.CurrentDomain.BaseDirectory);
+            if (!File.Exists(_indexPath))
             {
                 MessageBox.Show("未找到游戏主程序 index.html，请确认完整解压客户端目录后再运行。\n当前目录：" + _rootDir,
                     "众乐乐桌游 客户端", MessageBoxButtons.OK, MessageBoxIcon.Error);
@@ -206,6 +290,20 @@ namespace ZhongLeLeClient
             {
                 if (!createdNew)
                 {
+                    IntPtr existingHwnd = FindGameWindow(true);
+                    if (existingHwnd != IntPtr.Zero)
+                    {
+                        try
+                        {
+                            if (IsIconic(existingHwnd))
+                            {
+                                ShowWindow(existingHwnd, SW_RESTORE);
+                            }
+                            SetForegroundWindow(existingHwnd);
+                        }
+                        catch { }
+                        return;
+                    }
                     MessageBox.Show("《众乐乐桌游》桌面客户端已在运行中！\n请在任务栏切换回游戏窗口。",
                         "众乐乐桌游 客户端", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return;
@@ -213,6 +311,7 @@ namespace ZhongLeLeClient
 
                 _profileDir = Path.Combine(_rootDir, "ClientProfile");
                 try { Directory.CreateDirectory(_profileDir); } catch { }
+                DisableEdgeMouseGesturesInProfile(_profileDir);
                 _winConfigPath = Path.Combine(_profileDir, "window_config.json");
                 LoadWindowConfig();
 
@@ -257,7 +356,8 @@ namespace ZhongLeLeClient
                     "--force-high-performance-gpu",
                     "--disable-background-timer-throttling",
                     "--disable-renderer-backgrounding",
-                    "--disable-features=CalculateNativeWinOcclusion"
+                    "--overscroll-history-navigation=0",
+                    "--disable-features=CalculateNativeWinOcclusion,msEdgeMouseGestureSupported,msEdgeMouseGestureEnabled,msMouseGesture,msEdgeMiniMenu,OverscrollHistoryNavigation,TouchpadOverscrollHistoryNavigation"
                 };
 
                 try
@@ -274,6 +374,7 @@ namespace ZhongLeLeClient
                         if (proc != null)
                         {
                             _enginePid = proc.Id;
+                            Stopwatch launchSw = Stopwatch.StartNew();
                             // 窗口出现后按保存的窗口模式/分辨率精准应用一次
                             var initWinThread = new Thread(() =>
                             {
@@ -285,6 +386,7 @@ namespace ZhongLeLeClient
                                     {
                                         ApplyNativeClientBranding(hw);
                                         ApplyWindowMode(_curMode, _curWidth, _curHeight, false);
+                                        _brandingApplied = true;
                                         // 延迟再补刷一次图标，防止页面标题加载完毕后重置任务栏图标
                                         Thread.Sleep(600);
                                         ApplyNativeClientBranding(hw);
@@ -295,6 +397,39 @@ namespace ZhongLeLeClient
                             initWinThread.Start();
 
                             proc.WaitForExit();
+
+                            // Edge Startup Boost / 常驻进程接管防误退：若启动进程 < 3s 返回，则定位已拉起的游戏窗口并持续等待其真正关闭
+                            if (launchSw.ElapsedMilliseconds < 3000)
+                            {
+                                IntPtr gameHwnd = IntPtr.Zero;
+                                for (int i = 0; i < 25; i++)
+                                {
+                                    gameHwnd = FindGameWindow(true);
+                                    if (gameHwnd != IntPtr.Zero) break;
+                                    Thread.Sleep(200);
+                                }
+                                if (gameHwnd != IntPtr.Zero)
+                                {
+                                    if (!_brandingApplied)
+                                    {
+                                        ApplyNativeClientBranding(gameHwnd);
+                                        ApplyWindowMode(_curMode, _curWidth, _curHeight, false);
+                                        _brandingApplied = true;
+                                    }
+                                    while (true)
+                                    {
+                                        Thread.Sleep(500);
+                                        if (IsWindow(gameHwnd)) continue;
+                                        IntPtr nextHwnd = FindGameWindow(true);
+                                        if (nextHwnd != IntPtr.Zero)
+                                        {
+                                            gameHwnd = nextHwnd;
+                                            continue;
+                                        }
+                                        break;
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -314,62 +449,170 @@ namespace ZhongLeLeClient
         {
             try
             {
-                if (!File.Exists(_winConfigPath)) return;
-                string txt = File.ReadAllText(_winConfigPath, Encoding.UTF8);
+                string txt = null;
+                lock (_winConfigLock)
+                {
+                    if (string.IsNullOrEmpty(_winConfigPath) || !File.Exists(_winConfigPath)) return;
+                    txt = File.ReadAllText(_winConfigPath, Encoding.UTF8);
+                }
+                if (string.IsNullOrEmpty(txt)) return;
                 var mMode = Regex.Match(txt, "\"mode\"\\s*:\\s*\"([^\"]+)\"");
                 var mW = Regex.Match(txt, "\"width\"\\s*:\\s*(\\d+)");
                 var mH = Regex.Match(txt, "\"height\"\\s*:\\s*(\\d+)");
-                if (mMode.Success) _curMode = mMode.Groups[1].Value;
-                if (mW.Success) _curWidth = Math.Max(800, Math.Min(3840, int.Parse(mW.Groups[1].Value)));
-                if (mH.Success) _curHeight = Math.Max(600, Math.Min(2160, int.Parse(mH.Groups[1].Value)));
+                if (mMode.Success)
+                {
+                    string mode = mMode.Groups[1].Value.Trim().ToLowerInvariant();
+                    if (mode == "windowed" || mode == "fullscreen" || mode == "borderless")
+                    {
+                        _curMode = mode;
+                    }
+                }
+                int parsedW;
+                if (mW.Success && int.TryParse(mW.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out parsedW))
+                {
+                    _curWidth = Math.Max(800, Math.Min(3840, parsedW));
+                }
+                int parsedH;
+                if (mH.Success && int.TryParse(mH.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out parsedH))
+                {
+                    _curHeight = Math.Max(600, Math.Min(2160, parsedH));
+                }
             }
             catch { }
         }
 
         private static void SaveWindowConfig()
         {
+            if (string.IsNullOrEmpty(_winConfigPath)) return;
+            string tmpPath = _winConfigPath + ".tmp";
             try
             {
-                string json = string.Format("{{\"mode\":\"{0}\",\"width\":{1},\"height\":{2}}}", _curMode, _curWidth, _curHeight);
-                File.WriteAllText(_winConfigPath, json, Encoding.UTF8);
+                string json = string.Format(
+                    CultureInfo.InvariantCulture,
+                    "{{\"mode\":\"{0}\",\"width\":{1},\"height\":{2}}}",
+                    _curMode, _curWidth, _curHeight);
+                byte[] bytes = Encoding.UTF8.GetBytes(json);
+                lock (_winConfigLock)
+                {
+                    if (!string.IsNullOrEmpty(_profileDir))
+                    {
+                        Directory.CreateDirectory(_profileDir);
+                    }
+                    using (var fs = new FileStream(tmpPath, FileMode.Create, FileAccess.Write, FileShare.None, 4096))
+                    {
+                        fs.Write(bytes, 0, bytes.Length);
+                        fs.Flush(true);
+                    }
+                    if (File.Exists(_winConfigPath))
+                    {
+                        try
+                        {
+                            File.Replace(tmpPath, _winConfigPath, null, true);
+                        }
+                        catch
+                        {
+                            Thread.Sleep(50);
+                            File.Replace(tmpPath, _winConfigPath, null, true);
+                        }
+                    }
+                    else
+                    {
+                        File.Move(tmpPath, _winConfigPath);
+                    }
+                }
             }
-            catch { }
+            catch
+            {
+                try
+                {
+                    if (File.Exists(tmpPath)) File.Delete(tmpPath);
+                }
+                catch { }
+            }
         }
 
-        private static IntPtr FindClientWindow()
+        private static IntPtr FindGameWindow(bool includeMinimized = false)
         {
             if (_cachedHwnd != IntPtr.Zero && IsWindow(_cachedHwnd) && IsWindowVisible(_cachedHwnd))
             {
-                return _cachedHwnd;
+                if (includeMinimized || !IsIconic(_cachedHwnd))
+                {
+                    return _cachedHwnd;
+                }
             }
-            IntPtr foundByPid = IntPtr.Zero;
-            IntPtr foundByTitle = IntPtr.Zero;
+
+            IntPtr foundChrome = IntPtr.Zero;
+            IntPtr foundFallback = IntPtr.Zero;
             EnumWindows((hWnd, lParam) =>
             {
                 if (!IsWindowVisible(hWnd)) return true;
-                RECT rc;
-                if (!GetWindowRect(hWnd, out rc)) return true;
-                if ((rc.Right - rc.Left) < 300 || (rc.Bottom - rc.Top) < 200) return true;
-
-                uint pid;
-                GetWindowThreadProcessId(hWnd, out pid);
-                var sb = new StringBuilder(256);
-                GetWindowText(hWnd, sb, sb.Capacity);
-                string title = sb.ToString();
-
-                if (_enginePid > 0 && pid == (uint)_enginePid)
+                bool iconic = IsIconic(hWnd);
+                if (iconic && !includeMinimized) return true;
+                if (!iconic)
                 {
-                    foundByPid = hWnd;
+                    RECT rc;
+                    if (!GetWindowRect(hWnd, out rc)) return true;
+                    if ((rc.Right - rc.Left) < 300 || (rc.Bottom - rc.Top) < 200) return true;
+                }
+
+                var sbTitle = new StringBuilder(256);
+                GetWindowText(hWnd, sbTitle, sbTitle.Capacity);
+                string title = sbTitle.ToString();
+                if (string.IsNullOrEmpty(title)) return true;
+                if (title.IndexOf("众乐乐桌游", StringComparison.Ordinal) < 0 &&
+                    title.IndexOf("PARTY TABLETOP", StringComparison.OrdinalIgnoreCase) < 0)
+                {
+                    return true;
+                }
+
+                var sbClass = new StringBuilder(128);
+                GetClassName(hWnd, sbClass, sbClass.Capacity);
+                string cls = sbClass.ToString();
+                if (cls.Equals("Chrome_WidgetWin_1", StringComparison.OrdinalIgnoreCase))
+                {
+                    foundChrome = hWnd;
                     return false;
                 }
-                if (title.Contains("众乐乐桌游") || title.Contains("PARTY TABLETOP"))
+                if (!cls.Equals("ConsoleWindowClass", StringComparison.OrdinalIgnoreCase) &&
+                    !cls.Equals("CabinetWClass", StringComparison.OrdinalIgnoreCase) &&
+                    !cls.Equals("CASCADIA_HOSTING_WINDOW_CLASS", StringComparison.OrdinalIgnoreCase))
                 {
-                    foundByTitle = hWnd;
+                    foundFallback = hWnd;
                 }
                 return true;
             }, IntPtr.Zero);
 
-            IntPtr res = (foundByPid != IntPtr.Zero) ? foundByPid : foundByTitle;
+            return (foundChrome != IntPtr.Zero) ? foundChrome : foundFallback;
+        }
+
+        private static IntPtr FindClientWindow()
+        {
+            if (_cachedHwnd != IntPtr.Zero && IsWindow(_cachedHwnd) && IsWindowVisible(_cachedHwnd) && !IsIconic(_cachedHwnd))
+            {
+                return _cachedHwnd;
+            }
+            IntPtr foundByPid = IntPtr.Zero;
+            if (_enginePid > 0)
+            {
+                EnumWindows((hWnd, lParam) =>
+                {
+                    if (!IsWindowVisible(hWnd) || IsIconic(hWnd)) return true;
+                    RECT rc;
+                    if (!GetWindowRect(hWnd, out rc)) return true;
+                    if ((rc.Right - rc.Left) < 300 || (rc.Bottom - rc.Top) < 200) return true;
+
+                    uint pid;
+                    GetWindowThreadProcessId(hWnd, out pid);
+                    if (pid == (uint)_enginePid)
+                    {
+                        foundByPid = hWnd;
+                        return false;
+                    }
+                    return true;
+                }, IntPtr.Zero);
+            }
+
+            IntPtr res = (foundByPid != IntPtr.Zero) ? foundByPid : FindGameWindow(false);
             if (res != IntPtr.Zero)
             {
                 _cachedHwnd = res;
@@ -380,6 +623,43 @@ namespace ZhongLeLeClient
                 }
             }
             return res;
+        }
+
+        private static void GetMonitorBounds(IntPtr hwnd, out RECT rcMonitor, out RECT rcWork)
+        {
+            try
+            {
+                IntPtr hMon = (hwnd != IntPtr.Zero)
+                    ? MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST)
+                    : MonitorFromWindow(IntPtr.Zero, MONITOR_DEFAULTTOPRIMARY);
+                if (hMon != IntPtr.Zero)
+                {
+                    var mi = new MONITORINFO { cbSize = Marshal.SizeOf(typeof(MONITORINFO)) };
+                    if (GetMonitorInfo(hMon, ref mi))
+                    {
+                        rcMonitor = mi.rcMonitor;
+                        rcWork = mi.rcWork;
+                        if ((rcMonitor.Right - rcMonitor.Left) > 0 && (rcMonitor.Bottom - rcMonitor.Top) > 0)
+                        {
+                            return;
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            try
+            {
+                Rectangle bounds = Screen.PrimaryScreen.Bounds;
+                Rectangle work = Screen.PrimaryScreen.WorkingArea;
+                rcMonitor = new RECT { Left = bounds.Left, Top = bounds.Top, Right = bounds.Right, Bottom = bounds.Bottom };
+                rcWork = new RECT { Left = work.Left, Top = work.Top, Right = work.Right, Bottom = work.Bottom };
+                return;
+            }
+            catch { }
+
+            rcMonitor = new RECT { Left = 0, Top = 0, Right = 1920, Bottom = 1080 };
+            rcWork = new RECT { Left = 0, Top = 0, Right = 1920, Bottom = 1040 };
         }
 
         private static void ApplyNativeClientBranding(IntPtr hwnd)
@@ -445,10 +725,21 @@ namespace ZhongLeLeClient
             IntPtr hwnd = FindClientWindow();
             if (hwnd == IntPtr.Zero) return false;
 
-            int screenW = GetSystemMetrics(SM_CXSCREEN);
-            int screenH = GetSystemMetrics(SM_CYSCREEN);
-            if (screenW <= 0) screenW = 1920;
-            if (screenH <= 0) screenH = 1080;
+            RECT rcMon;
+            RECT rcWork;
+            GetMonitorBounds(hwnd, out rcMon, out rcWork);
+            int monX = rcMon.Left;
+            int monY = rcMon.Top;
+            int monW = rcMon.Right - rcMon.Left;
+            int monH = rcMon.Bottom - rcMon.Top;
+            int workX = rcWork.Left;
+            int workY = rcWork.Top;
+            int workW = rcWork.Right - rcWork.Left;
+            int workH = rcWork.Bottom - rcWork.Top;
+            if (monW <= 0) monW = 1920;
+            if (monH <= 0) monH = 1080;
+            if (workW <= 0) workW = monW;
+            if (workH <= 0) workH = monH;
 
             mode = (mode ?? "windowed").ToLowerInvariant();
             if (mode != "fullscreen" && mode != "borderless" && mode != "windowed") mode = "windowed";
@@ -477,18 +768,18 @@ namespace ZhongLeLeClient
 
                 if (mode == "fullscreen")
                 {
-                    // 独占全屏：置顶覆盖任务栏铺满全物理分辨率
-                    SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, screenW, screenH, SWP_FRAMECHANGED | SWP_SHOWWINDOW | SWP_NOOWNERZORDER);
+                    // 独占全屏：按当前所在显示器真实物理边界置顶铺满
+                    SetWindowPos(hwnd, HWND_TOPMOST, monX, monY, monW, monH, SWP_FRAMECHANGED | SWP_SHOWWINDOW | SWP_NOOWNERZORDER);
                 }
                 else
                 {
-                    // 无边框全屏：非置顶铺满全屏，Alt+Tab 秒切零黑屏
-                    SetWindowPos(hwnd, HWND_NOTOPMOST, 0, 0, screenW, screenH, SWP_FRAMECHANGED | SWP_SHOWWINDOW | SWP_NOOWNERZORDER);
+                    // 无边框全屏：按当前所在显示器真实边界非置顶铺满，Alt+Tab 秒切零黑屏
+                    SetWindowPos(hwnd, HWND_NOTOPMOST, monX, monY, monW, monH, SWP_FRAMECHANGED | SWP_SHOWWINDOW | SWP_NOOWNERZORDER);
                 }
             }
             else
             {
-                // 窗口化：恢复标准窗口边框并按精确像素宽高在屏幕中央居中
+                // 窗口化：恢复标准窗口边框并按精确像素宽高在当前显示器工作区中央居中
                 long targetStyle = (_savedWindowedStyle != IntPtr.Zero) ? _savedWindowedStyle.ToInt64() : (WS_OVERLAPPEDWINDOW | WS_VISIBLE);
                 targetStyle |= (WS_CAPTION | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_SYSMENU | WS_VISIBLE);
                 targetStyle &= ~WS_POPUP;
@@ -496,13 +787,59 @@ namespace ZhongLeLeClient
                 SetWindowLongPtr64(hwnd, GWL_STYLE, new IntPtr(targetStyle));
                 SetWindowLongPtr64(hwnd, GWL_EXSTYLE, new IntPtr(targetEx));
 
-                int winW = Math.Min(reqW, screenW);
-                int winH = Math.Min(reqH, screenH);
-                int x = Math.Max(0, (screenW - winW) / 2);
-                int y = Math.Max(0, (screenH - winH) / 2);
+                int winW = Math.Min(reqW, workW);
+                int winH = Math.Min(reqH, workH);
+                int x = workX + Math.Max(0, (workW - winW) / 2);
+                int y = workY + Math.Max(0, (workH - winH) / 2);
                 SetWindowPos(hwnd, HWND_NOTOPMOST, x, y, winW, winH, SWP_FRAMECHANGED | SWP_SHOWWINDOW | SWP_NOOWNERZORDER);
             }
             return true;
+        }
+
+        private static void DisableEdgeMouseGesturesInProfile(string profileDir)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(profileDir)) return;
+                string defaultDir = Path.Combine(profileDir, "Default");
+                Directory.CreateDirectory(defaultDir);
+                string prefPath = Path.Combine(defaultDir, "Preferences");
+                const string disabledObj = "\"edge_mouse_gesture\":{\"enabled\":false,\"engaged\":false}";
+
+                if (!File.Exists(prefPath))
+                {
+                    File.WriteAllText(prefPath, "{" + disabledObj + "}", new UTF8Encoding(false));
+                    return;
+                }
+
+                string raw = File.ReadAllText(prefPath, Encoding.UTF8);
+                if (string.IsNullOrEmpty(raw)) return;
+                string trimmed = raw.Trim();
+                if (!trimmed.StartsWith("{", StringComparison.Ordinal) || !trimmed.EndsWith("}", StringComparison.Ordinal)) return;
+
+                string updated;
+                var rx = new Regex("\"edge_mouse_gesture\"\\s*:\\s*\\{[^{}]*\\}", RegexOptions.CultureInvariant);
+                if (rx.IsMatch(trimmed))
+                {
+                    updated = rx.Replace(trimmed, disabledObj);
+                }
+                else
+                {
+                    int lastBrace = trimmed.LastIndexOf('}');
+                    if (lastBrace <= 0) return;
+                    string before = trimmed.Substring(0, lastBrace).TrimEnd();
+                    string sep = before.EndsWith("{", StringComparison.Ordinal) ? "" : ",";
+                    updated = before + sep + disabledObj + "}";
+                }
+
+                if (!string.Equals(updated, raw, StringComparison.Ordinal))
+                {
+                    string tmpPath = prefPath + ".tmp";
+                    File.WriteAllText(tmpPath, updated, new UTF8Encoding(false));
+                    File.Replace(tmpPath, prefPath, null, true);
+                }
+            }
+            catch { }
         }
 
         private static string FindDesktopEngine()
@@ -532,6 +869,8 @@ namespace ZhongLeLeClient
                     var l = new TcpListener(IPAddress.Loopback, p);
                     l.Start(64);
                     int actualPort = ((IPEndPoint)l.LocalEndpoint).Port;
+                    _serverPort = actualPort;
+                    _running = true;
                     _listener = l;
                     var acceptThread = new Thread(AcceptLoop) { IsBackground = true };
                     acceptThread.Start();
@@ -545,6 +884,7 @@ namespace ZhongLeLeClient
         private static void StopLocalServer()
         {
             _running = false;
+            _serverPort = 0;
             try { if (_listener != null) _listener.Stop(); } catch { }
         }
 
@@ -575,25 +915,130 @@ namespace ZhongLeLeClient
 
         private static bool IsAllowedOrigin(string origin)
         {
-            if (string.IsNullOrEmpty(origin)) return false;
-            Match m = AllowedOriginRegex.Match(origin);
-            if (!m.Success) return false;
-            if (m.Groups[3].Success)
+            if (string.IsNullOrEmpty(origin) || _serverPort <= 0) return false;
+            string trimmed = origin.Trim();
+            string expectedIp = "http://127.0.0.1:" + _serverPort;
+            string expectedLocal = "http://localhost:" + _serverPort;
+            return trimmed.Equals(expectedIp, StringComparison.OrdinalIgnoreCase) ||
+                   trimmed.Equals(expectedLocal, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool IsAllowedReferer(string referer)
+        {
+            if (string.IsNullOrEmpty(referer) || _serverPort <= 0) return false;
+            Uri uri;
+            if (!Uri.TryCreate(referer.Trim(), UriKind.Absolute, out uri)) return false;
+            if (!uri.Scheme.Equals("http", StringComparison.OrdinalIgnoreCase)) return false;
+            if (uri.Port != _serverPort) return false;
+            return uri.Host.Equals("127.0.0.1", StringComparison.OrdinalIgnoreCase) ||
+                   uri.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool IsCsrfWriteAllowed(string method, string origin, string referer, string contentType, string secFetchSite, string customClientHeader)
+        {
+            if (method != "POST" && method != "DELETE" && method != "PUT" && method != "PATCH")
             {
-                int port;
-                if (!int.TryParse(m.Groups[3].Value, out port) || port < 1 || port > 65535) return false;
+                return true;
             }
+            if (!string.IsNullOrEmpty(secFetchSite))
+            {
+                string sfs = secFetchSite.Trim();
+                if (!sfs.Equals("same-origin", StringComparison.OrdinalIgnoreCase) &&
+                    !sfs.Equals("none", StringComparison.OrdinalIgnoreCase))
+                {
+                    return false;
+                }
+            }
+            if (!string.IsNullOrEmpty(origin) && !IsAllowedOrigin(origin))
+            {
+                return false;
+            }
+            if (!string.IsNullOrEmpty(referer) && !IsAllowedReferer(referer))
+            {
+                return false;
+            }
+            if (method == "POST")
+            {
+                bool hasJsonContentType = !string.IsNullOrEmpty(contentType) &&
+                    contentType.IndexOf("application/json", StringComparison.OrdinalIgnoreCase) >= 0;
+                bool hasCustomClient = !string.IsNullOrEmpty(customClientHeader) && customClientHeader.Trim() == "1";
+                if (!hasJsonContentType)
+                {
+                    return false;
+                }
+                // 要求：POST 必须含 application/json，且不允许任何非本机端口 Origin/Referer（已在上方拒绝）；
+                // 额外允许同源 Origin 或 X-ZLL-Client: 1 显式放行标记（兼容非浏览器本地脚本与桌面客户端 WebView）
+                if (!string.IsNullOrEmpty(origin) && !IsAllowedOrigin(origin) && !hasCustomClient)
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        private static bool TryResolveWhitelistedStaticPath(string unescapedPath, out string fullPath)
+        {
+            fullPath = null;
+            if (string.IsNullOrEmpty(unescapedPath) || unescapedPath.IndexOf('\0') >= 0) return false;
+
+            string normalizedUrl = unescapedPath.Replace('\\', '/');
+            if (normalizedUrl.Equals("/", StringComparison.Ordinal) ||
+                normalizedUrl.Equals("/index.html", StringComparison.OrdinalIgnoreCase))
+            {
+                fullPath = _indexPath;
+                return IsPathUnderRoot(fullPath);
+            }
+            if (normalizedUrl.Equals("/favicon.ico", StringComparison.OrdinalIgnoreCase))
+            {
+                fullPath = _faviconPath;
+                return IsPathUnderRoot(fullPath);
+            }
+
+            string requiredPrefix = null;
+            if (normalizedUrl.StartsWith("/assets/", StringComparison.OrdinalIgnoreCase))
+            {
+                requiredPrefix = _assetsDirPrefix;
+            }
+            else if (normalizedUrl.StartsWith("/maps/", StringComparison.OrdinalIgnoreCase))
+            {
+                requiredPrefix = _mapsDirPrefix;
+            }
+            else
+            {
+                return false;
+            }
+
+            string relPath = normalizedUrl.TrimStart('/').Replace('/', Path.DirectorySeparatorChar);
+            if (string.IsNullOrEmpty(relPath)) return false;
+
+            string candidate;
+            try
+            {
+                candidate = Path.GetFullPath(Path.Combine(_rootDir, relPath));
+            }
+            catch
+            {
+                return false;
+            }
+
+            if (!IsPathUnderRoot(candidate) ||
+                !candidate.StartsWith(requiredPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            fullPath = candidate;
             return true;
         }
 
         private static string BuildCorsHeaders(string origin, bool includeMethods)
         {
             if (!IsAllowedOrigin(origin)) return "";
-            string hdr = "Access-Control-Allow-Origin: " + origin + "\r\nVary: Origin\r\n";
+            string hdr = "Access-Control-Allow-Origin: " + origin.Trim() + "\r\nVary: Origin\r\n";
             if (includeMethods)
             {
                 hdr += "Access-Control-Allow-Methods: GET, POST, DELETE, OPTIONS\r\n" +
-                       "Access-Control-Allow-Headers: Content-Type\r\n";
+                       "Access-Control-Allow-Headers: Content-Type, X-ZLL-Client\r\n";
             }
             return hdr;
         }
@@ -760,8 +1205,7 @@ namespace ZhongLeLeClient
                     return;
                 }
 
-                string trimmed = text.Trim();
-                if (trimmed.Length < 2 || !((trimmed[0] == '{' && trimmed[trimmed.Length - 1] == '}') || (trimmed[0] == '[' && trimmed[trimmed.Length - 1] == ']')))
+                if (!IsValidJsonContainer(text))
                 {
                     WriteJsonResponse(ns, 400, "{\"ok\":false,\"error\":\"invalid_json\"}", origin);
                     return;
@@ -1385,8 +1829,7 @@ namespace ZhongLeLeClient
                     return;
                 }
 
-                string trimmed = text.Trim();
-                if (trimmed.Length < 2 || !((trimmed[0] == '{' && trimmed[trimmed.Length - 1] == '}') || (trimmed[0] == '[' && trimmed[trimmed.Length - 1] == ']')))
+                if (!IsValidJsonContainer(text))
                 {
                     WriteJsonResponse(ns, 400, "{\"ok\":false,\"error\":\"invalid_json\"}", origin);
                     return;
@@ -1483,6 +1926,10 @@ namespace ZhongLeLeClient
                         long contentLength = 0;
                         string rangeHeader = null;
                         string originHeader = null;
+                        string refererHeader = null;
+                        string contentTypeHeader = null;
+                        string secFetchSiteHeader = null;
+                        string customClientHeader = null;
                         bool expect100Continue = false;
                         for (int i = 1; i < lines.Length; i++)
                         {
@@ -1503,6 +1950,22 @@ namespace ZhongLeLeClient
                             {
                                 originHeader = line.Substring(7).Trim();
                             }
+                            else if (line.StartsWith("Referer:", StringComparison.OrdinalIgnoreCase))
+                            {
+                                refererHeader = line.Substring(8).Trim();
+                            }
+                            else if (line.StartsWith("Content-Type:", StringComparison.OrdinalIgnoreCase))
+                            {
+                                contentTypeHeader = line.Substring(13).Trim();
+                            }
+                            else if (line.StartsWith("Sec-Fetch-Site:", StringComparison.OrdinalIgnoreCase))
+                            {
+                                secFetchSiteHeader = line.Substring(15).Trim();
+                            }
+                            else if (line.StartsWith("X-ZLL-Client:", StringComparison.OrdinalIgnoreCase))
+                            {
+                                customClientHeader = line.Substring(13).Trim();
+                            }
                             else if (line.StartsWith("Expect:", StringComparison.OrdinalIgnoreCase))
                             {
                                 if (line.Substring(7).IndexOf("100-continue", StringComparison.OrdinalIgnoreCase) >= 0)
@@ -1514,12 +1977,26 @@ namespace ZhongLeLeClient
 
                         if (method == "OPTIONS")
                         {
+                            if (!string.IsNullOrEmpty(originHeader) && !IsAllowedOrigin(originHeader))
+                            {
+                                WriteJsonResponse(ns, 403, "{\"ok\":false,\"error\":\"forbidden_origin\"}", originHeader);
+                                return;
+                            }
                             WriteJsonResponse(ns, 200, "{\"ok\":true}", originHeader);
                             return;
                         }
 
                         int qIdx = rawUrl.IndexOf('?');
                         string pathOnly = (qIdx >= 0) ? rawUrl.Substring(0, qIdx) : rawUrl;
+
+                        if (pathOnly.StartsWith("/api/", StringComparison.OrdinalIgnoreCase))
+                        {
+                            if (!IsCsrfWriteAllowed(method, originHeader, refererHeader, contentTypeHeader, secFetchSiteHeader, customClientHeader))
+                            {
+                                WriteJsonResponse(ns, 403, "{\"ok\":false,\"error\":\"forbidden_origin\"}", originHeader);
+                                return;
+                            }
+                        }
 
                         // 独立磁盘地图落盘 API：彻底解决换端口或清缓存丢失自定义地图
                         if (pathOnly.Equals("/api/maps/active", StringComparison.OrdinalIgnoreCase))
@@ -1554,12 +2031,20 @@ namespace ZhongLeLeClient
                         // 原生 Win32 窗口模式 & 分辨率控制 API
                         if (pathOnly.Equals("/api/window", StringComparison.OrdinalIgnoreCase))
                         {
-                            int screenW = GetSystemMetrics(SM_CXSCREEN);
-                            int screenH = GetSystemMetrics(SM_CYSCREEN);
+                            RECT rcMon;
+                            RECT rcWork;
+                            GetMonitorBounds(FindClientWindow(), out rcMon, out rcWork);
+                            int screenW = Math.Max(800, rcMon.Right - rcMon.Left);
+                            int screenH = Math.Max(600, rcMon.Bottom - rcMon.Top);
                             if (method == "POST")
                             {
+                                if (contentLength > 65536)
+                                {
+                                    WriteJsonResponse(ns, 413, "{\"ok\":false,\"error\":\"payload_too_large\"}", originHeader);
+                                    return;
+                                }
                                 string body = "";
-                                if (contentLength > 0 && contentLength < 65536)
+                                if (contentLength > 0)
                                 {
                                     if (expect100Continue && (extraBodyBytes == null || extraBodyBytes.Length == 0))
                                     {
@@ -1569,27 +2054,57 @@ namespace ZhongLeLeClient
                                     }
                                     bool complete;
                                     byte[] buf = ReadRequestBody(ns, extraBodyBytes, (int)contentLength, out complete);
+                                    if (!complete)
+                                    {
+                                        WriteJsonResponse(ns, 400, "{\"ok\":false,\"error\":\"incomplete_body\"}", originHeader);
+                                        return;
+                                    }
                                     body = Encoding.UTF8.GetString(buf, 0, buf.Length);
+                                    if (!IsValidJsonContainer(body))
+                                    {
+                                        WriteJsonResponse(ns, 400, "{\"ok\":false,\"error\":\"invalid_json\"}", originHeader);
+                                        return;
+                                    }
                                 }
                                 var mMode = Regex.Match(body, "\"mode\"\\s*:\\s*\"([^\"]+)\"");
                                 var mW = Regex.Match(body, "\"width\"\\s*:\\s*(\\d+)");
                                 var mH = Regex.Match(body, "\"height\"\\s*:\\s*(\\d+)");
                                 string reqMode = mMode.Success ? mMode.Groups[1].Value : _curMode;
-                                int reqW = mW.Success ? int.Parse(mW.Groups[1].Value) : _curWidth;
-                                int reqH = mH.Success ? int.Parse(mH.Groups[1].Value) : _curHeight;
+                                int reqW = _curWidth;
+                                int parsedW;
+                                if (mW.Success && int.TryParse(mW.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out parsedW))
+                                {
+                                    reqW = Math.Max(800, Math.Min(3840, parsedW));
+                                }
+                                int reqH = _curHeight;
+                                int parsedH;
+                                if (mH.Success && int.TryParse(mH.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out parsedH))
+                                {
+                                    reqH = Math.Max(600, Math.Min(2160, parsedH));
+                                }
                                 bool applied = ApplyWindowMode(reqMode, reqW, reqH, true);
+                                GetMonitorBounds(FindClientWindow(), out rcMon, out rcWork);
+                                screenW = Math.Max(800, rcMon.Right - rcMon.Left);
+                                screenH = Math.Max(600, rcMon.Bottom - rcMon.Top);
                                 string respJson = string.Format(
+                                    CultureInfo.InvariantCulture,
                                     "{{\"ok\":{0},\"clientNative\":true,\"mode\":\"{1}\",\"width\":{2},\"height\":{3},\"screenW\":{4},\"screenH\":{5}}}",
                                     applied ? "true" : "false", _curMode, _curWidth, _curHeight, screenW, screenH);
                                 WriteJsonResponse(ns, 200, respJson, originHeader);
                                 return;
                             }
-                            else
+                            else if (method == "GET" || method == "HEAD")
                             {
                                 string respJson = string.Format(
+                                    CultureInfo.InvariantCulture,
                                     "{{\"ok\":true,\"clientNative\":true,\"mode\":\"{0}\",\"width\":{1},\"height\":{2},\"screenW\":{3},\"screenH\":{4}}}",
                                     _curMode, _curWidth, _curHeight, screenW, screenH);
-                                WriteJsonResponse(ns, 200, respJson, originHeader);
+                                WriteJsonResponse(ns, 200, respJson, originHeader, method == "HEAD");
+                                return;
+                            }
+                            else
+                            {
+                                WriteSimpleResponse(ns, 405, "Method Not Allowed", "Method Not Allowed", originHeader);
                                 return;
                             }
                         }
@@ -1610,28 +2125,15 @@ namespace ZhongLeLeClient
                             WriteSimpleResponse(ns, 400, "Bad Request", "Bad Request", originHeader);
                             return;
                         }
-                        if (unescapedPath.IndexOf('\0') >= 0)
-                        {
-                            WriteSimpleResponse(ns, 404, "Not Found", "Not Found", originHeader);
-                            return;
-                        }
-
-                        string relPath = unescapedPath.TrimStart('/', '\\');
-                        if (string.IsNullOrEmpty(relPath)) relPath = "index.html";
-                        relPath = relPath.Replace('/', Path.DirectorySeparatorChar);
 
                         string fullPath;
-                        try
+                        if (!TryResolveWhitelistedStaticPath(unescapedPath, out fullPath))
                         {
-                            fullPath = Path.GetFullPath(Path.Combine(_rootDir, relPath));
-                        }
-                        catch
-                        {
-                            WriteSimpleResponse(ns, 404, "Not Found", "Not Found", originHeader);
+                            WriteSimpleResponse(ns, 403, "Forbidden", "Forbidden", originHeader);
                             return;
                         }
 
-                        if (!IsPathUnderRoot(fullPath) || !File.Exists(fullPath))
+                        if (!File.Exists(fullPath))
                         {
                             WriteSimpleResponse(ns, 404, "Not Found", "Not Found", originHeader);
                             return;
@@ -1723,6 +2225,25 @@ namespace ZhongLeLeClient
                     }
                 }
                 catch { }
+                finally
+                {
+                    try
+                    {
+                        if (client.Connected)
+                        {
+                            client.Client.Shutdown(SocketShutdown.Send);
+                            int drained = 0;
+                            byte[] drainBuf = new byte[4096];
+                            while (client.Available > 0 && drained < 65536)
+                            {
+                                int n = client.Client.Receive(drainBuf, 0, Math.Min(drainBuf.Length, client.Available), SocketFlags.None);
+                                if (n <= 0) break;
+                                drained += n;
+                            }
+                        }
+                    }
+                    catch { }
+                }
             }
         }
 

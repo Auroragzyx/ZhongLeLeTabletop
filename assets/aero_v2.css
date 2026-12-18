@@ -1222,6 +1222,7 @@
 }
 
 #modal-endgame-vote #btn-test-fill-votes {
+  display: none !important;
   color: #FDE68A !important;
   border-color: rgba(253, 224, 71, 0.52) !important;
 }

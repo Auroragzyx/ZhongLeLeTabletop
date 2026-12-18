@@ -91,6 +91,7 @@
       this.pktId = 1;
       this.pingTimer = null;
       this.reconnectTimer = null;
+      this.connectTimeout = null;
       this.closedManually = false;
     }
 
@@ -98,21 +99,25 @@
       this.closedManually = false;
       this._cleanupSocket();
       const url = this.urls[this.urlIdx % this.urls.length];
+      let ws;
       try {
-        this.ws = new WebSocket(url, 'mqtt');
-        this.ws.binaryType = 'arraybuffer';
+        ws = new WebSocket(url, 'mqtt');
+        ws.binaryType = 'arraybuffer';
+        this.ws = ws;
       } catch (e) {
+        this.urlIdx = (this.urlIdx + 1) % this.urls.length;
         this._scheduleReconnect();
         return;
       }
 
-      const connectTimeout = setTimeout(() => {
-        if (!this.connected && this.ws) {
-          try { this.ws.close(); } catch (e) {}
+      this.connectTimeout = setTimeout(() => {
+        if (this.ws === ws && !this.connected) {
+          try { ws.close(); } catch (e) {}
         }
       }, 6000);
 
-      this.ws.onopen = () => {
+      ws.onopen = () => {
+        if (this.ws !== ws) return;
         // 发送 MQTT 3.1.1 CONNECT 报文
         const proto = new Uint8Array([0x00, 0x04, 0x4D, 0x51, 0x54, 0x54, 0x04, 0x02, 0x00, 0x1E]);
         const cid = encodeMqttStr(this.clientId);
@@ -126,22 +131,25 @@
         this._sendRaw(pkt);
       };
 
-      this.ws.onmessage = (ev) => {
+      ws.onmessage = (ev) => {
+        if (this.ws !== ws) return;
         if (!(ev.data instanceof ArrayBuffer)) return;
         const chunk = new Uint8Array(ev.data);
         const merged = new Uint8Array(this.rxBuf.length + chunk.length);
         merged.set(this.rxBuf, 0);
         merged.set(chunk, this.rxBuf.length);
         this.rxBuf = merged;
-        this._parsePackets(connectTimeout);
+        this._parsePackets(ws);
       };
 
-      this.ws.onerror = () => {};
+      ws.onerror = () => {};
 
-      this.ws.onclose = () => {
-        clearTimeout(connectTimeout);
+      ws.onclose = () => {
+        if (this.ws !== ws) return;
+        if (this.connectTimeout) { clearTimeout(this.connectTimeout); this.connectTimeout = null; }
         const wasConnected = this.connected;
         this.connected = false;
+        this.ws = null;
         if (this.pingTimer) { clearInterval(this.pingTimer); this.pingTimer = null; }
         if (wasConnected && this.onStatusChange) this.onStatusChange(false, url);
         if (!this.closedManually) {
@@ -151,7 +159,7 @@
       };
     }
 
-    _parsePackets(connectTimeout) {
+    _parsePackets(ws) {
       let offset = 0;
       while (offset + 2 <= this.rxBuf.length) {
         const typeFlags = this.rxBuf[offset];
@@ -180,7 +188,7 @@
 
         if (pktType === 0x20) {
           // CONNACK
-          clearTimeout(connectTimeout);
+          if (this.connectTimeout) { clearTimeout(this.connectTimeout); this.connectTimeout = null; }
           if (body.length >= 2 && body[1] === 0) {
             this.connected = true;
             if (this.onStatusChange) this.onStatusChange(true, this.urls[this.urlIdx % this.urls.length]);
@@ -189,6 +197,18 @@
             this.pingTimer = setInterval(() => {
               if (this.connected) this._sendRaw(new Uint8Array([0xC0, 0x00]));
             }, 20000);
+          } else {
+            // CONNACK 拒绝（返回码 !== 0 或异常）：主动断开并切到下一个备用节点，杜绝清除超时后永久挂死
+            this.connected = false;
+            this.rxBuf = new Uint8Array(0);
+            if (ws && ws.readyState !== WebSocket.CLOSED) {
+              try { ws.close(); } catch (e) {}
+            } else if (!this.closedManually) {
+              this.ws = null;
+              this.urlIdx = (this.urlIdx + 1) % this.urls.length;
+              this._scheduleReconnect();
+            }
+            return;
           }
         } else if (pktType === 0x30) {
           // PUBLISH
@@ -263,6 +283,7 @@
     }
 
     _cleanupSocket() {
+      if (this.connectTimeout) { clearTimeout(this.connectTimeout); this.connectTimeout = null; }
       if (this.pingTimer) { clearInterval(this.pingTimer); this.pingTimer = null; }
       if (this.reconnectTimer) { clearTimeout(this.reconnectTimer); this.reconnectTimer = null; }
       this.rxBuf = new Uint8Array(0);
@@ -288,6 +309,17 @@
       this.seenIds = new Map();       // msgId -> timestamp
       this.partialMap = new Map();    // msgId -> { total, parts: Map, ts }
       this.seq = 1;
+      this.partialTtlMs = 30000;
+      this.cleanupTimer = setInterval(() => this.pruneExpiredPartials(), 15000);
+    }
+
+    pruneExpiredPartials(now = Date.now()) {
+      if (this.partialMap.size === 0) return;
+      for (const [k, entry] of this.partialMap.entries()) {
+        if (!entry || now - (entry.ts || 0) > this.partialTtlMs) {
+          this.partialMap.delete(k);
+        }
+      }
     }
 
     makeFrames(envelopeObj, maxChunkChars = 11000) {
@@ -326,11 +358,15 @@
       }
 
       if (obj._chunkId && typeof obj._tot === 'number') {
+        if (obj._tot <= 0 || obj._tot > 512) return;
         if (this.seenIds.has(obj._chunkId)) return;
+        if (this.partialMap.size > 32) this.pruneExpiredPartials(now);
         let entry = this.partialMap.get(obj._chunkId);
         if (!entry) {
           entry = { total: obj._tot, parts: new Map(), ts: now };
           this.partialMap.set(obj._chunkId, entry);
+        } else {
+          entry.ts = now;
         }
         entry.parts.set(obj._idx, obj._part || '');
         if (entry.parts.size >= entry.total) {
@@ -391,18 +427,122 @@
     customBrokerUrl = localStorage.getItem('zll_custom_wss_broker_v1') || '';
   } catch (e) {}
 
+  const LAN_ENDPOINT_STORAGE_KEY = 'zll_lan_host_endpoint_v1';
+  const LAN_WS_BACKOFF_MS = [1000, 2000, 4000, 8000];
+
+  function sanitizeRoomCode(raw) {
+    const clean = String(raw ?? '').trim().replace(/\s+/g, '');
+    return /^[A-Za-z0-9_-]{4,16}$/.test(clean) ? clean : '';
+  }
+
+  function sanitizePeerId(raw) {
+    const clean = String(raw ?? '').trim();
+    return /^[A-Za-z0-9_-]{1,48}$/.test(clean) ? clean : '';
+  }
+
+  function isLocalLoopbackHost(host) {
+    const h = String(host || '').trim().toLowerCase();
+    return !h || h === '127.0.0.1' || h === 'localhost' || h === '::1' || h === '[::1]';
+  }
+
+  function normalizeLanEndpoint(raw) {
+    let ep = String(raw ?? '').trim()
+      .replace(/^https?:\/\//i, '')
+      .replace(/^wss?:\/\//i, '')
+      .replace(/\/.*$/, '')
+      .trim();
+    if (!ep || !/^[A-Za-z0-9.\[\]:-]+$/.test(ep)) return '';
+    if (!ep.includes(':')) ep += ':7777';
+    return ep;
+  }
+
+  function resolveDefaultLanEndpoint() {
+    // 若当前页面正是由 7777 端口的 lan_server.py 提供服务，优先直连当前 host
+    if (window.location && window.location.protocol && window.location.protocol.startsWith('http')) {
+      const port = String(window.location.port || '');
+      if (port === '7777' && window.location.host) {
+        const directEp = normalizeLanEndpoint(window.location.host);
+        if (directEp) return directEp;
+      }
+    }
+    // 非 7777 端口（如桌面客户端 18926/18927/18928 或本地开发服）：优先读取上次成功连上的局域网主机地址
+    try {
+      const saved = normalizeLanEndpoint(localStorage.getItem(LAN_ENDPOINT_STORAGE_KEY) || '');
+      if (saved) return saved;
+    } catch (e) {}
+    // 未保存过地址时：本地回环端口自动指向 127.0.0.1:7777，非回环主机则指向同主机 7777 端口
+    if (window.location && window.location.protocol && window.location.protocol.startsWith('http')) {
+      const host = window.location.hostname || '';
+      if (!isLocalLoopbackHost(host)) {
+        const host7777 = normalizeLanEndpoint(`${host}:7777`);
+        if (host7777) return host7777;
+      }
+    }
+    return '127.0.0.1:7777';
+  }
+
+  function generateReconnectToken() {
+    try {
+      if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+        const bytes = new Uint8Array(16);
+        window.crypto.getRandomValues(bytes);
+        return 'rt_' + Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+      }
+    } catch (e) {}
+    return 'rt_' + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2) + Date.now().toString(36);
+  }
+
+  function hashReconnectToken(token) {
+    const str = String(token || '');
+    if (!str) return '';
+    let h1 = 0x811c9dc5;
+    let h2 = 0x9e3779b9;
+    let h3 = 0x85ebca6b;
+    let h4 = 0xc2b2ae35;
+    for (let i = 0; i < str.length; i++) {
+      const ch = str.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 0x01000193) >>> 0;
+      h2 = Math.imul(h2 ^ (ch + i), 0x85ebca6b) >>> 0;
+      h3 = Math.imul((h3 + ch) ^ (h1 >>> 13), 0xc2b2ae35) >>> 0;
+      h4 = Math.imul((h4 ^ (ch << 3)) + h2, 0x27d4eb2d) >>> 0;
+    }
+    return [h1, h2, h3, h4].map(n => n.toString(16).padStart(8, '0')).join('');
+  }
+
+  function saveStoredReconnectToken(roomCode, token) {
+    const safeCode = sanitizeRoomCode(roomCode);
+    const cleanTok = String(token || '').trim();
+    if (!safeCode || !cleanTok) return;
+    try {
+      sessionStorage.setItem(`zll_reconnect_token_v1_${safeCode}`, cleanTok);
+    } catch (e) {}
+  }
+
+  function getStoredReconnectToken(roomCode) {
+    const safeCode = sanitizeRoomCode(roomCode);
+    if (!safeCode) return '';
+    try {
+      return sessionStorage.getItem(`zll_reconnect_token_v1_${safeCode}`) || '';
+    } catch (e) {}
+    return '';
+  }
+
   // 网络通道实例
   let bcChannel = null;
+  const bcKnownPeers = new Set(); // 已通过同机 BroadcastChannel 收到过消息的对端 peerId
   let lanWs = null;
   let lanWsConnected = false;
-  let lanHostEndpoint = '127.0.0.1:7777';
+  let lanHostEndpoint = resolveDefaultLanEndpoint();
   let lanServerIps = [];
+  let lanWsReconnectTimer = null;
+  let lanWsReconnectAttempt = 0;
+  let lanWsClosedManually = false;
 
   let mqttClient = null;
   let mqttConnected = false;
   let activeBrokerUrl = '';
 
-  // WebRTC PeerConnections: peerId -> { pc, dc, isPolite }
+  // WebRTC PeerConnections: peerId -> { pc, dc, connected, pendingIceCandidates }
   const rtcPeers = new Map();
 
   // 房间发现缓存
@@ -416,6 +556,8 @@
   let heartbeatTimer = null;
   let pendingJoinCode = null;
   let pendingJoinTimer = null;
+  let pendingJoinRequest = null; // { code, netTypeHint, hostPeerIdHint, charId, retryTimer }
+  const hostSeatRawTokens = new Map(); // seatIdx -> raw reconnectToken (仅房主本地缓存，不随 room_state 广播)
   const peerLastSeen = new Map();
 
   // 局内不断局 / 暂停 / 快照同步状态
@@ -452,17 +594,62 @@
       bcChannel = new BroadcastChannel('zll_tabletop_lan_bus_v1');
       bcChannel.onmessage = (ev) => {
         if (typeof ev.data === 'string') {
+          try {
+            const peek = JSON.parse(ev.data);
+            if (peek && typeof peek.from === 'string' && peek.from && peek.from !== myPeerId) {
+              bcKnownPeers.add(peek.from);
+            }
+          } catch (e) {}
           chunker.ingestRaw(ev.data);
         }
       };
     } catch (e) {}
   }
 
+  function isUserInLanContext() {
+    if (currentRoom && currentRoom.netType === 'lan') return true;
+    if (pendingJoinRequest && pendingJoinRequest.netTypeHint === 'lan') return true;
+    const lanModal = document.getElementById('modal-lan-lobby');
+    if (lanModal && !lanModal.classList.contains('hidden')) return true;
+    return false;
+  }
+
+  function cancelLanReconnectTimer() {
+    if (lanWsReconnectTimer) {
+      clearTimeout(lanWsReconnectTimer);
+      lanWsReconnectTimer = null;
+    }
+  }
+
+  function scheduleLanReconnect() {
+    if (lanWsClosedManually || lanWsConnected || lanWsReconnectTimer || !isUserInLanContext()) return;
+    const delay = LAN_WS_BACKOFF_MS[Math.min(lanWsReconnectAttempt, LAN_WS_BACKOFF_MS.length - 1)];
+    lanWsReconnectAttempt++;
+    lanWsReconnectTimer = setTimeout(() => {
+      lanWsReconnectTimer = null;
+      if (!lanWsClosedManually && !lanWsConnected && isUserInLanContext()) {
+        connectLanServer(lanHostEndpoint, true, true);
+      }
+    }, delay);
+  }
+
   // 连接本地或指定局域网 IP 的 lan_server.py WebSocket
-  function connectLanServer(endpoint, silent = true) {
-    if (endpoint && endpoint.trim()) {
-      lanHostEndpoint = endpoint.trim().replace(/^https?:\/\//i, '').replace(/^ws:\/\//i, '').replace(/\/.*$/, '');
-      if (!lanHostEndpoint.includes(':')) lanHostEndpoint += ':7777';
+  function connectLanServer(endpoint, silent = true, isAutoRetry = false) {
+    lanWsClosedManually = false;
+    cancelLanReconnectTimer();
+    if (endpoint && String(endpoint).trim()) {
+      const normalized = normalizeLanEndpoint(endpoint);
+      if (normalized) {
+        if (!isAutoRetry && normalized !== lanHostEndpoint) {
+          lanWsReconnectAttempt = 0;
+        }
+        lanHostEndpoint = normalized;
+      }
+    } else if (!lanHostEndpoint) {
+      lanHostEndpoint = resolveDefaultLanEndpoint();
+    }
+    if (!isAutoRetry) {
+      lanWsReconnectAttempt = 0;
     }
     if (lanWs) {
       try { lanWs.onclose = null; lanWs.close(); } catch (e) {}
@@ -470,25 +657,41 @@
       lanWsConnected = false;
     }
     const wsUrl = `ws://${lanHostEndpoint}/ws`;
+    let ws;
     try {
-      lanWs = new WebSocket(wsUrl);
+      ws = new WebSocket(wsUrl);
+      lanWs = ws;
     } catch (e) {
       updateLobbyConnectionLabels();
+      scheduleLanReconnect();
       return;
     }
 
-    lanWs.onopen = () => {
+    ws.onopen = () => {
+      if (lanWs !== ws) return;
       lanWsConnected = true;
-      lanWs.send(JSON.stringify({ sys: 'hello', peerId: myPeerId }));
-      lanWs.send(JSON.stringify({ sys: 'list_rooms' }));
+      lanWsReconnectAttempt = 0;
+      cancelLanReconnectTimer();
+      try {
+        localStorage.setItem(LAN_ENDPOINT_STORAGE_KEY, lanHostEndpoint);
+      } catch (e) {}
+      const ipInp = document.getElementById('inp-lan-ip-endpoint');
+      if (ipInp && (!ipInp.value.trim() || ipInp.value.trim() === '127.0.0.1:7777')) {
+        ipInp.value = lanHostEndpoint;
+      }
+      ws.send(JSON.stringify({ sys: 'hello', peerId: myPeerId }));
+      ws.send(JSON.stringify({ sys: 'list_rooms' }));
       if (isHost && currentRoom && currentRoom.netType === 'lan') {
         broadcastRoomAnnouncement();
+      } else if (!currentRoom && pendingJoinRequest && pendingJoinRequest.netTypeHint === 'lan') {
+        sendPendingJoinRequest();
       }
       updateLobbyConnectionLabels();
       if (!silent) showNetToast(`📶 已连接局域网主机节点 ${lanHostEndpoint}`);
     };
 
-    lanWs.onmessage = (ev) => {
+    ws.onmessage = (ev) => {
+      if (lanWs !== ws) return;
       if (typeof ev.data !== 'string') return;
       let obj;
       try { obj = JSON.parse(ev.data); } catch (e) { return; }
@@ -514,11 +717,54 @@
       chunker.ingestRaw(ev.data);
     };
 
-    lanWs.onerror = () => {};
-    lanWs.onclose = () => {
+    ws.onerror = () => {};
+    ws.onclose = () => {
+      if (lanWs !== ws) return;
       lanWsConnected = false;
+      lanWs = null;
       updateLobbyConnectionLabels();
+      if (!lanWsClosedManually && isUserInLanContext()) {
+        scheduleLanReconnect();
+      }
     };
+  }
+
+  function sendPendingJoinRequest() {
+    if (!pendingJoinRequest || currentRoom) return;
+    const { code, hostPeerIdHint, charId } = pendingJoinRequest;
+    if (mqttClient && mqttConnected) {
+      mqttClient.subscribe(`${TOPIC_PREFIX}/room/${code}`);
+    }
+    const savedToken = getStoredReconnectToken(code);
+    sendSignalingOnly(hostPeerIdHint || '*', {
+      type: 'join_req',
+      roomCode: code,
+      nickname: myNickname,
+      charId,
+      reconnectToken: savedToken || ''
+    }, code);
+  }
+
+  function clearPendingJoinRequest() {
+    if (pendingJoinTimer) {
+      clearTimeout(pendingJoinTimer);
+      pendingJoinTimer = null;
+    }
+    if (pendingJoinRequest && pendingJoinRequest.retryTimer) {
+      clearTimeout(pendingJoinRequest.retryTimer);
+    }
+    pendingJoinCode = null;
+    pendingJoinRequest = null;
+  }
+
+  function armPendingJoinTimeout(code, timeoutMs = 7500) {
+    if (pendingJoinTimer) clearTimeout(pendingJoinTimer);
+    pendingJoinTimer = setTimeout(() => {
+      if (pendingJoinCode === code && !currentRoom) {
+        clearPendingJoinRequest();
+        showNetToast(`⚠️ 未能连入房间 #${code}，请确认房间号正确且房间仍在线（等待中或有掉线可重连席位）。`);
+      }
+    }, timeoutMs);
   }
 
   // 初始化互联网 MQTT over WSS 信令 + 大厅频道
@@ -542,6 +788,10 @@
           if (currentRoom && currentRoom.roomCode) {
             mqttClient.subscribe(`${TOPIC_PREFIX}/room/${currentRoom.roomCode}`);
             if (isHost) broadcastRoomAnnouncement();
+          } else if (pendingJoinRequest && pendingJoinRequest.code) {
+            // 冷启动 WSS 握手刚就绪：立刻补发一次入房请求并顺延等待窗，消除海外握手 >1.1s 超时
+            sendPendingJoinRequest();
+            armPendingJoinTimeout(pendingJoinRequest.code, 5500);
           }
         }
         updateLobbyConnectionLabels();
@@ -581,7 +831,7 @@
     } catch (e) {
       return null;
     }
-    entry = { pc, dc: null, connected: false };
+    entry = { pc, dc: null, connected: false, pendingIceCandidates: [] };
     rtcPeers.set(remotePeerId, entry);
 
     const bindDataChannel = (dc) => {
@@ -623,6 +873,18 @@
     return entry;
   }
 
+  async function flushPendingIceCandidates(entry) {
+    if (!entry || !entry.pc || !entry.pc.remoteDescription || !Array.isArray(entry.pendingIceCandidates) || entry.pendingIceCandidates.length === 0) {
+      return;
+    }
+    const queued = entry.pendingIceCandidates.splice(0, entry.pendingIceCandidates.length);
+    for (const candidate of queued) {
+      try {
+        await entry.pc.addIceCandidate(new RTCIceCandidate(candidate));
+      } catch (e) {}
+    }
+  }
+
   async function handleRtcSignal(fromPeerId, payload) {
     if (typeof RTCPeerConnection === 'undefined') return;
     try {
@@ -630,6 +892,7 @@
         const entry = initiateWebRtcToPeer(fromPeerId, false);
         if (!entry) return;
         await entry.pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
+        await flushPendingIceCandidates(entry);
         const answer = await entry.pc.createAnswer();
         await entry.pc.setLocalDescription(answer);
         sendSignalingOnly(fromPeerId, { type: 'rtc_answer', sdp: entry.pc.localDescription });
@@ -637,11 +900,22 @@
         const entry = rtcPeers.get(fromPeerId);
         if (entry && entry.pc && entry.pc.signalingState === 'have-local-offer') {
           await entry.pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
+          await flushPendingIceCandidates(entry);
         }
       } else if (payload.type === 'rtc_ice' && payload.candidate) {
-        const entry = rtcPeers.get(fromPeerId);
+        let entry = rtcPeers.get(fromPeerId);
+        if (!entry) {
+          entry = initiateWebRtcToPeer(fromPeerId, false);
+        }
         if (entry && entry.pc) {
-          await entry.pc.addIceCandidate(new RTCIceCandidate(payload.candidate));
+          if (entry.pc.remoteDescription && entry.pc.remoteDescription.type) {
+            await entry.pc.addIceCandidate(new RTCIceCandidate(payload.candidate));
+          } else {
+            if (!Array.isArray(entry.pendingIceCandidates)) entry.pendingIceCandidates = [];
+            if (entry.pendingIceCandidates.length < 64) {
+              entry.pendingIceCandidates.push(payload.candidate);
+            }
+          }
         }
       }
     } catch (e) {}
@@ -687,24 +961,24 @@
     const frames = chunker.makeFrames(env);
     const rtc = rtcPeers.get(targetPeerId);
     const hasOpenDc = !!(rtc && rtc.dc && rtc.dc.readyState === 'open');
+    const isSameMachineBcPeer = !!(bcChannel && bcKnownPeers.has(targetPeerId));
 
     frames.forEach(raw => {
       let sentFast = false;
-      if (currentRoom && currentRoom.netType === 'lan') {
-        if (bcChannel) {
-          try { bcChannel.postMessage(raw); } catch (e) {}
-        }
-        if (lanWsConnected && lanWs && lanWs.readyState === WebSocket.OPEN) {
-          try { lanWs.send(raw); sentFast = true; } catch (e) {}
-        }
+      if (bcChannel && (isSameMachineBcPeer || (currentRoom && currentRoom.netType === 'lan'))) {
+        try {
+          bcChannel.postMessage(raw);
+          if (isSameMachineBcPeer) sentFast = true;
+        } catch (e) {}
+      }
+      if (currentRoom && currentRoom.netType === 'lan' && lanWsConnected && lanWs && lanWs.readyState === WebSocket.OPEN) {
+        try { lanWs.send(raw); sentFast = true; } catch (e) {}
       }
       if (hasOpenDc) {
         try { rtc.dc.send(raw); sentFast = true; } catch (e) {}
       }
-      // 若尚未建立 WebRTC DataChannel 或处于对称 NAT，自动通过 MQTT 点对点信箱保底送达（幂等去重不会重复执行）
+      // 若尚未命中同机 BroadcastChannel / LAN WS / WebRTC P2P 直连，则通过 MQTT 点对点信箱保底送达
       if (!sentFast && mqttConnected && mqttClient) {
-        mqttClient.publish(`${TOPIC_PREFIX}/peer/${targetPeerId}`, raw);
-      } else if (currentRoom && currentRoom.netType === 'lan' && !lanWsConnected && mqttConnected && mqttClient) {
         mqttClient.publish(`${TOPIC_PREFIX}/peer/${targetPeerId}`, raw);
       }
     });
@@ -797,14 +1071,16 @@
 
     // 5) 房主回复加入结果（客机处理，支持开局前入房与对局中掉线无感重连）
     if (p.type === 'join_ack') {
-      if (pendingJoinTimer) { clearTimeout(pendingJoinTimer); pendingJoinTimer = null; }
-      pendingJoinCode = null;
+      clearPendingJoinRequest();
       if (!p.ok) {
         showNetToast(`⚠️ 无法加入房间：${p.reason || '房间已满或已开局'}`);
         return;
       }
       isHost = false;
       currentRoom = p.room;
+      if (p.reconnectToken && currentRoom && currentRoom.roomCode) {
+        saveStoredReconnectToken(currentRoom.roomCode, p.reconnectToken);
+      }
       if (currentRoom && currentRoom.hostPeerId) {
         peerLastSeen.set(currentRoom.hostPeerId, Date.now());
       }
@@ -1047,24 +1323,55 @@
   }
 
   function handleGuestJoinRequest(guestPeerId, req) {
-    // 情况 A：对局已开始 -> 允许掉线玩家凭房间号无感重连、收回席位并拉取最新状态快照
+    // 情况 A：对局已开始 -> 仅允许原玩家凭 peerId / reconnectToken（或单掉线席位且昵称一致）认领席位，防陌生人劫持
     if (currentRoom.status === 'playing') {
       const reqNick = String(req.nickname || '').trim();
+      const reqToken = typeof req.reconnectToken === 'string' ? req.reconnectToken.trim() : '';
+      const reqTokenHash = reqToken ? hashReconnectToken(reqToken) : '';
       const offlineSeats = currentRoom.seats.filter(s => s && s.disconnected);
       let matchedSeat = null;
 
       if (offlineSeats.length > 0) {
-        // 优先级：1) 同 originalPeerId；2) 同昵称；3) 认领首个掉线空位
-        matchedSeat = offlineSeats.find(s => s.originalPeerId && s.originalPeerId === guestPeerId)
-          || (reqNick ? offlineSeats.find(s => (s.lastNickname && s.lastNickname.toLowerCase() === reqNick.toLowerCase()) || (s.nickname && s.nickname.toLowerCase() === reqNick.toLowerCase())) : null)
-          || offlineSeats[0];
+        // 1) 强校验优先：匹配原 peerId
+        matchedSeat = offlineSeats.find(s => s.originalPeerId && s.originalPeerId === guestPeerId) || null;
+        // 2) 强校验次优：匹配房间下发过的 reconnectToken 哈希
+        if (!matchedSeat && reqTokenHash) {
+          matchedSeat = offlineSeats.find(s =>
+            (s.reconnectTokenHash && s.reconnectTokenHash === reqTokenHash) ||
+            (s.reconnectToken && s.reconnectToken === reqToken)
+          ) || null;
+        }
+        // 3) 温和兼容：仅当房内恰好只剩这 1 个掉线席位且昵称完全一致时允许认领（严禁任意陌生人凭 6 位房码抢占）
+        if (!matchedSeat && offlineSeats.length === 1 && reqNick) {
+          const onlySeat = offlineSeats[0];
+          const lastN = (onlySeat.lastNickname || '').trim().toLowerCase();
+          const curN = (onlySeat.nickname || '').trim().toLowerCase();
+          const reqLower = reqNick.toLowerCase();
+          if ((lastN && lastN === reqLower) || (curN && curN === reqLower)) {
+            matchedSeat = onlySeat;
+          }
+        }
       } else {
-        // 兼容静默刷新：心跳尚未超时前同 peerId 直接重连回原席位
-        matchedSeat = currentRoom.seats.find(s => s && s.occupied && !s.isAI && s.peerId === guestPeerId) || null;
+        // 兼容静默刷新：心跳尚未超时前同 peerId 或同 reconnectToken 直接重连回原席位
+        matchedSeat = currentRoom.seats.find(s =>
+          s && s.occupied && !s.isAI && (
+            s.peerId === guestPeerId ||
+            (reqTokenHash && (
+              (s.reconnectTokenHash && s.reconnectTokenHash === reqTokenHash) ||
+              (s.reconnectToken && s.reconnectToken === reqToken)
+            ))
+          )
+        ) || null;
       }
 
       if (!matchedSeat) {
-        sendSignalingOnly(guestPeerId, { type: 'join_ack', ok: false, reason: '该房间对局已经开始且暂无掉线席位可重连' });
+        sendSignalingOnly(guestPeerId, {
+          type: 'join_ack',
+          ok: false,
+          reason: offlineSeats.length > 0
+            ? '重连校验未通过：仅允许原玩家凭重连凭证或一致身份认领对应掉线席位'
+            : '该房间对局已经开始且暂无掉线席位可重连'
+        });
         return;
       }
 
@@ -1072,6 +1379,7 @@
         ? reqNick.slice(0, 12)
         : (matchedSeat.lastNickname || matchedSeat.nickname || `${matchedSeat.seatIdx + 1}P`);
 
+      const refreshedToken = generateReconnectToken();
       matchedSeat.occupied = true;
       matchedSeat.disconnected = false;
       matchedSeat.aiControlled = false;
@@ -1079,6 +1387,8 @@
       matchedSeat.isAI = false;
       matchedSeat.peerId = guestPeerId;
       matchedSeat.originalPeerId = guestPeerId;
+      matchedSeat.reconnectTokenHash = hashReconnectToken(refreshedToken);
+      hostSeatRawTokens.set(matchedSeat.seatIdx, refreshedToken);
       matchedSeat.nickname = restoredNick;
       matchedSeat.lastNickname = restoredNick;
       matchedSeat.ready = true;
@@ -1102,6 +1412,7 @@
         ok: true,
         reconnected: true,
         seatIdx: matchedSeat.seatIdx,
+        reconnectToken: refreshedToken,
         room: currentRoom,
         matchSeed: currentMatchSeed,
         rngState: MatchRNG.getState(),
@@ -1130,6 +1441,7 @@
       return;
     }
     let existing = currentRoom.seats.find(s => s.peerId === guestPeerId);
+    let issuedToken = existing ? (hostSeatRawTokens.get(existing.seatIdx) || '') : '';
     if (!existing) {
       const freeSeat = currentRoom.seats.find(s => !s.occupied);
       if (!freeSeat) {
@@ -1144,6 +1456,7 @@
         if (unused) assignedChar = unused.id;
       }
       const cleanNick = (req.nickname || '玩家').slice(0, 12);
+      issuedToken = generateReconnectToken();
       freeSeat.occupied = true;
       freeSeat.isAI = false;
       freeSeat.aiTakeover = false;
@@ -1151,6 +1464,8 @@
       freeSeat.aiControlled = false;
       freeSeat.peerId = guestPeerId;
       freeSeat.originalPeerId = guestPeerId;
+      freeSeat.reconnectTokenHash = hashReconnectToken(issuedToken);
+      hostSeatRawTokens.set(freeSeat.seatIdx, issuedToken);
       freeSeat.nickname = cleanNick;
       freeSeat.lastNickname = cleanNick;
       freeSeat.charId = assignedChar;
@@ -1159,10 +1474,14 @@
       freeSeat.disconnectedAt = 0;
       existing = freeSeat;
       appendRoomChatLine('系统', `🎉 【${freeSeat.nickname}】加入了房间（${freeSeat.seatIdx + 1}P 席位）！`);
+    } else if (!issuedToken) {
+      issuedToken = generateReconnectToken();
+      existing.reconnectTokenHash = hashReconnectToken(issuedToken);
+      hostSeatRawTokens.set(existing.seatIdx, issuedToken);
     }
 
     peerLastSeen.set(guestPeerId, Date.now());
-    sendSignalingOnly(guestPeerId, { type: 'join_ack', ok: true, room: currentRoom });
+    sendSignalingOnly(guestPeerId, { type: 'join_ack', ok: true, room: currentRoom, reconnectToken: issuedToken });
     // 发起 WebRTC P2P 直连握手
     initiateWebRtcToPeer(guestPeerId, true);
     syncRoomStateToAll();
@@ -1627,6 +1946,8 @@
     seat.aiControlled = false;
     seat.peerId = null;
     seat.originalPeerId = null;
+    seat.reconnectTokenHash = null;
+    hostSeatRawTokens.delete(seat.seatIdx);
     seat.lastNickname = '';
     seat.disconnectedAt = 0;
     seat.nickname = 'AI 智能补位';
@@ -1711,14 +2032,22 @@
   }
 
   function upsertDiscoveredRoom(kind, card, viaTag = '') {
-    if (!card || !card.roomCode || card.status !== 'waiting') return;
-    card._seenAt = Date.now();
-    if (viaTag) card._via = viaTag;
+    if (!card || card.status !== 'waiting') return;
+    const safeCode = sanitizeRoomCode(card.roomCode);
+    if (!safeCode) return;
+    const safeCard = Object.assign({}, card, {
+      roomCode: safeCode,
+      hostPeerId: sanitizePeerId(card.hostPeerId),
+      humanCount: Math.max(1, Math.min(8, parseInt(card.humanCount, 10) || 1)),
+      maxSeats: Math.max(2, Math.min(8, parseInt(card.maxSeats, 10) || 4)),
+      _seenAt: Date.now()
+    });
+    if (viaTag) safeCard._via = viaTag;
     if (kind === 'lan') {
-      discoveredLanRooms.set(card.roomCode, card);
+      discoveredLanRooms.set(safeCode, safeCard);
       renderLanLobbyList();
     } else {
-      discoveredOnlineRooms.set(card.roomCode, card);
+      discoveredOnlineRooms.set(safeCode, safeCard);
       renderOnlineLobbyList();
     }
   }
@@ -1817,7 +2146,7 @@
     initBroadcastChannel();
     if (netType === 'lan') {
       if (!lanWsConnected) {
-        const defaultEp = (window.location.protocol.startsWith('http') && window.location.host) ? window.location.host : '127.0.0.1:7777';
+        const defaultEp = resolveDefaultLanEndpoint();
         connectLanServer(defaultEp, true);
       }
       ensureMqttConnected();
@@ -1834,6 +2163,7 @@
     const hero = window.CharacterAppearance ? window.CharacterAppearance.getSelected() : { id: 'char1', name: 'Echo' };
     const cfg = collectWizardRules(mode);
     const roomCode = String(Math.floor(100000 + Math.random() * 900000));
+    const hostReconnectToken = generateReconnectToken();
     const roomName = (nameInp && nameInp.value.trim())
       ? nameInp.value.trim().slice(0, 24)
       : `${myNickname}的${mode === 'tycoon' ? '机械大亨' : (mode === 'gomoku' ? '星轨五子棋' : '飞行棋')}房`;
@@ -1852,6 +2182,7 @@
           aiControlled: false,
           peerId: myPeerId,
           originalPeerId: myPeerId,
+          reconnectTokenHash: hashReconnectToken(hostReconnectToken),
           nickname: myNickname,
           lastNickname: myNickname,
           disconnectedAt: 0,
@@ -1871,6 +2202,7 @@
           aiControlled: false,
           peerId: null,
           originalPeerId: null,
+          reconnectTokenHash: null,
           nickname: mode === 'gomoku' ? '等待玩家加入...' : 'AI 智能补位 (可加入)',
           lastNickname: '',
           disconnectedAt: 0,
@@ -1884,6 +2216,9 @@
 
     leaveCurrentRoom(true);
     isHost = true;
+    hostSeatRawTokens.clear();
+    hostSeatRawTokens.set(0, hostReconnectToken);
+    saveStoredReconnectToken(roomCode, hostReconnectToken);
     currentRoom = {
       roomCode,
       roomName,
@@ -1911,16 +2246,18 @@
   }
 
   function joinRoomByCode(rawCode, netTypeHint = 'online', hostPeerIdHint = null) {
-    const code = String(rawCode || '').trim().replace(/\s+/g, '');
+    const code = sanitizeRoomCode(rawCode);
     if (!code) {
       showNetToast('⚠️ 请输入有效的 6 位房间号！');
       return;
     }
+    const safeHostPeerId = sanitizePeerId(hostPeerIdHint) || null;
+    const safeNetType = netTypeHint === 'lan' ? 'lan' : 'online';
     initBroadcastChannel();
-    if (netTypeHint === 'lan') {
+    if (safeNetType === 'lan') {
       if (!lanWsConnected) {
         const epInp = document.getElementById('inp-lan-ip-endpoint');
-        const ep = (epInp && epInp.value.trim()) ? epInp.value.trim() : lanHostEndpoint;
+        const ep = (epInp && epInp.value.trim()) ? epInp.value.trim() : resolveDefaultLanEndpoint();
         connectLanServer(ep, true);
       }
       ensureMqttConnected();
@@ -1928,44 +2265,37 @@
       ensureMqttConnected();
     }
 
-    const nickEl = document.getElementById(netTypeHint === 'lan' ? 'inp-lan-nickname' : 'inp-online-nickname');
+    const nickEl = document.getElementById(safeNetType === 'lan' ? 'inp-lan-nickname' : 'inp-online-nickname');
     if (nickEl && nickEl.value.trim()) {
       setNickname(nickEl.value.trim());
     }
     const myChar = window.CharacterAppearance ? window.CharacterAppearance.getSelected().id : 'char1';
 
+    clearPendingJoinRequest();
     pendingJoinCode = code;
-    if (pendingJoinTimer) clearTimeout(pendingJoinTimer);
+    pendingJoinRequest = {
+      code,
+      netTypeHint: safeNetType,
+      hostPeerIdHint: safeHostPeerId,
+      charId: myChar,
+      retryTimer: null
+    };
     showNetToast(`🔌 正在连接房间 #${code} ...`);
 
-    const sendReq = () => {
-      if (mqttClient && mqttConnected) {
-        mqttClient.subscribe(`${TOPIC_PREFIX}/room/${code}`);
+    sendPendingJoinRequest();
+    // 1.1秒后若尚未进房补发一次握手，同时在 MQTT onStatusChange(true) / lanWs.onopen 就绪时也会立刻补发
+    pendingJoinRequest.retryTimer = setTimeout(() => {
+      if (pendingJoinRequest && pendingJoinRequest.code === code && !currentRoom) {
+        sendPendingJoinRequest();
       }
-      sendSignalingOnly(hostPeerIdHint || '*', {
-        type: 'join_req',
-        roomCode: code,
-        nickname: myNickname,
-        charId: myChar
-      }, code);
-    };
-
-    sendReq();
-    // 1.1秒后若信令刚连上自动补发一次握手，提高冷启动首连成功率
-    setTimeout(() => {
-      if (pendingJoinCode === code && !currentRoom) sendReq();
     }, 1100);
 
-    pendingJoinTimer = setTimeout(() => {
-      if (pendingJoinCode === code && !currentRoom) {
-        pendingJoinCode = null;
-        showNetToast(`⚠️ 未能连入房间 #${code}，请确认房间号正确且房间仍在线（等待中或有掉线可重连席位）。`);
-      }
-    }, 6500);
+    armPendingJoinTimeout(code, 7500);
   }
 
   function leaveCurrentRoom(silent = false) {
     stopRoomHeartbeat();
+    clearPendingJoinRequest();
     if (currentRoom) {
       const oldCode = currentRoom.roomCode;
       const oldNet = currentRoom.netType;
@@ -1984,10 +2314,14 @@
       }
     }
     closeAllRtcPeers();
+    hostSeatRawTokens.clear();
     currentRoom = null;
     isHost = false;
     currentMatchSeed = 0;
     lastCustomMapProject = null;
+    if (!isUserInLanContext()) {
+      cancelLanReconnectTimer();
+    }
     MatchRNG.disable();
     resetPauseStateSilent();
     closeModalSafe('modal-multiplayer-room');
@@ -2237,7 +2571,10 @@
     if (connectCustomIp && ipInp && ipInp.value.trim()) {
       connectLanServer(ipInp.value.trim(), false);
     } else if (!lanWsConnected) {
-      const defaultEp = (window.location.protocol.startsWith('http') && window.location.host) ? window.location.host : lanHostEndpoint;
+      const defaultEp = resolveDefaultLanEndpoint();
+      if (ipInp && (!ipInp.value.trim() || ipInp.value.trim() === '127.0.0.1:7777')) {
+        ipInp.value = defaultEp;
+      }
       connectLanServer(defaultEp, true);
     } else if (lanWs && lanWs.readyState === WebSocket.OPEN) {
       lanWs.send(JSON.stringify({ sys: 'list_rooms' }));
@@ -2258,11 +2595,30 @@
     renderLanLobbyList();
   }
 
+  function ensureLobbyJoinDelegation(container, netType) {
+    if (!container || container.dataset.zllJoinDelegated === '1') return;
+    container.dataset.zllJoinDelegated = '1';
+    container.addEventListener('click', (ev) => {
+      const btn = ev.target && ev.target.closest ? ev.target.closest('button[data-join-room-code]') : null;
+      if (!btn || !container.contains(btn)) return;
+      const code = sanitizeRoomCode(btn.getAttribute('data-join-room-code'));
+      const hostId = sanitizePeerId(btn.getAttribute('data-join-host-peer'));
+      if (!code) {
+        showNetToast('⚠️ 房间号格式无效，已拦截异常入房请求。');
+        return;
+      }
+      joinRoomByCode(code, netType, hostId || null);
+    });
+  }
+
   function renderOnlineLobbyList() {
     const tbody = document.getElementById('online-lobby-tbody');
     if (!tbody) return;
+    ensureLobbyJoinDelegation(tbody, 'online');
     const now = Date.now();
-    const list = Array.from(discoveredOnlineRooms.values()).filter(r => now - (r._seenAt || 0) <= 16000);
+    const list = Array.from(discoveredOnlineRooms.values()).filter(r =>
+      r && now - (r._seenAt || 0) <= 16000 && sanitizeRoomCode(r.roomCode)
+    );
     if (list.length === 0) {
       tbody.innerHTML = `<tr><td colspan="5" style="padding:28px 12px; text-align:center; color:#78716C; font-weight:700;">
         🌐 当前暂无公开等待中的房间<br>
@@ -2270,27 +2626,36 @@
       </td></tr>`;
       return;
     }
-    tbody.innerHTML = list.map(r => `
+    tbody.innerHTML = list.map(r => {
+      const safeCode = sanitizeRoomCode(r.roomCode);
+      const safeHostId = sanitizePeerId(r.hostPeerId);
+      const safeHumans = Math.max(1, Math.min(8, parseInt(r.humanCount, 10) || 1));
+      const safeMaxSeats = Math.max(2, Math.min(8, parseInt(r.maxSeats, 10) || 4));
+      return `
       <tr style="border-bottom: 1px solid rgba(148,163,184,0.2);">
         <td style="padding: 10px 8px;">
-          <div class="night-text-main" style="font-weight: 900; font-size: 13px;">${escapeHtml(r.roomName)} <span style="font-family:monospace; font-size:11px; color:#D97706;">#${escapeHtml(r.roomCode)}</span></div>
+          <div class="night-text-main" style="font-weight: 900; font-size: 13px;">${escapeHtml(r.roomName)} <span style="font-family:monospace; font-size:11px; color:#D97706;">#${escapeHtml(safeCode)}</span></div>
           <div class="night-subtext" style="font-size: 10px; color: #78716C;">房主: ${escapeHtml(r.hostName || '玩家')} • ${escapeHtml(r.ruleSummary || '')}</div>
         </td>
         <td style="padding: 10px 8px; color: #D97706; font-weight: 800;">${escapeHtml(r.modeLabel || '')}</td>
-        <td style="padding: 10px 8px; font-weight: 800;">${r.humanCount || 1} / ${r.maxSeats || 4}</td>
+        <td style="padding: 10px 8px; font-weight: 800;">${safeHumans} / ${safeMaxSeats}</td>
         <td style="padding: 10px 8px; color: #10B981; font-family: monospace; font-weight: 800;">P2P直连</td>
         <td style="padding: 10px 8px; text-align: right;">
-          <button onclick="MultiplayerApp.joinRoomByCode('${escapeHtml(r.roomCode)}', 'online', '${escapeHtml(r.hostPeerId || '')}')" class="primary-gold-btn" style="padding: 5px 14px; font-size: 11px;">加入房间</button>
+          <button type="button" data-join-room-code="${escapeHtml(safeCode)}" data-join-host-peer="${escapeHtml(safeHostId)}" class="primary-gold-btn" style="padding: 5px 14px; font-size: 11px;">加入房间</button>
         </td>
       </tr>
-    `).join('');
+    `;
+    }).join('');
   }
 
   function renderLanLobbyList() {
     const box = document.getElementById('lan-lobby-room-list');
     if (!box) return;
+    ensureLobbyJoinDelegation(box, 'lan');
     const now = Date.now();
-    const list = Array.from(discoveredLanRooms.values()).filter(r => now - (r._seenAt || 0) <= 16000);
+    const list = Array.from(discoveredLanRooms.values()).filter(r =>
+      r && now - (r._seenAt || 0) <= 16000 && sanitizeRoomCode(r.roomCode)
+    );
     if (list.length === 0) {
       box.innerHTML = `<div class="night-card-bg" style="padding:22px 16px; border-radius:14px; border:1px dashed rgba(217,119,6,0.4); text-align:center; color:#78716C; font-size:12px; line-height:1.6;">
         📶 <b>正在监听同一 WiFi / 本机局域网广播...</b><br>
@@ -2299,22 +2664,28 @@
       </div>`;
       return;
     }
-    box.innerHTML = list.map(r => `
+    box.innerHTML = list.map(r => {
+      const safeCode = sanitizeRoomCode(r.roomCode);
+      const safeHostId = sanitizePeerId(r.hostPeerId);
+      const safeHumans = Math.max(1, Math.min(8, parseInt(r.humanCount, 10) || 1));
+      const safeMaxSeats = Math.max(2, Math.min(8, parseInt(r.maxSeats, 10) || 4));
+      return `
       <div class="menu-card-btn" style="padding: 12px 14px; margin-bottom: 8px;">
         <div style="display: flex; align-items: center; gap: 12px;">
           <span style="font-size: 24px;">${r.mode === 'tycoon' ? '⚙️' : (r.mode === 'gomoku' ? '✨' : '✈️')}</span>
           <div>
             <div class="night-text-main" style="font-size: 14px; font-weight: 900; color: #292524;">
-              ${escapeHtml(r.roomName)} <span style="font-family:monospace; color:#EA580C;">#${escapeHtml(r.roomCode)}</span>
+              ${escapeHtml(r.roomName)} <span style="font-family:monospace; color:#EA580C;">#${escapeHtml(safeCode)}</span>
             </div>
             <div class="night-subtext" style="font-size: 11px; color: #78716C;">
-              ${escapeHtml(r.modeLabel || '')} • 人数 ${r.humanCount || 1}/${r.maxSeats || 4} • ${escapeHtml(r.ruleSummary || '')}
+              ${escapeHtml(r.modeLabel || '')} • 人数 ${safeHumans}/${safeMaxSeats} • ${escapeHtml(r.ruleSummary || '')}
             </div>
           </div>
         </div>
-        <button onclick="MultiplayerApp.joinRoomByCode('${escapeHtml(r.roomCode)}', 'lan', '${escapeHtml(r.hostPeerId || '')}')" class="primary-gold-btn" style="padding: 6px 14px; font-size: 12px; white-space:nowrap;">直连加入</button>
+        <button type="button" data-join-room-code="${escapeHtml(safeCode)}" data-join-host-peer="${escapeHtml(safeHostId)}" class="primary-gold-btn" style="padding: 6px 14px; font-size: 12px; white-space:nowrap;">直连加入</button>
       </div>
-    `).join('');
+    `;
+    }).join('');
   }
 
   function openWaitingRoomModal() {
@@ -2356,10 +2727,26 @@
     }
 
     if (seatsEl) {
+      if (seatsEl.dataset.zllSeatDelegated !== '1') {
+        seatsEl.dataset.zllSeatDelegated = '1';
+        seatsEl.addEventListener('click', (ev) => {
+          const kickBtn = ev.target && ev.target.closest ? ev.target.closest('button[data-kick-seat]') : null;
+          if (kickBtn && seatsEl.contains(kickBtn)) {
+            const idx = parseInt(kickBtn.getAttribute('data-kick-seat'), 10);
+            if (!Number.isNaN(idx) && idx > 0) hostKickSeat(idx);
+            return;
+          }
+          const charBtn = ev.target && ev.target.closest ? ev.target.closest('button[data-open-char-modal]') : null;
+          if (charBtn && seatsEl.contains(charBtn) && window.CharacterAppearance && typeof window.CharacterAppearance.openModal === 'function') {
+            window.CharacterAppearance.openModal();
+          }
+        });
+      }
       const roster = window.GLOBAL_CHIBI_ROSTER || [];
       seatsEl.innerHTML = currentRoom.seats.map(s => {
         const ch = roster.find(c => c.id === s.charId) || roster[0] || { name: '角色', title: '', avatar: 'assets/characters/char1_avatar.png', color: '#9333EA' };
         const isMe = (s.occupied && s.peerId === myPeerId);
+        const safeSeatIdx = Math.max(0, parseInt(s.seatIdx, 10) || 0);
         const rtc = s.peerId ? rtcPeers.get(s.peerId) : null;
         const p2pTag = (rtc && rtc.connected) ? '⚡P2P' : '';
         let statusPill = '';
@@ -2375,17 +2762,17 @@
 
         const actionBtns = [];
         if (isMe) {
-          actionBtns.push(`<button type="button" onclick="CharacterAppearance.openModal()" class="primary-gold-btn" style="padding:4px 10px; font-size:11px; background:linear-gradient(135deg,#9333EA,#7E22CE); border-color:#D8B4FE; color:#FFF;">👤 更换人物</button>`);
+          actionBtns.push(`<button type="button" data-open-char-modal="1" class="primary-gold-btn" style="padding:4px 10px; font-size:11px; background:linear-gradient(135deg,#9333EA,#7E22CE); border-color:#D8B4FE; color:#FFF;">👤 更换人物</button>`);
         } else if (isHost && s.occupied && !s.isHost) {
-          actionBtns.push(`<button type="button" onclick="MultiplayerApp.hostKickSeat(${s.seatIdx})" class="glass-btn" style="padding:3px 8px; font-size:10px; color:#DC2626;">移出</button>`);
+          actionBtns.push(`<button type="button" data-kick-seat="${safeSeatIdx}" class="glass-btn" style="padding:3px 8px; font-size:10px; color:#DC2626;">移出</button>`);
         }
 
         return `<div class="night-card-bg" style="padding:10px 12px; border-radius:12px; background:${isMe ? 'linear-gradient(135deg,rgba(250,245,255,0.95),rgba(254,243,199,0.85))' : '#F8F5EE'}; border:1.5px solid ${isMe ? '#9333EA' : (s.occupied ? '#F59E0B' : 'rgba(148,163,184,0.35)')}; display:flex; align-items:center; justify-content:space-between; gap:10px;">
           <div style="display:flex; align-items:center; gap:10px; min-width:0;">
-            <img src="${ch.avatar}" alt="${ch.name}" style="width:42px; height:42px; border-radius:10px; object-fit:contain; background:#FFF; border:1.5px solid ${ch.color || '#9333EA'}; flex-shrink:0; opacity:${s.occupied ? '1' : '0.65'};">
+            <img src="${escapeHtml(ch.avatar)}" alt="${escapeHtml(ch.name)}" style="width:42px; height:42px; border-radius:10px; object-fit:contain; background:#FFF; border:1.5px solid ${escapeHtml(ch.color || '#9333EA')}; flex-shrink:0; opacity:${s.occupied ? '1' : '0.65'};">
             <div style="min-width:0;">
               <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                <span style="font-size:11px; font-weight:900; color:#B45309;">${s.seatIdx + 1}P</span>
+                <span style="font-size:11px; font-weight:900; color:#B45309;">${safeSeatIdx + 1}P</span>
                 <span class="night-text-main" style="font-size:13px; font-weight:900; color:#1C1917;">${escapeHtml(s.nickname)}${isMe ? ' (你)' : ''}</span>
                 ${statusPill}
               </div>
@@ -2448,6 +2835,30 @@
     }
   }
 
+  function applyInGameNetPillDockPosition(pill) {
+    if (!pill || !currentRoom) return;
+    // 层级严格固定在 z-index: 60（低于通用模态框 z-index: 100），且按三款游戏真实 HUD 空白区自动避让
+    pill.style.zIndex = '60';
+    pill.style.left = '50%';
+    pill.style.right = 'auto';
+    pill.style.transform = 'translateX(-50%)';
+    if (currentRoom.mode === 'tycoon') {
+      // 机械大亨：底部居中被扇形道具手牌槽(.cyber-hand-stage)占用，停靠在顶部次级留白（FPS 胶囊 + 赛博日历下方）
+      const calDock = document.querySelector('.cyber-calendar-dock');
+      const calVisible = !!(calDock && calDock.style.display !== 'none' && !calDock.classList.contains('hidden'));
+      pill.style.top = calVisible ? '92px' : '54px';
+      pill.style.bottom = 'auto';
+    } else if (currentRoom.mode === 'gomoku') {
+      // 星轨五子棋：左下角为坐标条(.gm2-corner-coord)，底部居中为对局战报 Toast，停靠在顶部中央双阵营卡之间的留白区（FPS 下方）
+      pill.style.top = '54px';
+      pill.style.bottom = 'auto';
+    } else {
+      // 日夜飞行棋：左下角为主角卡(.aero-hero-zone)，右下角为掷骰台(.aero-action-hub)，底部居中彻底留空
+      pill.style.top = 'auto';
+      pill.style.bottom = '12px';
+    }
+  }
+
   function updateInGameNetBadge() {
     let pill = document.getElementById('zll-ingame-net-pill');
     if (!currentRoom || currentRoom.status !== 'playing') {
@@ -2457,9 +2868,10 @@
     if (!pill) {
       pill = document.createElement('div');
       pill.id = 'zll-ingame-net-pill';
-      pill.style.cssText = 'position:fixed; bottom:12px; left:14px; z-index:900; background:rgba(15,23,42,0.88); color:#E2E8F0; border:1px solid rgba(245,158,11,0.45); border-radius:999px; padding:4px 8px 4px 12px; font-size:11px; font-weight:800; display:flex; align-items:center; gap:8px; pointer-events:auto; backdrop-filter:blur(12px); box-shadow:0 8px 24px rgba(0,0,0,0.42);';
+      pill.style.cssText = 'position:fixed; bottom:12px; left:50%; transform:translateX(-50%); z-index:60; background:rgba(15,23,42,0.86); color:#E2E8F0; border:1px solid rgba(245,158,11,0.45); border-radius:999px; padding:3px 7px 3px 11px; font-size:11px; font-weight:800; display:flex; align-items:center; gap:7px; white-space:nowrap; max-width:calc(100vw - 32px); pointer-events:auto; backdrop-filter:blur(12px); box-shadow:0 8px 24px rgba(0,0,0,0.42);';
       document.body.appendChild(pill);
     }
+    applyInGameNetPillDockPosition(pill);
     pill.classList.remove('hidden');
     const mySeat = getMySeat();
     const p2pCnt = Array.from(rtcPeers.values()).filter(x => x.connected).length;
@@ -2511,9 +2923,10 @@
     if (!banner) {
       banner = document.createElement('div');
       banner.id = 'zll-offline-banner';
-      banner.style.cssText = 'position:fixed; top:68px; left:50%; transform:translateX(-50%); z-index:9100; max-width:min(92vw, 720px); background:linear-gradient(135deg, rgba(15,23,42,0.92), rgba(30,27,20,0.92)); color:#F8FAFC; border:1.5px solid rgba(245,158,11,0.62); border-radius:14px; padding:9px 14px; box-shadow:0 14px 36px rgba(0,0,0,0.48), 0 0 0 1px rgba(253,224,71,0.12) inset; backdrop-filter:blur(14px); display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap; font-size:12px; font-weight:800;';
+      banner.style.cssText = 'position:fixed; top:68px; left:50%; transform:translateX(-50%); z-index:70; max-width:min(92vw, 720px); background:linear-gradient(135deg, rgba(15,23,42,0.92), rgba(30,27,20,0.92)); color:#F8FAFC; border:1.5px solid rgba(245,158,11,0.62); border-radius:14px; padding:9px 14px; box-shadow:0 14px 36px rgba(0,0,0,0.48), 0 0 0 1px rgba(253,224,71,0.12) inset; backdrop-filter:blur(14px); display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap; font-size:12px; font-weight:800;';
       document.body.appendChild(banner);
     }
+    banner.style.top = currentRoom.mode === 'tycoon' ? '128px' : (currentRoom.mode === 'gomoku' ? '92px' : '68px');
     banner.style.display = 'flex';
     const names = offlineList.map(s => s.nickname).join('、');
     banner.innerHTML =
@@ -2607,8 +3020,9 @@
       `</div>` +
       reconnectedTipHtml +
       `<div style="display:flex; flex-direction:column; gap:7px; margin-bottom:18px; max-height:220px; overflow-y:auto;">${seatRowsHtml}</div>` +
-      `<div style="display:flex; justify-content:center;">` +
-      `<button type="button" id="zll-pause-resume-btn" style="width:100%; border:1.5px solid #FDE047; background:linear-gradient(135deg,#F59E0B,#D97706); color:#1C1917; border-radius:12px; padding:11px 18px; font-size:14px; font-weight:900; cursor:pointer; box-shadow:0 8px 24px rgba(245,158,11,0.35);">▶️ 恢复对局</button>` +
+      `<div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">` +
+      `<button type="button" id="zll-pause-resume-btn" style="flex:1 1 180px; border:1.5px solid #FDE047; background:linear-gradient(135deg,#F59E0B,#D97706); color:#1C1917; border-radius:12px; padding:11px 16px; font-size:14px; font-weight:900; cursor:pointer; box-shadow:0 8px 24px rgba(245,158,11,0.35);">▶️ 恢复对局</button>` +
+      `<button type="button" id="zll-pause-exit-btn" style="flex:1 1 160px; border:1.5px solid rgba(248,113,113,0.65); background:rgba(220,38,38,0.22); color:#FCA5A5; border-radius:12px; padding:11px 16px; font-size:13px; font-weight:900; cursor:pointer;">🚪 退出房间 / 返回大厅</button>` +
       `</div>` +
       `</div>`;
 
@@ -2616,6 +3030,39 @@
     if (copyBtn) copyBtn.onclick = () => copyRoomCode();
     const resumeBtn = document.getElementById('zll-pause-resume-btn');
     if (resumeBtn) resumeBtn.onclick = () => requestPause(false, '玩家恢复对局');
+    const exitBtn = document.getElementById('zll-pause-exit-btn');
+    if (exitBtn) {
+      exitBtn.onclick = () => {
+        if (!confirm('确定要退出当前联机房间并返回大厅吗？')) return;
+        exitRoomAndBackToMenu();
+      };
+    }
+  }
+
+  function exitRoomAndBackToMenu() {
+    const mode = currentRoom ? currentRoom.mode : null;
+    leaveCurrentRoom(false);
+    try {
+      if (typeof window.backToMenu === 'function') {
+        window.backToMenu();
+        return;
+      }
+      if (mode === 'gomoku' && window.GomokuApp && typeof window.GomokuApp.exitToMenu === 'function') {
+        window.GomokuApp.exitToMenu();
+        return;
+      }
+      if (mode === 'tycoon' && window.TycoonApp && typeof window.TycoonApp.exitToMenu === 'function') {
+        window.TycoonApp.exitToMenu();
+        return;
+      }
+      if (mode === 'aero' && typeof window.returnToMainMenu === 'function') {
+        window.returnToMainMenu();
+        return;
+      }
+    } catch (e) {
+      console.warn('[MultiplayerApp] exitRoomAndBackToMenu error:', e);
+    }
+    exitAnyGameToMainMenu();
   }
 
   function exitAnyGameToMainMenu() {
@@ -2674,6 +3121,8 @@
     });
     const bInp = document.getElementById('inp-custom-wss-broker');
     if (bInp && customBrokerUrl) bInp.value = customBrokerUrl;
+    const lanIpInp = document.getElementById('inp-lan-ip-endpoint');
+    if (lanIpInp && lanHostEndpoint) lanIpInp.value = lanHostEndpoint;
   });
 
   window.MultiplayerApp = {

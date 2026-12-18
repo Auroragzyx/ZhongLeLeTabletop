@@ -149,19 +149,37 @@
         }
       }
 
+      function hasValidCoreState(base, mode) {
+        if (!base || typeof base !== 'object' || Array.isArray(base)) return false;
+        var keys = Object.keys(base);
+        if (keys.length === 0) return false;
+        var m = normalizeMode(mode || base.mode || base.gameMode);
+        if (m === 'tycoon') {
+          return Array.isArray(base.playersState) && base.playersState.length > 0;
+        }
+        if (m === 'gomoku') {
+          return (Array.isArray(base.grid) && base.grid.length > 0) || Array.isArray(base.moves);
+        }
+        if (m === 'aero') {
+          return !!(base.pieces && typeof base.pieces === 'object' && !Array.isArray(base.pieces) && Object.keys(base.pieces).length > 0);
+        }
+        return false;
+      }
+
       function normalizeLoadedRecord(raw, mode) {
-        if (!raw || typeof raw !== 'object') return null;
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
         if (raw.exists === false) return null;
         var base = (raw.data && typeof raw.data === 'object' && !Array.isArray(raw.data) && !raw.version)
           ? Object.assign({}, raw.data, {
               version: raw.version || 1,
               mode: raw.mode || mode,
-              savedAt: raw.savedAt || raw.data.savedAt || Date.now(),
+              savedAt: raw.savedAt || raw.data.savedAt || 0,
               summary: raw.summary || raw.data.summary || '进行中的对局存档'
             })
           : Object.assign({}, raw);
-        if (!base.savedAt) base.savedAt = Date.now();
-        if (!base.savedAtText) base.savedAtText = formatSaveTime(base.savedAt);
+        if (!hasValidCoreState(base, mode)) return null;
+        if (!base.savedAt || typeof base.savedAt !== 'number' || !isFinite(base.savedAt)) base.savedAt = 0;
+        if (!base.savedAtText) base.savedAtText = base.savedAt > 0 ? formatSaveTime(base.savedAt) : '已保存';
         if (!base.version) base.version = 1;
         if (!base.mode) base.mode = mode;
         if (!base.summary) base.summary = '进行中的对局存档';
@@ -181,12 +199,17 @@
           summary: (snapshot.summary && String(snapshot.summary).trim()) ? String(snapshot.summary).trim() : '进行中的对局存档'
         });
         var json = JSON.stringify(record);
+        var localOk = false;
+        var localErr = '';
         try {
           localStorage.setItem(LS_PREFIX + m, json);
+          localOk = true;
         } catch (e) {
+          localErr = (e && e.message) ? String(e.message) : 'localStorage 写入失败';
           console.warn('[GameSaveManager] localStorage 写入失败:', e);
         }
         var diskOk = false;
+        var diskErr = '';
         if (isLocalClientApi()) {
           try {
             var resp = await fetch('/api/saves/save_' + m, {
@@ -195,9 +218,20 @@
               body: json
             });
             diskOk = !!(resp && resp.ok);
+            if (!diskOk) diskErr = '磁盘存档接口返回异常 (' + (resp ? resp.status : 'unknown') + ')';
           } catch (e) {
+            diskErr = (e && e.message) ? String(e.message) : '磁盘存档接口不可达';
             // 非桌面客户端或接口离线时静默降级为 localStorage
           }
+        }
+        if (!localOk && !diskOk) {
+          return {
+            ok: false,
+            mode: m,
+            localOk: false,
+            diskOk: false,
+            error: localErr || diskErr || '本地存储与磁盘接口均写入失败'
+          };
         }
         try {
           if (typeof window.refreshLobbySaveBadge === 'function') window.refreshLobbySaveBadge();
@@ -209,6 +243,7 @@
           savedAtText: record.savedAtText,
           summary: record.summary,
           bytes: json.length,
+          localOk: localOk,
           diskOk: diskOk
         };
       }
@@ -216,17 +251,15 @@
       async function load(mode) {
         var m = normalizeMode(mode);
         if (!m) return null;
+        var diskRec = null;
+        var lsRec = null;
         if (isLocalClientApi()) {
           try {
             var resp = await fetch('/api/saves/save_' + m, { cache: 'no-store' });
             if (resp && resp.ok) {
               var parsed = await resp.json();
               if (parsed && parsed.exists !== false) {
-                var rec = normalizeLoadedRecord(parsed, m);
-                if (rec) {
-                  try { localStorage.setItem(LS_PREFIX + m, JSON.stringify(rec)); } catch (e) {}
-                  return rec;
-                }
+                diskRec = normalizeLoadedRecord(parsed, m);
               }
             }
           } catch (e) {
@@ -235,12 +268,27 @@
         }
         try {
           var rawStr = localStorage.getItem(LS_PREFIX + m);
-          if (!rawStr) return null;
-          var lsObj = JSON.parse(rawStr);
-          return normalizeLoadedRecord(lsObj, m);
+          if (rawStr) {
+            var lsObj = JSON.parse(rawStr);
+            lsRec = normalizeLoadedRecord(lsObj, m);
+          }
         } catch (e) {
-          return null;
+          lsRec = null;
         }
+        if (diskRec && lsRec) {
+          var diskTs = Number(diskRec.savedAt) || 0;
+          var lsTs = Number(lsRec.savedAt) || 0;
+          if (lsTs > diskTs) {
+            return lsRec;
+          }
+          try { localStorage.setItem(LS_PREFIX + m, JSON.stringify(diskRec)); } catch (e) {}
+          return diskRec;
+        }
+        if (diskRec) {
+          try { localStorage.setItem(LS_PREFIX + m, JSON.stringify(diskRec)); } catch (e) {}
+          return diskRec;
+        }
+        return lsRec;
       }
 
       async function listAll() {
@@ -3713,10 +3761,10 @@
               <div id="ed-decor-subfilters" class="hidden" style="display: flex; align-items: center; gap: 4px; flex-wrap: wrap;">
                 <button class="cs2-decor-sub-btn active" data-decor-cat="all" onclick="TycoonApp.editorSetDecorSubFilter('all')">全部(64)</button>
                 <button class="cs2-decor-sub-btn" data-decor-cat="platform" onclick="TycoonApp.editorSetDecorSubFilter('platform')">🧱 地台路台(23)</button>
-                <button class="cs2-decor-sub-btn" data-decor-cat="building" onclick="TycoonApp.editorSetDecorSubFilter('building')">🏯 建筑塔桥(11)</button>
+                <button class="cs2-decor-sub-btn" data-decor-cat="building" onclick="TycoonApp.editorSetDecorSubFilter('building')">🏯 建筑塔桥(12)</button>
                 <button class="cs2-decor-sub-btn" data-decor-cat="statue" onclick="TycoonApp.editorSetDecorSubFilter('statue')">⛲ 雕塑喷泉(8)</button>
                 <button class="cs2-decor-sub-btn" data-decor-cat="cloud" onclick="TycoonApp.editorSetDecorSubFilter('cloud')">☁️ 云朵彩虹(10)</button>
-                <button class="cs2-decor-sub-btn" data-decor-cat="street" onclick="TycoonApp.editorSetDecorSubFilter('street')">🚦 街具载具(12)</button>
+                <button class="cs2-decor-sub-btn" data-decor-cat="street" onclick="TycoonApp.editorSetDecorSubFilter('street')">🚦 街具载具(11)</button>
               </div>
             </div>
 
@@ -5511,14 +5559,30 @@
     // =========================================================================
     let audioCtx = null;
     let masterGainScale = 0.8;
+    let audioUserGestureUnlocked = false;
+    (function bindAudioGestureUnlock() {
+      const unlock = () => {
+        audioUserGestureUnlocked = true;
+        try {
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+          }
+        } catch (e) {}
+      };
+      ['pointerdown', 'keydown', 'touchstart'].forEach(evt => {
+        window.addEventListener(evt, unlock, { capture: true, passive: true, once: true });
+      });
+    })();
 
     function getAudioContext() {
       try {
+        if (!audioUserGestureUnlocked && !audioCtx) return null;
         if (!audioCtx) {
           const AC = window.AudioContext || window.webkitAudioContext;
           if (AC) audioCtx = new AC();
         }
         if (audioCtx && audioCtx.state === 'suspended') {
+          if (!audioUserGestureUnlocked) return null;
           audioCtx.resume().catch(() => {});
         }
         return audioCtx;
@@ -5527,8 +5591,9 @@
 
     function playSound(type = 'click') {
       try {
+        if (!audioUserGestureUnlocked && (!audioCtx || audioCtx.state === 'suspended')) return;
         const ctx = getAudioContext();
-        if (!ctx || masterGainScale <= 0.01) return;
+        if (!ctx || ctx.state === 'suspended' || masterGainScale <= 0.01) return;
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.connect(gain);
@@ -5549,6 +5614,51 @@
           gain.gain.setValueAtTime(0.14 * v, now);
           gain.gain.exponentialRampToValueAtTime(0.005, now + 0.075);
           osc.start(now); osc.stop(now + 0.08);
+        } else if (type === 'drive') {
+          // 坐骑巡航过格柔和引擎/轮毂滑行短音（区别于徒步跳动音）
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(126, now);
+          osc.frequency.exponentialRampToValueAtTime(162, now + 0.045);
+          osc.frequency.exponentialRampToValueAtTime(132, now + 0.105);
+          gain.gain.setValueAtTime(0.004, now);
+          gain.gain.linearRampToValueAtTime(0.078 * v, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.004, now + 0.11);
+          osc.start(now); osc.stop(now + 0.115);
+          const humOsc = ctx.createOscillator();
+          const humGain = ctx.createGain();
+          humOsc.connect(humGain); humGain.connect(ctx.destination);
+          humOsc.type = 'sine';
+          humOsc.frequency.setValueAtTime(252, now);
+          humOsc.frequency.exponentialRampToValueAtTime(310, now + 0.09);
+          humGain.gain.setValueAtTime(0.026 * v, now);
+          humGain.gain.exponentialRampToValueAtTime(0.003, now + 0.10);
+          humOsc.start(now); humOsc.stop(now + 0.105);
+        } else if (type === 'drive_start') {
+          // 坐骑起步轻快涡轮提速音
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(92, now);
+          osc.frequency.exponentialRampToValueAtTime(205, now + 0.15);
+          gain.gain.setValueAtTime(0.005, now);
+          gain.gain.linearRampToValueAtTime(0.105 * v, now + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.004, now + 0.165);
+          osc.start(now); osc.stop(now + 0.17);
+          const revOsc = ctx.createOscillator();
+          const revGain = ctx.createGain();
+          revOsc.connect(revGain); revGain.connect(ctx.destination);
+          revOsc.type = 'sine';
+          revOsc.frequency.setValueAtTime(184, now);
+          revOsc.frequency.exponentialRampToValueAtTime(390, now + 0.14);
+          revGain.gain.setValueAtTime(0.035 * v, now);
+          revGain.gain.exponentialRampToValueAtTime(0.003, now + 0.15);
+          revOsc.start(now); revOsc.stop(now + 0.155);
+        } else if (type === 'drive_stop') {
+          // 坐骑刹停降速回稳音
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(165, now);
+          osc.frequency.exponentialRampToValueAtTime(78, now + 0.13);
+          gain.gain.setValueAtTime(0.075 * v, now);
+          gain.gain.exponentialRampToValueAtTime(0.004, now + 0.14);
+          osc.start(now); osc.stop(now + 0.145);
         } else if (type === 'open') {
           osc.frequency.setValueAtTime(350, now);
           osc.frequency.exponentialRampToValueAtTime(620, now + 0.11);
@@ -5925,6 +6035,13 @@
       } else if (lastVictoryMode === 'tycoon' && window.TycoonApp) {
         TycoonApp.restart();
       } else {
+        if (window.MultiplayerApp && typeof MultiplayerApp.getRoom === 'function' && MultiplayerApp.getRoom()) {
+          if (!confirm('飞行棋联机终局「再来一局」将先安全退出当前联机房间，并为您开启一局单机飞行棋。\n（如需与原联机好友续战，请点击取消返回主大厅后重新建房）\n\n确定立即安全退出房间并开启单机再来一局吗？')) {
+            returnToMainMenu();
+            return;
+          }
+          MultiplayerApp.leaveCurrentRoom(true);
+        }
         launchFlightChessGame();
       }
     }
@@ -6605,6 +6722,9 @@
       let mpSuppressNetSend = false;
       let aiAutoRolling = false;
       let remotePendingEventCb = null;
+      let pendingRemoteModalType = null;
+      let incomingNetQueue = [];
+      let isDrainingNetQueue = false;
 
       function tycoonRand() {
         return (isTycoonMultiplayer && window.MatchRNG) ? window.MatchRNG.next() : Math.random();
@@ -6616,7 +6736,7 @@
         return !!p && (!!p.isAI || !!p.tempAI || !!p.isTempAI);
       }
       function isRemoteActiveHuman(p) {
-        return !!p && !p.isAI && isTycoonMultiplayer && !!p.isRemoteHuman;
+        return !!p && !isAutoControlled(p) && isTycoonMultiplayer && !!p.isRemoteHuman;
       }
       function shouldHostDriveTycoonAI() {
         return !isTycoonMultiplayer || (window.MultiplayerApp && MultiplayerApp.isHost());
@@ -7433,7 +7553,12 @@
       let pendingDragUndoSnapshot = null;
 
       function serializeProjectSnapshot(proj) {
-        try { return JSON.stringify(proj); } catch (e) { return null; }
+        try {
+          const copy = Object.assign({}, proj, {
+            libraryKey: isValidMapSlotKey(currentEditorMapKey) ? currentEditorMapKey : null
+          });
+          return JSON.stringify(copy);
+        } catch (e) { return null; }
       }
       function syncEditorUndoButtons() {
         const btnUndo = document.getElementById('btn-ed-undo');
@@ -7488,6 +7613,8 @@
           const restored = JSON.parse(snapJson);
           if (!restored || !Array.isArray(restored.tiles)) return false;
           mapProject = restored;
+          currentEditorMapKey = isValidMapSlotKey(restored.libraryKey) ? restored.libraryKey : null;
+          mapProject.libraryKey = currentEditorMapKey;
           syncUidCounterFromProject(mapProject);
           hasUserEditedProject = true;
           editorSelected = null;
@@ -7506,6 +7633,7 @@
           syncEditorMapNameUI();
           syncEditorPresetSelectUI();
           renderEditorInspector();
+          renderEditorMapLibModal(false);
           return true;
         } catch (err) {
           console.error('[EditorUndo] 还原快照失败:', err);
@@ -8366,6 +8494,11 @@
       let missileTargetingState = null;   // { cardIdx, shooterId, targets, prevCam }
       let missileHitMeshes = [];
       let activeRescueAnim = null;        // 脉冲导弹/地雷爆炸 + 救护车救援全流程演出状态
+      let activePawnMoveAnim = null;      // 棋子移动/坐骑贴地驾驶动画状态（含遥测与连续巡航状态机）
+      let mountExhaustParticles = [];     // 坐骑行驶车尾光点尾迹列表（复用共享几何体与材质）
+      let mountExhaustGeo = null;
+      let mountExhaustMats = null;
+      let lastMountTickMs = 0;
       let ambulanceTemplateCache = null;
       let ambulanceLoadPromise = null;
       const AMBULANCE_YAW_OFFSET = 0;     // 救护车车头朝向修正角（实机核验后按需微调）
@@ -8411,6 +8544,7 @@
         activeGameplayTimers = [];
         pausedDeferredCallbacks = [];
         if (activeRollInterval) { clearInterval(activeRollInterval); activeRollInterval = null; }
+        clearMountDriveEffects(false);
         clearEventModalTimer();
         clearMonthlyReportTimer();
         clearLiquidateModalTimer();
@@ -8464,7 +8598,7 @@
       let cameraMode = 'follow';
       let scene, camera, renderer, raycaster;
       let hemiLight, dirLight, sunOrbMesh, pointLightsGroup;
-      let boardGroup, roadGroup, editorCtrlGroup, portalArcsGroup, cityGroup, pawnsGroup, markersGroup, trapsGroup, targetHighlightsGroup, rescueFxGroup;
+      let boardGroup, roadGroup, editorCtrlGroup, portalArcsGroup, cityGroup, pawnsGroup, markersGroup, trapsGroup, targetHighlightsGroup, rescueFxGroup, mountExhaustGroup;
       let selectionBoxMesh;
       let customSkyboxMesh = null;
       const skyboxTextureCache = {};
@@ -10207,10 +10341,10 @@
       }
 
       function getCompanyStatusBadge(tile) {
-        const lv = tile.corpLevel || 0;
-        if (tile.type === 'corp_forge') return `每${Math.max(3, 6 - lv)}回合产卡`;
-        if (tile.type === 'corp_tax') return `每8回合提税${(0.3 + lv * 0.1).toFixed(1)}%`;
-        if (tile.type === 'corp_build') return `每7回合租+${(0.25 + lv * 0.1).toFixed(2)}%`;
+        const lvOffset = Math.max(0, (tile.corpLevel || 1) - 1);
+        if (tile.type === 'corp_forge') return `每${Math.max(3, 6 - lvOffset)}回合产卡`;
+        if (tile.type === 'corp_tax') return `每8回合提税${(0.3 + lvOffset * 0.1).toFixed(1)}%`;
+        if (tile.type === 'corp_build') return `每7回合租+${(0.25 + lvOffset * 0.1).toFixed(2)}%`;
         return '企业运作中';
       }
 
@@ -11632,7 +11766,8 @@
         pawnsGroup = new THREE.Group();
         targetHighlightsGroup = new THREE.Group();
         rescueFxGroup = new THREE.Group();
-        scene.add(pointLightsGroup, roadGroup, editorCtrlGroup, portalArcsGroup, boardGroup, cityGroup, markersGroup, trapsGroup, pawnsGroup, targetHighlightsGroup, rescueFxGroup);
+        mountExhaustGroup = new THREE.Group();
+        scene.add(pointLightsGroup, roadGroup, editorCtrlGroup, portalArcsGroup, boardGroup, cityGroup, markersGroup, trapsGroup, pawnsGroup, targetHighlightsGroup, rescueFxGroup, mountExhaustGroup);
 
         selectionBoxMesh = new THREE.Mesh(
           new THREE.BoxGeometry(2.48, 0.46, 2.48),
@@ -12706,7 +12841,8 @@
           'modal-tycoon-hospital', 'modal-tycoon-event', 'modal-tycoon-branch',
           'modal-tycoon-card-confirm', 'modal-tycoon-remote-dice',
           'modal-tycoon-mine', 'modal-tycoon-target-player', 'modal-tycoon-takeover',
-          'modal-tycoon-liquidate', 'modal-tycoon-card-replace', 'modal-tycoon-forge-pick'
+          'modal-tycoon-liquidate', 'modal-tycoon-card-replace', 'modal-tycoon-forge-pick',
+          'cyber-monthly-report-modal'
         ].forEach(id => {
           const el = document.getElementById(id); if (el) el.classList.add('hidden');
         });
@@ -12714,12 +12850,19 @@
         clearMonthlyReportTimer();
         clearLiquidateModalTimer();
         clearCardReplaceModalTimer();
+        const monthlyBtn = document.getElementById('btn-monthly-report-confirm');
+        if (monthlyBtn) {
+          monthlyBtn.disabled = false;
+          monthlyBtn.style.opacity = '1';
+          monthlyBtn.innerText = '确认并继续对局';
+        }
         selectedLotteryNum = null; pendingLotteryBonusTurn = false;
         cancelMissileTargeting(true);
         pendingConfirmCardIdx = -1; pendingRemoteDiceCardIdx = -1;
         pendingTargetPlayerCard = null; pendingTakeoverState = null; pendingForgePickState = null;
         pendingLiquidateState = null; pendingCardReplaceState = null;
         pendingBranchState = null; pendingPropertyAction = null; pendingEventCallback = null;
+        pendingMonthlyReportCb = null; pendingRemoteModalType = null;
       }
 
       function clearRescueEffects() {
@@ -12744,6 +12887,7 @@
         if (rescueFxGroup) {
           clearGroupSafely(rescueFxGroup);
         }
+        clearMountDriveEffects(true);
       }
 
       function rebuildBoardScene() {
@@ -12761,6 +12905,8 @@
         lotteryBoughtMap = {};
         selectedLotteryNum = null;
         pendingLotteryBonusTurn = false;
+        pendingRemoteModalType = null;
+        incomingNetQueue = [];
         isMoving = false; isRollingDice = false;
 
         applyBackgroundAndLights();
@@ -12790,6 +12936,9 @@
         if (inp) {
           const curName = (mapProject && typeof mapProject.name === 'string') ? mapProject.name : '我的自由赛博都市';
           if (document.activeElement !== inp) inp.value = curName;
+          inp.title = currentEditorMapKey
+            ? `当前地图名称（已关联地图库槽位: ${currentEditorMapKey}）`
+            : '当前地图名称（未关联地图库槽位，保存时将作为自由草稿）';
         }
       }
       function editorSetMapName(val) {
@@ -13364,6 +13513,7 @@
         for (let i = 0; i < list.length; i++) {
           const p = list[i];
           if (!p) continue;
+          if (Math.abs((Number(p.y) || 0) - (Number(baseY) || 0)) > 1.2) continue;
           const dist = Math.hypot(hitX - (Number(p.x) || 0), hitZ - (Number(p.z) || 0));
           if (dist >= maxDist) continue;
           if (p.kind === kind) {
@@ -14773,6 +14923,7 @@
           return;
         }
         currentEditorMapKey = newKey;
+        mapProject.libraryKey = newKey;
         hasUserEditedProject = true;
         await saveProjectToDB(mapProject);
         syncEditorMapNameUI();
@@ -14819,6 +14970,7 @@
         mapProject = proj;
         syncUidCounterFromProject(mapProject);
         currentEditorMapKey = key;
+        mapProject.libraryKey = key;
         hasUserEditedProject = true;
         editorSelected = null;
         await saveProjectToDB(mapProject);
@@ -14839,6 +14991,11 @@
         const label = found ? found.name : key;
         if (!confirm(`确定要永久删除自制地图「${label}」吗？\n删除后将同时清理浏览器与本地磁盘中的该地图文件，且无法恢复！`)) return;
         await deleteMapFromLibrarySlot(key);
+        if (currentEditorMapKey === key) {
+          currentEditorMapKey = null;
+          if (mapProject) mapProject.libraryKey = null;
+          syncEditorMapNameUI();
+        }
         await renderEditorMapLibModal(false);
         if (typeof window.refreshWizardCustomMapLib === 'function') window.refreshWizardCustomMapLib().catch(() => {});
         playSound('click');
@@ -15291,10 +15448,9 @@
 
       const __zllHeadExistsCache = {};
       function ensureOfflineAssetScript(globalNs, key, jsPath) {
-        // 桌面客户端本地高速 HTTP 引擎：跳过 Base64 .glb.js，直接用 HEAD 探测对应原生二进制 .glb 是否存在！
-        // 返回 true -> 不降级，GLTFLoader 直接流式加载原生高清 .glb；返回 false -> 自动回退轻量版！
-        if ((location.protocol === 'http:' || location.protocol === 'https:') &&
-            (location.hostname === '127.0.0.1' || location.hostname === 'localhost')) {
+        // HTTP/HTTPS 环境下跳过 Base64 .glb.js，直接用 HEAD 探测对应原生二进制 .glb 是否存在（兼容本机与局域网 IP 访问）！
+        // 返回 true -> 不降级，GLTFLoader 直接流式加载原生 .glb；返回 false -> 自动回退轻量版！
+        if (location.protocol === 'http:' || location.protocol === 'https:') {
           const glbPath = String(jsPath || '').replace(/\.js$/i, '');
           if (!glbPath) return Promise.resolve(false);
           if (Object.prototype.hasOwnProperty.call(__zllHeadExistsCache, glbPath)) {
@@ -15697,6 +15853,12 @@
       function updatePawnMountMesh(p, skipHoloAnim = false) {
         if (!p || !p.chibiRefs || !p.chibiRefs.mountSlot) return;
         const slot = p.chibiRefs.mountSlot;
+        slot.position.y = 0;
+        slot.rotation.x = 0;
+        slot.rotation.z = 0;
+        p.mountBrakeSettleUntil = 0;
+        p.mountBrakeSettleFromPitch = 0;
+        p.mountBrakeSettleFromRoll = 0;
         activeHoloMountAnims = activeHoloMountAnims.filter(a => a.playerId !== p.id);
         clearGroupSafely(slot);
         p.chibiRefs.hasCustomMountGLB = false;
@@ -16083,10 +16245,9 @@
         const q = modelQuality;
         if (ambulanceTemplateCache && ambulanceTemplateCache.userData.quality === q) return Promise.resolve(ambulanceTemplateCache);
         if (ambulanceLoadPromise && ambulanceLoadPromise._q === q) return ambulanceLoadPromise;
-        const p = (q === 'hd'
-          ? ensureOfflineAssetScript('OFFLINE_GLB_MODELS_HD', 'ambulance', 'assets/models_hd/ambulance.glb.js')
-          : Promise.resolve(true)
-        ).then((hdOk) => new Promise((resolve) => {
+        // 救护车无 models_hd/ambulance.glb 超清包时直接跳过 HD 探测，消除 404 噪声
+        const hasPreloadedHd = !!(q === 'hd' && window.OFFLINE_GLB_MODELS_HD && window.OFFLINE_GLB_MODELS_HD.ambulance);
+        const p = Promise.resolve(hasPreloadedHd).then((hdOk) => new Promise((resolve) => {
           if (typeof THREE.GLTFLoader !== 'function') { resolve(null); return; }
           const useHd = (q === 'hd' && hdOk);
           const ns = useHd ? 'OFFLINE_GLB_MODELS_HD' : 'OFFLINE_GLB_MODELS';
@@ -16624,6 +16785,7 @@
                 targetDist = prev.targetDist; targetPitch = prev.targetPitch; targetYaw = prev.targetYaw;
               }
               if (typeof cb === 'function') cb(resInfo);
+              scheduleDrainIncomingNetQueue(40);
               return;
             }
             // 进入救护车鸣笛驶入阶段！
@@ -16697,6 +16859,9 @@
             rescuedList.forEach(v => {
               v.pos = destHosp;
               v.hospitalDays = 3;
+              v.cageDays = 0;
+              v.sleepTurns = 0;
+              v.shackledStay = false;
               if (v.pawnMesh) {
                 v.pawnMesh.scale.set(1, 1, 1);
                 v.pawnMesh.visible = !v.isBankrupt;
@@ -16713,6 +16878,7 @@
               if (camBtn) camBtn.innerText = cameraMode === 'follow' ? '🎥 视角: 追随棋子' : '📐 视角: 自由视角';
             }
             if (typeof cb === 'function') cb({ shielded: shieldedList, mountBlocked: mountBlockedList, mountDestroyed: mountDestroyedList, rescued: rescuedList });
+            scheduleDrainIncomingNetQueue(40);
           }
         }
       }
@@ -17413,6 +17579,7 @@
         if (isRemoteActiveHuman(p) && !opts.forceAuto) {
           pendingCardReplaceState = { p, cardObj: { ...cardObj }, opts };
           setLog(`🎒 等待 ${p.name} 在满手牌(6/6)时决定是否替换新卡【${cardObj.icon} ${cardObj.name}】...`);
+          scheduleDrainIncomingNetQueue(30);
           return 'pending';
         }
         // AI / 托管自动评估是否替换最弱手牌
@@ -17521,8 +17688,11 @@
               oz = Math.sin(ang) * (t.tileW * radMul);
             }
             if (p.pawnMesh) {
-              p.pawnMesh.position.set(t.x + ox, t.y + 0.30 + (p.hopOffsetY || 0), t.z + oz);
-              if (p.facingYaw !== undefined) p.pawnMesh.rotation.y = p.facingYaw;
+              const isActivelyDrivingThisPawn = !!(activePawnMoveAnim && activePawnMoveAnim.active && activePawnMoveAnim.isDrivingMount && activePawnMoveAnim.player === p);
+              if (!isActivelyDrivingThisPawn) {
+                p.pawnMesh.position.set(t.x + ox, t.y + 0.30 + (p.hopOffsetY || 0), t.z + oz);
+                if (p.facingYaw !== undefined) p.pawnMesh.rotation.y = p.facingYaw;
+              }
               p.pawnMesh.visible = !p.isBankrupt;
             }
           });
@@ -17722,12 +17892,17 @@
               aiAutoRolling = true;
               rollDice();
             } else {
-              // 45 秒超时：自动开启临时 AI 接管并立即执行 AI 决策（含用卡与掷骰）！
+              // 45 秒超时：自动开启临时 AI 接管并同步至联机对端，由房主权威驱动 AI 决策（含用卡与掷骰）！
               activeP.tempAI = true;
+              emitTycoonNet('temp_ai_toggle', { playerId: activeP.id, enabled: true });
               syncTempAIButtonUI();
               renderPlayerCards();
               setLog(`⏰ ${activeP.name} 45秒读秒超时，系统自动开启临时 AI 托管并代打（点右下角 🤖 可随时取消）！`);
-              runAiTurnWithCards(activeP);
+              if (shouldHostDriveTycoonAI()) {
+                runAiTurnWithCards(activeP);
+              } else {
+                setRollButtonUI(true, 'AI 托管', 'AUTO');
+              }
             }
             return;
           }
@@ -17740,6 +17915,7 @@
         if (!targetP) return;
         const nextState = (typeof forceVal === 'boolean') ? forceVal : !targetP.tempAI;
         targetP.tempAI = nextState;
+        emitTycoonNet('temp_ai_toggle', { playerId: targetP.id, enabled: !!targetP.tempAI });
         playSound('click');
         syncTempAIButtonUI();
         renderPlayerCards();
@@ -17749,16 +17925,18 @@
           const cur = players[activePlayerIdx];
           if (cur && cur.id === targetP.id && !isMoving && !isRollingDice && !isPlayerUsingItemOrModal()) {
             setRollButtonUI(true, 'AI 托管', 'AUTO');
-            scheduleGameplayTimeout(() => {
-              if (players[activePlayerIdx] && players[activePlayerIdx].id === targetP.id && targetP.tempAI && !isMoving && !isRollingDice) {
-                runAiTurnWithCards(targetP);
-              }
-            }, 450);
+            if (shouldHostDriveTycoonAI()) {
+              scheduleGameplayTimeout(() => {
+                if (players[activePlayerIdx] && players[activePlayerIdx].id === targetP.id && isAutoControlled(targetP) && !isMoving && !isRollingDice && !isTycoonPaused) {
+                  runAiTurnWithCards(targetP);
+                }
+              }, 450);
+            }
           }
         } else {
           setLog(`🎮 ${targetP.name} 已取消临时 AI 托管，恢复手动操作！`);
           const cur = players[activePlayerIdx];
-          if (cur && cur.id === targetP.id && !isMoving && !isRollingDice && !isEditorMode) {
+          if (cur && cur.id === targetP.id && !isMoving && !isRollingDice && !isEditorMode && !isTycoonPaused) {
             beginHumanTurnFlow(cur);
           }
         }
@@ -17767,17 +17945,19 @@
       function beginHumanTurnFlow(cur) {
         if (!cur) return;
         syncTempAIButtonUI();
-        // 1. 临时 AI 托管中：自动代打
+        // 1. 临时 AI 托管中：自动代打（联机下统一由房主驱动）
         if (cur.tempAI) {
           stopTurnCountdown();
           setRollButtonUI(true, 'AI 托管', 'AUTO');
-          scheduleGameplayTimeout(() => {
-            const viewEl = document.getElementById('view-game-tycoon');
-            if (!viewEl || viewEl.classList.contains('hidden') || isEditorMode) return;
-            if (players[activePlayerIdx] && players[activePlayerIdx].id === cur.id && cur.tempAI && !isMoving && !isRollingDice) {
-              runAiTurnWithCards(cur);
-            }
-          }, 700);
+          if (shouldHostDriveTycoonAI()) {
+            scheduleGameplayTimeout(() => {
+              const viewEl = document.getElementById('view-game-tycoon');
+              if (!viewEl || viewEl.classList.contains('hidden') || isEditorMode || isTycoonPaused) return;
+              if (players[activePlayerIdx] && players[activePlayerIdx].id === cur.id && isAutoControlled(cur) && !isMoving && !isRollingDice) {
+                runAiTurnWithCards(cur);
+              }
+            }, 700);
+          }
           return;
         }
         // 2. 住院中 / 短路睡眠中：无需玩家手动点按钮，0.75秒后自动扣减天数并跳过回合！
@@ -18078,7 +18258,7 @@
           } else if (t.type === 'property') {
             propertyCount++;
             const lv = Math.max(1, t.level || 1);
-            const upg = lv >= 3 ? Math.floor(basePrice * 1.7) : (lv === 2 ? Math.floor(basePrice * 0.6) : 0);
+            const upg = lv >= 3 ? Math.floor(basePrice * 1.6) : (lv === 2 ? Math.floor(basePrice * 0.6) : 0);
             propertyValue += basePrice + upg;
           }
         });
@@ -18209,33 +18389,57 @@
           };
           modal.classList.remove('hidden');
           const confirmBtn = document.getElementById('btn-monthly-report-confirm');
-          let secLeft = 45;
-          if (confirmBtn) confirmBtn.innerText = `确认并继续对局 (${secLeft}s)`;
-          const snapEpoch = gameSessionEpoch;
-          monthlyReportTimer = setInterval(() => {
-            if (snapEpoch !== gameSessionEpoch || !pendingMonthlyReportCb) { clearMonthlyReportTimer(); return; }
-            if (isTycoonPaused) return;
-            secLeft--;
-            if (confirmBtn) confirmBtn.innerText = `确认并继续对局 (${Math.max(0, secLeft)}s)`;
-            if (secLeft <= 0) {
-              clearMonthlyReportTimer();
-              closeMonthlyReport();
+          if (isTycoonMultiplayer && !shouldHostDriveTycoonAI()) {
+            // 联机客机：等待房主发送 monthly_report_ack 统一关闭并推进回合，绝不提前单方面执行 onDone
+            if (confirmBtn) {
+              confirmBtn.disabled = true;
+              confirmBtn.style.opacity = '0.65';
+              confirmBtn.innerText = '⏳ 等待房主确认继续...';
             }
-          }, 1000);
+            scheduleDrainIncomingNetQueue(30);
+          } else {
+            if (confirmBtn) {
+              confirmBtn.disabled = false;
+              confirmBtn.style.opacity = '1';
+            }
+            let secLeft = 45;
+            if (confirmBtn) confirmBtn.innerText = `确认并继续对局 (${secLeft}s)`;
+            const snapEpoch = gameSessionEpoch;
+            monthlyReportTimer = setInterval(() => {
+              if (snapEpoch !== gameSessionEpoch || !pendingMonthlyReportCb) { clearMonthlyReportTimer(); return; }
+              if (isTycoonPaused) return;
+              secLeft--;
+              if (confirmBtn) confirmBtn.innerText = `确认并继续对局 (${Math.max(0, secLeft)}s)`;
+              if (secLeft <= 0) {
+                clearMonthlyReportTimer();
+                closeMonthlyReport(false);
+              }
+            }, 1000);
+          }
         } else {
           players.forEach(p => { if (p) p.monthlySpent = 0; });
           if (typeof onDone === 'function') onDone();
         }
       }
 
-      function closeMonthlyReport() {
+      function closeMonthlyReport(fromNetwork = false) {
+        if (isTycoonMultiplayer && !fromNetwork && !shouldHostDriveTycoonAI()) {
+          return;
+        }
         clearMonthlyReportTimer();
         const confirmBtn = document.getElementById('btn-monthly-report-confirm');
-        if (confirmBtn) confirmBtn.innerText = '确认并继续对局';
+        if (confirmBtn) {
+          confirmBtn.disabled = false;
+          confirmBtn.style.opacity = '1';
+          confirmBtn.innerText = '确认并继续对局';
+        }
         const modal = document.getElementById('cyber-monthly-report-modal');
         if (modal) modal.classList.add('hidden');
         const cb = pendingMonthlyReportCb;
         pendingMonthlyReportCb = null;
+        if (isTycoonMultiplayer && !fromNetwork && shouldHostDriveTycoonAI()) {
+          emitTycoonNet('monthly_report_ack', {});
+        }
         if (typeof cb === 'function') cb();
       }
 
@@ -18649,6 +18853,11 @@
         if (p.cageDays > 0 && card.id !== 'bail') {
           setLog('⚠️ 机械囚笼坐牢中仅可使用【🕊️ 免罪特赦卡】免除坐牢处罚！'); return;
         }
+        if (p.shackledStay && (card.id === 'boost' || card.id === 'remote_dice' || card.id === 'swap')) {
+          playSound('bump');
+          setLog('⛓️【电子镣铐拦截】你当前被电子镣铐锁定，本回合必须原地停留再触发本格，无法使用位移类道具卡（超级加速 / 遥控骰子 / 量子换位）！');
+          return;
+        }
         pendingConfirmCardIdx = idx;
         document.getElementById('tycoon-card-confirm-icon').innerText = card.icon;
         document.getElementById('tycoon-card-confirm-name').innerText = card.name;
@@ -18834,6 +19043,7 @@
           setLog(eqMsg, true);
         } else if (card.id === 'shackle_card') {
           if (tg.id === p.id) {
+            if (p.shackledStay) p.shackledStay = false;
             stopTurnCountdown();
             isMoving = true;
             const rollBtn = document.getElementById('btn-tycoon-roll');
@@ -19039,8 +19249,11 @@
             }
             const cur = players[activePlayerIdx];
             const rollBtn = document.getElementById('btn-tycoon-roll');
-            if (rollBtn && cur && isLocalActiveHuman(cur) && !cur.tempAI) {
+            if (rollBtn && cur && isLocalActiveHuman(cur) && !isAutoControlled(cur)) {
               setRollButtonUI(false, '掷骰子', 'SPACE');
+              if (!turnTimerInterval && !isTycoonPaused && !isEditorMode) {
+                startTurnCountdown(TURN_TIMEOUT_SECS, 'normal');
+              }
             }
             if (typeof onAfterComplete === 'function') onAfterComplete(res);
           }
@@ -19063,6 +19276,11 @@
         const p = players[activePlayerIdx];
         if (!p || idx < 0 || !p.cards[idx]) return;
         const card = p.cards[idx];
+        if (p.shackledStay && (card.id === 'boost' || card.id === 'remote_dice' || card.id === 'swap')) {
+          playSound('bump');
+          setLog('⛓️【电子镣铐拦截】你当前被电子镣铐锁定，本回合必须原地停留再触发本格，无法使用位移类道具卡（卡牌已保留）！');
+          return;
+        }
         if (card.isMountCard && card.mountId && MOUNTS[card.mountId]) {
           emitTycoonNet('card_instant', { idx });
           p.cards.splice(idx, 1);
@@ -19135,6 +19353,11 @@
         const p = players[activePlayerIdx];
         if (!p || !isLocalActiveHuman(p) || idx < 0 || !p.cards[idx]) return;
         const card = p.cards[idx];
+        if (p.shackledStay && (card.id === 'boost' || card.id === 'remote_dice' || card.id === 'swap')) {
+          playSound('bump');
+          setLog('⛓️【电子镣铐拦截】你当前被电子镣铐锁定，本回合必须原地停留再触发本格，无法使用位移类道具卡（卡牌已保留）！');
+          return;
+        }
 
         if (card.id === 'landmine' || card.id === 'roadblock' || card.id === 'demolish_card') {
           enterCardTargeting(idx, card);
@@ -19577,23 +19800,29 @@
         const p = players[activePlayerIdx];
         if (!netPayload && isTycoonMultiplayer) {
           // 联机防抢按：非本机真人、且非房主自动驱动 AI 时，禁止触发掷骰
-          const allowLocal = isLocalActiveHuman(p) || (isAutoControlled(p) && aiAutoRolling && shouldHostDriveTycoonAI());
+          const allowLocal = (isLocalActiveHuman(p) && !isAutoControlled(p)) || (isAutoControlled(p) && aiAutoRolling && shouldHostDriveTycoonAI());
           if (!allowLocal) return;
+        } else if (!netPayload && isAutoControlled(p) && !aiAutoRolling) {
+          return;
         }
         aiAutoRolling = false;
         stopTurnCountdown();
         if (p.isBankrupt) { advanceTurn(); return; }
         if (p.sleepTurns > 0) {
+          isMoving = true;
+          setRollButtonUI(true, '短路休眠', 'SKIP');
           emitTycoonNet('roll', { statusSkip: 'sleep' });
           p.sleepTurns--; renderPlayerCards(); playSound('click');
           setLog(p.sleepTurns === 0 ? `⚡【短路苏醒】${p.name} 睡眠结束，恢复行动！` : `💤【短路睡眠】${p.name} 原地睡眠中，剩余 ${p.sleepTurns} 回合！`);
-          scheduleGameplayTimeout(advanceTurn, 850); return;
+          scheduleGameplayTimeout(() => { isMoving = false; advanceTurn(); }, 850); return;
         }
         if (p.hospitalDays > 0) {
+          isMoving = true;
+          setRollButtonUI(true, '住院休养', 'SKIP');
           emitTycoonNet('roll', { statusSkip: 'hospital' });
           p.hospitalDays--; renderPlayerCards(); playSound('click');
           setLog(p.hospitalDays === 0 ? `💚 ${p.name} 康复出院，重返赛博都市！` : `🏥 ${p.name} 仍在医院休养中（剩余 ${p.hospitalDays} 天）`);
-          scheduleGameplayTimeout(advanceTurn, 850); return;
+          scheduleGameplayTimeout(() => { isMoving = false; advanceTurn(); }, 850); return;
         }
         if (p.cageDays > 0) {
           const r1 = (netPayload && typeof netPayload.cageR1 === 'number') ? netPayload.cageR1 : (Math.floor(tycoonRand() * 6) + 1);
@@ -19602,11 +19831,15 @@
           updateMultiDiceUI([r1, r2], r1 + r2, 'LOCKED');
           if (r1 === r2) { p.cageDays = 0; playSound('upgrade'); renderPlayerCards(); setLog(`🔓 ${p.name} 掷出双数成功出狱，重获自由！`); startPawnHopMovement(p, r1 + r2, false); return; }
           if (p.isAI && p.cash >= 2500) { p.cash -= 800; p.cageDays = 0; playSound('cash'); renderPlayerCards(); setLog(`🔓 ${p.name} 支付保释金出狱（花费 ⚙️800），重获自由！`); startPawnHopMovement(p, r1 + r2, false); return; }
+          isMoving = true;
+          setRollButtonUI(true, '服刑跳过', 'JAIL');
           p.cageDays--; playSound('bump'); renderPlayerCards();
           setLog(p.cageDays === 0 ? `🔓 ${p.name} 刑满出狱，重获自由！` : `🔒 ${p.name} 在监狱服刑中（剩余 ${p.cageDays} 天）`);
-          scheduleGameplayTimeout(advanceTurn, 850); return;
+          scheduleGameplayTimeout(() => { isMoving = false; advanceTurn(); }, 850); return;
         }
         if (p.shackledStay) {
+          isMoving = true;
+          setRollButtonUI(true, '原地触发', 'STAY');
           emitTycoonNet('roll', { statusSkip: 'shackle' });
           p.shackledStay = false; renderPlayerCards(); playSound('click');
           setLog(`⛓️【电子镣铐生效】${p.name} 在此格子停一回合，重复触发 #${p.pos}【${tiles[p.pos]?.name || ''}】功效！`);
@@ -19629,7 +19862,7 @@
           ? netPayload.rolls
           : Array.from({ length: cnt }, () => Math.floor(tycoonRand() * 6) + 1);
         emitTycoonNet('roll', { rolls: finalRolls });
-        isRollingDice = true; playSound('dice');
+        isRollingDice = true; setRollButtonUI(true, '掷骰中', 'ROLL'); playSound('dice');
         ['rm10-die-1', 'rm10-die-2', 'rm10-die-3'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('rolling'); });
         const cubeEl = document.getElementById('holo-3d-cube');
         if (cubeEl) cubeEl.classList.add('rolling');
@@ -19670,8 +19903,418 @@
           });
         } else if (isRemoteActiveHuman(p)) {
           remotePendingEventCb = nextCb;
+          scheduleDrainIncomingNetQueue(30);
         } else {
           scheduleGameplayTimeout(nextCb, 950);
+        }
+      }
+
+      function isPlayerRidingMount(p) {
+        return !!(p && p.mountId && p.mountId !== 'none');
+      }
+
+      const MOUNT_DRIVE_PROFILES = {
+        moto: {
+          cruiseMs: 175,
+          turnRate: 15.0,
+          launchPitch: -0.068,
+          brakePitch: 0.056,
+          leanFactor: 0.28,
+          maxLean: 0.24,
+          vibAmp: 0.010,
+          vibFreq: 0.042,
+          squatY: 0.0,
+          exhaustOffsets: [[0, 0.20, -0.78]],
+          exhaustColors: ['cyan', 'gold']
+        },
+        sportscar: {
+          cruiseMs: 162,
+          turnRate: 13.5,
+          launchPitch: -0.044,
+          brakePitch: 0.046,
+          leanFactor: 0.085,
+          maxLean: 0.075,
+          vibAmp: 0.007,
+          vibFreq: 0.048,
+          squatY: -0.005,
+          exhaustOffsets: [[-0.24, 0.16, -0.92], [0.24, 0.16, -0.92]],
+          exhaustColors: ['cyan', 'orange']
+        },
+        truck: {
+          cruiseMs: 205,
+          turnRate: 10.5,
+          launchPitch: -0.030,
+          brakePitch: 0.038,
+          leanFactor: 0.045,
+          maxLean: 0.040,
+          vibAmp: 0.009,
+          vibFreq: 0.030,
+          squatY: 0.0,
+          exhaustOffsets: [[-0.30, 0.26, -1.00], [0.30, 0.26, -1.00]],
+          exhaustColors: ['gold', 'orange']
+        },
+        default: {
+          cruiseMs: 175,
+          turnRate: 13.0,
+          launchPitch: -0.045,
+          brakePitch: 0.045,
+          leanFactor: 0.09,
+          maxLean: 0.08,
+          vibAmp: 0.008,
+          vibFreq: 0.040,
+          squatY: 0.0,
+          exhaustOffsets: [[0, 0.18, -0.84]],
+          exhaustColors: ['cyan', 'gold']
+        }
+      };
+
+      function getMountDriveProfile(mountId) {
+        return MOUNT_DRIVE_PROFILES[mountId] || MOUNT_DRIVE_PROFILES.default;
+      }
+
+      function normalizeAngleRad(a) {
+        let x = Number(a) || 0;
+        while (x > Math.PI) x -= Math.PI * 2;
+        while (x < -Math.PI) x += Math.PI * 2;
+        return x;
+      }
+
+      function lerpAngleRad(cur, target, t) {
+        const clampedT = Math.max(0, Math.min(1, t));
+        return normalizeAngleRad(cur + normalizeAngleRad(target - cur) * clampedT);
+      }
+
+      function resetPawnMountPose(p) {
+        if (!p) return;
+        p.hopOffsetY = 0;
+        p.mountBrakeSettleUntil = 0;
+        p.mountBrakeSettleFromPitch = 0;
+        p.mountBrakeSettleFromRoll = 0;
+        if (p.chibiRefs) {
+          if (p.chibiRefs.mountSlot) {
+            p.chibiRefs.mountSlot.position.y = 0;
+            p.chibiRefs.mountSlot.rotation.x = 0;
+            p.chibiRefs.mountSlot.rotation.z = 0;
+          }
+          if (!p.chibiRefs.hasCustomMountGLB && p.chibiRefs.bodyRoot) {
+            p.chibiRefs.bodyRoot.rotation.x = 0;
+            p.chibiRefs.bodyRoot.rotation.z = 0;
+          }
+        }
+      }
+
+      function ensureMountExhaustResources() {
+        if (!mountExhaustGeo) {
+          mountExhaustGeo = new THREE.SphereGeometry(0.082, 6, 6);
+        }
+        if (!mountExhaustMats) {
+          mountExhaustMats = {
+            cyan: new THREE.MeshBasicMaterial({ color: 0x38BDF8, transparent: true, opacity: 0.72, depthWrite: false, blending: THREE.AdditiveBlending }),
+            gold: new THREE.MeshBasicMaterial({ color: 0xFACC15, transparent: true, opacity: 0.70, depthWrite: false, blending: THREE.AdditiveBlending }),
+            orange: new THREE.MeshBasicMaterial({ color: 0xFB923C, transparent: true, opacity: 0.72, depthWrite: false, blending: THREE.AdditiveBlending }),
+            ember: new THREE.MeshBasicMaterial({ color: 0xF97316, transparent: true, opacity: 0.68, depthWrite: false, blending: THREE.AdditiveBlending })
+          };
+        }
+      }
+
+      function clearMountDriveEffects(disposeShared = false) {
+        if (activePawnMoveAnim && activePawnMoveAnim.player) {
+          resetPawnMountPose(activePawnMoveAnim.player);
+        }
+        activePawnMoveAnim = null;
+        for (let i = 0; i < mountExhaustParticles.length; i++) {
+          const item = mountExhaustParticles[i];
+          if (item && item.mesh && item.mesh.parent) {
+            item.mesh.parent.remove(item.mesh);
+          }
+        }
+        mountExhaustParticles = [];
+        if (mountExhaustGroup) {
+          while (mountExhaustGroup.children.length > 0) {
+            mountExhaustGroup.remove(mountExhaustGroup.children[0]);
+          }
+        }
+        if (disposeShared) {
+          try { if (mountExhaustGeo) mountExhaustGeo.dispose(); } catch (e) {}
+          mountExhaustGeo = null;
+          if (mountExhaustMats) {
+            Object.keys(mountExhaustMats).forEach(k => {
+              try { if (mountExhaustMats[k]) mountExhaustMats[k].dispose(); } catch (e) {}
+            });
+            mountExhaustMats = null;
+          }
+        }
+      }
+
+      function spawnMountExhaustPuffs(p, profile, yaw, velNorm) {
+        if (!mountExhaustGroup || !p || !p.pawnMesh) return;
+        if (mountExhaustParticles.length >= 24) return;
+        ensureMountExhaustResources();
+        const fwdX = Math.sin(yaw);
+        const fwdZ = Math.cos(yaw);
+        const leftX = Math.cos(yaw);
+        const leftZ = -Math.sin(yaw);
+        const basePos = p.pawnMesh.position;
+        const offsets = profile.exhaustOffsets || [[0, 0.18, -0.82]];
+        const palette = profile.exhaustColors || ['cyan', 'gold'];
+
+        for (let i = 0; i < offsets.length; i++) {
+          if (mountExhaustParticles.length >= 24) break;
+          const [lx, ly, lz] = offsets[i];
+          const colorKey = palette[(mountExhaustParticles.length + i) % palette.length];
+          const mat = mountExhaustMats[colorKey] || mountExhaustMats.cyan;
+          const mesh = new THREE.Mesh(mountExhaustGeo, mat);
+          mesh.position.set(
+            basePos.x + leftX * lx + fwdX * lz + (Math.random() - 0.5) * 0.05,
+            basePos.y + ly + (Math.random() - 0.5) * 0.03,
+            basePos.z + leftZ * lx + fwdZ * lz + (Math.random() - 0.5) * 0.05
+          );
+          const initScale = 0.55 + Math.random() * 0.35;
+          mesh.scale.setScalar(initScale);
+          mountExhaustGroup.add(mesh);
+          const backSpd = 0.85 + velNorm * 1.15 + Math.random() * 0.35;
+          mountExhaustParticles.push({
+            mesh,
+            vx: -fwdX * backSpd + (Math.random() - 0.5) * 0.25,
+            vy: 0.26 + Math.random() * 0.24,
+            vz: -fwdZ * backSpd + (Math.random() - 0.5) * 0.25,
+            age: 0,
+            maxAge: 0.26 + Math.random() * 0.12,
+            baseScale: initScale
+          });
+        }
+      }
+
+      function updateMountExhaustParticles(dtSec) {
+        if (mountExhaustParticles.length === 0) return;
+        const step = Math.min(0.05, Math.max(0.001, dtSec));
+        for (let i = mountExhaustParticles.length - 1; i >= 0; i--) {
+          const pt = mountExhaustParticles[i];
+          pt.age += step;
+          if (pt.age >= pt.maxAge) {
+            if (pt.mesh && pt.mesh.parent) pt.mesh.parent.remove(pt.mesh);
+            mountExhaustParticles.splice(i, 1);
+            continue;
+          }
+          const r = pt.age / pt.maxAge;
+          pt.mesh.position.x += pt.vx * step;
+          pt.mesh.position.y += pt.vy * step;
+          pt.mesh.position.z += pt.vz * step;
+          pt.vx *= 0.94;
+          pt.vz *= 0.94;
+          const s = r < 0.22
+            ? pt.baseScale * (0.65 + (r / 0.22) * 0.65)
+            : pt.baseScale * 1.30 * Math.max(0.02, 1 - (r - 0.22) / 0.78);
+          pt.mesh.scale.setScalar(s);
+        }
+      }
+
+      function getRoadLinkCurvePtsBetween(fromIdx, toIdx) {
+        const fromTile = tiles[fromIdx];
+        const toTile = tiles[toIdx];
+        if (!fromTile || !toTile || !mapProject) return [];
+        const rawTiles = mapProject.tiles || [];
+        let rawA = rawTiles[fromIdx];
+        if (!rawA || rawA.id !== fromTile.id) {
+          rawA = rawTiles.find(rt => rt && rt.id === fromTile.id) || null;
+        }
+        const pts = getLinkCurvePts(rawA, toTile.id);
+        if (pts && pts.length > 0) return pts;
+        if (Array.isArray(mapProject.links)) {
+          const lk = mapProject.links.find(l => l && l.fromId === fromTile.id && l.toId === toTile.id);
+          if (lk && Array.isArray(lk.ctrlPts) && lk.ctrlPts.length > 0) return lk.ctrlPts;
+          if (lk && Array.isArray(lk.curvePts) && lk.curvePts.length > 0) return lk.curvePts;
+        }
+        return [];
+      }
+
+      function getPawnTileRestPosition(tileIdx, targetPlayer) {
+        const t = tiles[tileIdx];
+        if (!t) return new THREE.Vector3(0, 0.30, 0);
+        const list = players.filter(pl => !pl.isBankrupt && (pl === targetPlayer || pl.pos === tileIdx));
+        const k = list.indexOf(targetPlayer);
+        let ox = 0, oz = 0;
+        if (list.length > 1 && k >= 0) {
+          const radMul = list.length >= 4 ? 0.37 : (list.length === 3 ? 0.31 : 0.27);
+          const ang = (k / list.length) * Math.PI * 2;
+          ox = Math.cos(ang) * (t.tileW * radMul);
+          oz = Math.sin(ang) * (t.tileW * radMul);
+        }
+        return new THREE.Vector3(t.x + ox, (t.y || 0) + 0.30, t.z + oz);
+      }
+
+      function buildMountDriveSegmentCurve(fromIdx, toIdx, startPosVec, endPosVec) {
+        const ctrlPts = getRoadLinkCurvePtsBetween(fromIdx, toIdx);
+        const a = startPosVec.clone();
+        const b = endPosVec.clone();
+        if (ctrlPts && ctrlPts.length > 0) {
+          const pts = [
+            a,
+            ...ctrlPts.map(c => new THREE.Vector3(Number(c.x) || 0, (Number(c.y) || 0) + 0.30, Number(c.z) || 0)),
+            b
+          ];
+          const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.5);
+          const len = Math.max(0.05, curve.getLength());
+          return { curve, length: len, isCurvedRoad: true };
+        }
+        if (a.distanceTo(b) < 0.02) {
+          const fallbackB = b.clone().add(new THREE.Vector3(0, 0, 0.02));
+          return { curve: new THREE.LineCurve3(a, fallbackB), length: 0.05, isCurvedRoad: false };
+        }
+        const curve = new THREE.LineCurve3(a, b);
+        return { curve, length: Math.max(0.05, curve.getLength()), isCurvedRoad: false };
+      }
+
+      function evalMountDriveEase(t, mode) {
+        const x = Math.max(0, Math.min(1, t));
+        const a = 0.55;
+        const vMax = 1 / (1 - a * 0.5); // ≈ 1.37931，确保 launch -> cruise -> brake 物理速度 C1 连续无顿挫
+        if (mode === 'launch') {
+          if (x < a) {
+            return {
+              u: 0.5 * (vMax / a) * x * x,
+              velNorm: (vMax / a) * x,
+              accelNorm: 1 - (x / a)
+            };
+          }
+          return {
+            u: 0.5 * vMax * a + vMax * (x - a),
+            velNorm: vMax,
+            accelNorm: 0
+          };
+        }
+        if (mode === 'brake') {
+          const s = 1 - x;
+          if (s < a) {
+            return {
+              u: 1 - 0.5 * (vMax / a) * s * s,
+              velNorm: (vMax / a) * s,
+              accelNorm: -(1 - s / a)
+            };
+          }
+          return {
+            u: 1 - (0.5 * vMax * a + vMax * (s - a)),
+            velNorm: vMax,
+            accelNorm: 0
+          };
+        }
+        if (mode === 'single') {
+          return {
+            u: x * x * (3 - 2 * x),
+            velNorm: 6 * x * (1 - x),
+            accelNorm: 1 - 2 * x
+          };
+        }
+        // 'cruise'
+        return { u: x, velNorm: 1.0, accelNorm: 0 };
+      }
+
+      function updatePawnDriveAnim(nowMs) {
+        const anim = activePawnMoveAnim;
+        if (!anim || !anim.active || !anim.isDrivingMount) return;
+        if (anim.epoch !== gameSessionEpoch || isEditorMode) {
+          clearMountDriveEffects(false);
+          return;
+        }
+        if (isTycoonPaused) {
+          anim.lastFrameMs = nowMs;
+          return;
+        }
+        const rawDtMs = anim.lastFrameMs > 0 ? (nowMs - anim.lastFrameMs) : 16.67;
+        anim.lastFrameMs = nowMs;
+        const dtMs = Math.min(64, Math.max(0, rawDtMs));
+        const spd = Math.max(0.5, Number(clientGameSettings.animSpeed || 1));
+        anim.segElapsedMs += dtMs * spd;
+
+        let guard = 0;
+        while (
+          activePawnMoveAnim &&
+          activePawnMoveAnim.active &&
+          activePawnMoveAnim.isDrivingMount &&
+          activePawnMoveAnim.segElapsedMs >= activePawnMoveAnim.segDurationMs &&
+          guard < 4
+        ) {
+          guard++;
+          const curAnim = activePawnMoveAnim;
+          const overflowMs = Math.max(0, curAnim.segElapsedMs - curAnim.segDurationMs);
+          if (curAnim.player && curAnim.player.pawnMesh) {
+            curAnim.player.pawnMesh.position.copy(curAnim.endPos);
+            curAnim.player.hopOffsetY = 0;
+          }
+          curAnim.progress = 1;
+          if (typeof curAnim.onArrive === 'function') {
+            curAnim.onArrive(overflowMs, nowMs);
+          } else {
+            activePawnMoveAnim = null;
+          }
+        }
+
+        const cur = activePawnMoveAnim;
+        if (!cur || !cur.active || !cur.isDrivingMount || !cur.player || !cur.player.pawnMesh) return;
+
+        const p = cur.player;
+        const profile = getMountDriveProfile(cur.mountId);
+        const t = Math.max(0, Math.min(1, cur.segElapsedMs / Math.max(1, cur.segDurationMs)));
+        cur.progress = t;
+        if (cur.mode === 'single') cur.phase = t < 0.5 ? 'launch' : 'brake';
+        const eased = evalMountDriveEase(t, cur.mode);
+        const u = Math.max(0, Math.min(1, eased.u));
+        const pt = cur.curve.getPointAt(u);
+        const tan = cur.curve.getTangentAt(u);
+
+        // 严格贴地行驶，取消抛物线腾空（hopOffsetY 恒为 0）
+        p.hopOffsetY = 0;
+        p.pawnMesh.position.set(pt.x, pt.y, pt.z);
+
+        // 最短角度差平滑转向切线方向（避免直角路口生硬瞬转 90°）
+        let targetYaw = cur.currentYaw;
+        const horizLen = Math.hypot(tan.x, tan.z);
+        if (horizLen > 1e-4) {
+          targetYaw = Math.atan2(tan.x, tan.z);
+        }
+        const dtSec = Math.max(0.001, dtMs * 0.001);
+        const yawAlpha = 1 - Math.exp(-profile.turnRate * spd * dtSec);
+        const steerErr = normalizeAngleRad(targetYaw - cur.currentYaw);
+        cur.currentYaw = lerpAngleRad(cur.currentYaw, targetYaw, yawAlpha);
+        p.facingYaw = cur.currentYaw;
+        p.pawnMesh.rotation.y = cur.currentYaw;
+
+        // 坡度俯仰 + 起步微抬头 / 刹停微点头
+        const slopePitch = horizLen > 1e-4 ? Math.max(-0.35, Math.min(0.35, -Math.atan2(tan.y, horizLen))) : 0;
+        const dynPitch = eased.accelNorm >= 0
+          ? (profile.launchPitch * eased.accelNorm)
+          : (profile.brakePitch * (-eased.accelNorm));
+        const targetPitch = slopePitch + dynPitch;
+        const pitchAlpha = 1 - Math.exp(-14 * dtSec);
+        cur.currentPitch += (targetPitch - cur.currentPitch) * pitchAlpha;
+
+        // 摩托压弯倾斜 / 轿跑灵动微倾 / 重卡沉稳厚重
+        const targetRoll = Math.max(-profile.maxLean, Math.min(profile.maxLean, -steerErr * profile.leanFactor * 2.1));
+        const rollAlpha = 1 - Math.exp(-13 * dtSec);
+        cur.currentRoll += (targetRoll - cur.currentRoll) * rollAlpha;
+
+        // 极细微引擎/路面微震（±0.007~0.011m 级别，绝无跳跃感）
+        const vibY = Math.sin(nowMs * profile.vibFreq) * profile.vibAmp * Math.min(1, 0.35 + eased.velNorm * 0.65)
+          + (profile.squatY || 0) * Math.max(0, eased.accelNorm);
+
+        if (p.chibiRefs) {
+          if (p.chibiRefs.mountSlot) {
+            p.chibiRefs.mountSlot.position.y = vibY;
+            p.chibiRefs.mountSlot.rotation.x = cur.currentPitch;
+            p.chibiRefs.mountSlot.rotation.z = cur.currentRoll;
+          }
+          if (!p.chibiRefs.hasCustomMountGLB && p.chibiRefs.bodyRoot) {
+            p.chibiRefs.bodyRoot.position.y = 0.08 + vibY * 0.75;
+            p.chibiRefs.bodyRoot.rotation.x = cur.currentPitch * 0.45;
+            p.chibiRefs.bodyRoot.rotation.z = cur.currentRoll * 0.45;
+          }
+        }
+
+        // 车尾轻量青金/橙红尾气光点
+        cur.exhaustSpawnAccMs = (cur.exhaustSpawnAccMs || 0) + dtMs * spd;
+        if (eased.velNorm > 0.14 && cur.exhaustSpawnAccMs >= 42) {
+          cur.exhaustSpawnAccMs = 0;
+          spawnMountExhaustPuffs(p, profile, cur.currentYaw, eased.velNorm);
         }
       }
 
@@ -19680,14 +20323,21 @@
         const rollBtn = document.getElementById('btn-tycoon-roll');
         if (rollBtn) setRollButtonUI(true, '移动中', 'MOVE');
         if (remainingSteps <= 0) {
+          activePawnMoveAnim = null;
           onPlayerLanded(p, p.pos, bonusTurn);
           return;
         }
-        const stepOnce = () => {
+        const initialTotalSteps = remainingSteps;
+        let segmentIndex = 0;
+        let launchFromStandstill = true;
+        const moveEpoch = gameSessionEpoch;
+
+        const openBranchOrPickNext = (continueAfterBranchFn) => {
           const choices = getNextIndicesForTile(p.pos);
           if (choices.length > 1) {
             if (!isAutoControlled(p)) {
-              pendingBranchState = { p, advanceFn: advanceToNextTile };
+              launchFromStandstill = true;
+              pendingBranchState = { p, advanceFn: continueAfterBranchFn };
               if (isLocalActiveHuman(p)) {
                 const box = document.getElementById('tycoon-branch-options');
                 box.innerHTML = choices.map(ci => {
@@ -19698,74 +20348,266 @@
                 playSound('open');
               } else {
                 setLog(`🧭【分叉路口】等待 ${p.name} 选择前进方向...`);
+                scheduleDrainIncomingNetQueue(30);
               }
               return;
             }
             // AI 使用同步随机数选一条分支路
-            advanceToNextTile(choices[Math.floor(tycoonRand() * choices.length)]);
+            continueAfterBranchFn(choices[Math.floor(tycoonRand() * choices.length)]);
           } else {
-            advanceToNextTile(choices[0]);
+            continueAfterBranchFn(choices[0]);
           }
         };
 
-        const advanceToNextTile = (nextIdx) => {
+        const finishMountBrakeSettle = (nowMs, pitchVal, rollVal, playStopSfx) => {
+          const spd = Math.max(0.5, Number(clientGameSettings.animSpeed || 1));
+          p.hopOffsetY = 0;
+          p.mountBrakeSettleDurationMs = Math.round(240 / spd);
+          p.mountBrakeSettleUntil = nowMs + p.mountBrakeSettleDurationMs;
+          p.mountBrakeSettleFromPitch = Number(pitchVal) || 0;
+          p.mountBrakeSettleFromRoll = Number(rollVal) || 0;
+          if (playStopSfx) playSound('drive_stop');
+        };
+
+        const processLandmineAtCurrentTile = (curTile) => {
+          curTile.trap = null; updateTileTrapMesh(curTile);
+          updatePawnsPlacement(); renderPlayerCards(); selectTile(p.pos);
+          if (tryConsumeEnergyShield(p, '力压地雷')) {
+            const msg = `🛡️【电子护罩抵挡】${p.name} 的电子护罩成功抵挡了【力压地雷】爆炸并消散！`;
+            presentPlayerEvent(p, '🛡️', '电子护罩抵挡地雷！', msg, () => finishTurn(false));
+          } else if (p.mountId && p.mountId !== 'none' && p.mountShield > 0) {
+            const oldMountName = p.mountName || '坐骑';
+            const oldMountIcon = p.mountIcon || '🚘';
+            tryConsumeMountShield(p, '力压地雷');
+            const msg = `💥【坐骑损毁】${p.name} 的 ${oldMountIcon}${oldMountName} 替主人挡下了【力压地雷】爆炸，坐骑已彻底摧毁，主人免进医院！`;
+            presentPlayerEvent(p, '💥', '坐骑抵挡地雷后损毁！', msg, () => finishTurn(false));
+          } else {
+            setLog(`💣 ${p.name} [[RED:踩中力压地雷发生剧烈爆炸、进院3天！]]`);
+            playExplosionAndAmbulanceRescue({
+              attacker: null,
+              victim: p,
+              isMissile: false,
+              shieldBlocked: false,
+              onComplete: () => {
+                presentPlayerEvent(p, '🏥', '地雷爆炸 · 救护车送医 3 天！', `💣💥🚑【力压地雷引爆】${p.name} 被地雷炸伤，救护车已鸣笛送至【赛博医院】住院 3 天！`, () => finishTurn(false));
+              }
+            });
+          }
+        };
+
+        const advanceToNextTile = (nextIdx, carryOverflowMs = 0) => {
+          if (moveEpoch !== gameSessionEpoch || isEditorMode) return;
+          const prevIdx = p.pos;
           remainingSteps--;
-          const prevTile = tiles[p.pos];
+          const prevTile = tiles[prevIdx];
           const nextTile = tiles[nextIdx];
+          const spd = Math.max(0.5, Number(clientGameSettings.animSpeed || 1));
+
+          // =========================================================================
+          // 分流 1：骑乘坐骑（moto / sportscar / truck）—— 贴地沿真实道路曲线丝滑开动！
+          // =========================================================================
+          if (isPlayerRidingMount(p) && p.pawnMesh && prevTile && nextTile) {
+            const curSegIdx = segmentIndex++;
+            const profile = getMountDriveProfile(p.mountId);
+            const isHazardStop = !!(nextTile.trap === 'roadblock' || nextTile.trap === 'landmine');
+            const nextChoices = getNextIndicesForTile(nextIdx);
+            const willPauseForHumanBranch = remainingSteps > 0 && nextChoices.length > 1 && !isAutoControlled(p);
+            const willStopAtEnd = (remainingSteps <= 0) || isHazardStop || willPauseForHumanBranch;
+
+            const mode = (launchFromStandstill && willStopAtEnd)
+              ? 'single'
+              : (launchFromStandstill ? 'launch' : (willStopAtEnd ? 'brake' : 'cruise'));
+
+            const startPos = p.pawnMesh.position.clone();
+            const endPos = willStopAtEnd
+              ? getPawnTileRestPosition(nextIdx, p)
+              : new THREE.Vector3(nextTile.x, (nextTile.y || 0) + 0.30, nextTile.z);
+
+            const { curve, length, isCurvedRoad } = buildMountDriveSegmentCurve(prevIdx, nextIdx, startPos, endPos);
+            const lenFactor = Math.max(0.72, Math.min(2.4, length / 3.1));
+            const modeMul = (mode === 'single')
+              ? 1.72
+              : (mode === 'launch' ? 1.379 : (mode === 'brake' ? (isHazardStop ? 1.15 : 1.379) : 1.0));
+            const segDurationMs = Math.max(95, Math.round(profile.cruiseMs * lenFactor * modeMul));
+
+            const prevAnim = (activePawnMoveAnim && activePawnMoveAnim.player === p && activePawnMoveAnim.isDrivingMount) ? activePawnMoveAnim : null;
+            const startYaw = prevAnim ? prevAnim.currentYaw : (p.facingYaw !== undefined ? p.facingYaw : (prevTile.yaw || 0));
+            const startPitch = prevAnim ? prevAnim.currentPitch : 0;
+            const startRoll = prevAnim ? prevAnim.currentRoll : 0;
+
+            p.hopOffsetY = 0;
+            p.mountBrakeSettleUntil = 0;
+            p.walkAnimUntil = 0;
+
+            if (mode === 'launch' || mode === 'single') {
+              playSound('drive_start');
+            } else {
+              playSound('drive');
+            }
+
+            const nowTs = performance.now();
+            activePawnMoveAnim = {
+              active: true,
+              epoch: moveEpoch,
+              player: p,
+              mountId: p.mountId,
+              isDrivingMount: true,
+              hopHeight: 0,
+              fromIdx: prevIdx,
+              toIdx: nextIdx,
+              remainingSteps,
+              segmentIndex: curSegIdx,
+              totalSteps: initialTotalSteps,
+              mode,
+              phase: mode === 'single' ? 'launch' : mode,
+              curve,
+              startPos,
+              endPos,
+              isCurvedRoad,
+              segDurationMs,
+              segElapsedMs: Math.max(0, carryOverflowMs),
+              progress: 0,
+              lastFrameMs: nowTs,
+              currentYaw: startYaw,
+              currentPitch: startPitch,
+              currentRoll: startRoll,
+              exhaustSpawnAccMs: prevAnim ? (prevAnim.exhaustSpawnAccMs || 0) : 42,
+              onArrive: (overflowMs, arriveNowMs) => {
+                if (moveEpoch !== gameSessionEpoch || isEditorMode) {
+                  activePawnMoveAnim = null;
+                  return;
+                }
+                const lastPitch = activePawnMoveAnim ? activePawnMoveAnim.currentPitch : 0;
+                const lastRoll = activePawnMoveAnim ? activePawnMoveAnim.currentRoll : 0;
+                p.pos = nextIdx;
+                p.hopOffsetY = 0;
+                const curTile = tiles[p.pos];
+
+                if (curTile && curTile.type === 'start' && remainingSteps > 0 && curTile.trap !== 'roadblock') {
+                  p.cash += 2000; playSound('cash'); setLog(`🏁【经过起点】${p.name} 领取工资 +⚙️2,000！`);
+                }
+                if (curTile && curTile.trap === 'roadblock') {
+                  activePawnMoveAnim = null;
+                  finishMountBrakeSettle(arriveNowMs, Math.max(0.05, lastPitch + 0.04), lastRoll, true);
+                  curTile.trap = null; updateTileTrapMesh(curTile);
+                  updatePawnsPlacement(); renderPlayerCards(); selectTile(p.pos);
+                  setLog(`🚧【路障拦截】${p.name} 撞上路障停在【${curTile.name}】！`);
+                  scheduleGameplayTimeout(() => onPlayerLanded(p, p.pos, false), Math.round(280 / Math.max(0.5, Number(clientGameSettings.animSpeed || 1))));
+                  return;
+                }
+                if (curTile && curTile.trap === 'landmine') {
+                  activePawnMoveAnim = null;
+                  resetPawnMountPose(p);
+                  processLandmineAtCurrentTile(curTile);
+                  return;
+                }
+
+                renderPlayerCards();
+                selectTile(p.pos);
+
+                if (remainingSteps <= 0) {
+                  activePawnMoveAnim = null;
+                  finishMountBrakeSettle(arriveNowMs, Math.max(0.035, lastPitch), lastRoll, true);
+                  updatePawnsPlacement();
+                  scheduleGameplayTimeout(() => onPlayerLanded(p, p.pos, bonusTurn), Math.round(280 / Math.max(0.5, Number(clientGameSettings.animSpeed || 1))));
+                  return;
+                }
+
+                // 还有剩余步数：若需人类选择分叉路口则先稳停，否则无缝 0 停顿连贯巡航进入下一格！
+                const nextStepChoices = getNextIndicesForTile(p.pos);
+                if (nextStepChoices.length > 1 && !isAutoControlled(p)) {
+                  activePawnMoveAnim = null;
+                  finishMountBrakeSettle(arriveNowMs, Math.max(0.03, lastPitch), lastRoll, true);
+                  updatePawnsPlacement();
+                  openBranchOrPickNext((chosenIdx) => advanceToNextTile(chosenIdx, 0));
+                  return;
+                }
+
+                launchFromStandstill = false;
+                const autoNextIdx = nextStepChoices.length > 1
+                  ? nextStepChoices[Math.floor(tycoonRand() * nextStepChoices.length)]
+                  : nextStepChoices[0];
+                advanceToNextTile(autoNextIdx, overflowMs);
+              }
+            };
+            return;
+          }
+
+          // =========================================================================
+          // 分流 2：徒步（!p.mountId || p.mountId === 'none'）—— 100% 保留原有 Q 版可爱跳跃！
+          // =========================================================================
+          const walkSegIdx = segmentIndex++;
           if (prevTile && nextTile && (Math.abs(nextTile.x - prevTile.x) > 0.05 || Math.abs(nextTile.z - prevTile.z) > 0.05)) {
             p.facingYaw = Math.atan2(nextTile.x - prevTile.x, nextTile.z - prevTile.z);
           } else if (nextTile) {
             p.facingYaw = nextTile.yaw || 0;
           }
-          const spd = Math.max(0.5, Number(clientGameSettings.animSpeed || 1));
           p.walkAnimUntil = performance.now() + Math.round(210 / spd);
           p.walkStepSign = (p.walkStepSign || 1) * -1;
           p.pos = nextIdx;
           playSound('hop');
-          p.hopOffsetY = 0.65; scheduleGameplayTimeout(() => { p.hopOffsetY = 0; updatePawnsPlacement(); }, Math.round(100 / spd));
-          if (p.pos === 0) { p.cash += 2000; playSound('cash'); setLog(`🏁【经过起点】${p.name} 领取工资 +⚙️2,000！`); }
+          p.hopOffsetY = 0.65;
+          activePawnMoveAnim = {
+            active: true,
+            epoch: moveEpoch,
+            player: p,
+            mountId: p.mountId || 'none',
+            isDrivingMount: false,
+            hopHeight: 0.65,
+            fromIdx: prevIdx,
+            toIdx: nextIdx,
+            remainingSteps,
+            segmentIndex: walkSegIdx,
+            totalSteps: initialTotalSteps,
+            phase: 'hop',
+            progress: 0.5,
+            isCurvedRoad: false,
+            currentYaw: p.facingYaw || 0,
+            currentPitch: 0,
+            currentRoll: 0
+          };
+          scheduleGameplayTimeout(() => {
+            p.hopOffsetY = 0;
+            if (activePawnMoveAnim && activePawnMoveAnim.player === p && !activePawnMoveAnim.isDrivingMount) {
+              activePawnMoveAnim.progress = 1;
+            }
+            updatePawnsPlacement();
+          }, Math.round(100 / spd));
 
           const curTile = tiles[p.pos];
+          if (curTile && curTile.type === 'start' && remainingSteps > 0 && curTile.trap !== 'roadblock') {
+            p.cash += 2000; playSound('cash'); setLog(`🏁【经过起点】${p.name} 领取工资 +⚙️2,000！`);
+          }
           if (curTile && curTile.trap === 'roadblock') {
             curTile.trap = null; updateTileTrapMesh(curTile);
             updatePawnsPlacement(); renderPlayerCards(); selectTile(p.pos);
             setLog(`🚧【路障拦截】${p.name} 撞上路障停在【${curTile.name}】！`);
-            scheduleGameplayTimeout(() => onPlayerLanded(p, p.pos, false), 300);
+            scheduleGameplayTimeout(() => {
+              if (activePawnMoveAnim && activePawnMoveAnim.player === p) activePawnMoveAnim = null;
+              onPlayerLanded(p, p.pos, false);
+            }, 300);
             return;
           }
           if (curTile && curTile.trap === 'landmine') {
-            curTile.trap = null; updateTileTrapMesh(curTile);
-            updatePawnsPlacement(); renderPlayerCards(); selectTile(p.pos);
-            if (tryConsumeEnergyShield(p, '力压地雷')) {
-              const msg = `🛡️【电子护罩抵挡】${p.name} 的电子护罩成功抵挡了【力压地雷】爆炸并消散！`;
-              presentPlayerEvent(p, '🛡️', '电子护罩抵挡地雷！', msg, () => finishTurn(false));
-            } else if (p.mountId && p.mountId !== 'none' && p.mountShield > 0) {
-              const oldMountName = p.mountName || '坐骑';
-              const oldMountIcon = p.mountIcon || '🚘';
-              tryConsumeMountShield(p, '力压地雷');
-              const msg = `💥【坐骑损毁】${p.name} 的 ${oldMountIcon}${oldMountName} 替主人挡下了【力压地雷】爆炸，坐骑已彻底摧毁，主人免进医院！`;
-              presentPlayerEvent(p, '💥', '坐骑抵挡地雷后损毁！', msg, () => finishTurn(false));
-            } else {
-              setLog(`💣 ${p.name} [[RED:踩中力压地雷发生剧烈爆炸、进院3天！]]`);
-              playExplosionAndAmbulanceRescue({
-                attacker: null,
-                victim: p,
-                isMissile: false,
-                shieldBlocked: false,
-                onComplete: () => {
-                  presentPlayerEvent(p, '🏥', '地雷爆炸 · 救护车送医 3 天！', `💣💥🚑【力压地雷引爆】${p.name} 被地雷炸伤，救护车已鸣笛送至【赛博医院】住院 3 天！`, () => finishTurn(false));
-                }
-              });
-            }
+            if (activePawnMoveAnim && activePawnMoveAnim.player === p) activePawnMoveAnim = null;
+            processLandmineAtCurrentTile(curTile);
             return;
           }
 
           updatePawnsPlacement(); renderPlayerCards(); selectTile(p.pos);
           if (remainingSteps <= 0) {
-            scheduleGameplayTimeout(() => onPlayerLanded(p, p.pos, bonusTurn), Math.round(300 / Math.max(0.5, Number(clientGameSettings.animSpeed || 1))));
+            scheduleGameplayTimeout(() => {
+              if (activePawnMoveAnim && activePawnMoveAnim.player === p) activePawnMoveAnim = null;
+              onPlayerLanded(p, p.pos, bonusTurn);
+            }, Math.round(300 / Math.max(0.5, Number(clientGameSettings.animSpeed || 1))));
           } else {
             scheduleGameplayTimeout(stepOnce, Math.round(200 / Math.max(0.5, Number(clientGameSettings.animSpeed || 1))));
           }
+        };
+
+        const stepOnce = () => {
+          if (moveEpoch !== gameSessionEpoch || isEditorMode) return;
+          openBranchOrPickNext((chosenIdx) => advanceToNextTile(chosenIdx, 0));
         };
 
         stepOnce();
@@ -19821,6 +20663,7 @@
           } else {
             remotePendingEventCb = onDone;
             showEventModal('🎰', title, desc + '\n\n(等待房主点击继续同步推进回合...)', null, 15);
+            scheduleDrainIncomingNetQueue(30);
           }
           return;
         }
@@ -19835,7 +20678,12 @@
 
       function sendToHospital(p, reasonText) {
         const hospIdx = tiles.findIndex(t => t.type === 'hospital');
-        p.pos = hospIdx >= 0 ? hospIdx : 0; p.hospitalDays = 3; playSound('bump');
+        p.pos = hospIdx >= 0 ? hospIdx : 0;
+        p.hospitalDays = 3;
+        p.cageDays = 0;
+        p.sleepTurns = 0;
+        p.shackledStay = false;
+        playSound('bump');
         updatePawnsPlacement(); renderPlayerCards(); selectTile(p.pos);
         presentPlayerEvent(p, '🏥', '强制住院隔离 3 天！', reasonText, () => finishTurn(false));
       }
@@ -19844,7 +20692,8 @@
         let assetVal = tile.price || 1500;
         if (isCompanyTile(tile)) {
           const baseUp = TILE_TYPE_META[tile.type]?.upgradeCost || 1300;
-          for (let k = 0; k < (tile.corpLevel || 0); k++) assetVal += Math.floor(baseUp * (1 + k * 0.45));
+          const lv = Math.max(1, tile.corpLevel || 1);
+          for (let k = 1; k < lv; k++) assetVal += Math.floor(baseUp * (1 + k * 0.45));
         } else {
           if (tile.level >= 2) assetVal += Math.floor(tile.price * 0.6);
           if (tile.level >= 3) assetVal += Math.floor(tile.price * 1.0);
@@ -19862,6 +20711,7 @@
         pendingTakeoverState = { tile, payer, bill, cardIdx, fromLanding, bonusTurn };
         if (isRemoteActiveHuman(payer)) {
           setLog(`🏴‍☠️ 等待 ${payer.name} 决定是否使用【掠夺卡】强征收购【${tile.name}】...`);
+          scheduleDrainIncomingNetQueue(30);
           return true;
         }
         const isCorp = isCompanyTile(tile);
@@ -19950,6 +20800,7 @@
         const actor = ownerPlayer || players[activePlayerIdx];
         if (isRemoteActiveHuman(actor)) {
           setLog(`🏭 等待 ${actor.name} 为【${tile.name}】选定锻造道具图纸...`);
+          scheduleDrainIncomingNetQueue(30);
           return;
         }
         document.getElementById('tycoon-forge-pick-title').innerText = isPeriodicReselect
@@ -19981,13 +20832,20 @@
           tile.forgeCardId = card.id;
           refreshTileTexture(tile);
           playSound('upgrade');
-          setLog(`🏭【锻造图纸设定】【${tile.name}】现已设定为每 ${Math.max(3, 6 - (tile.corpLevel || 0))} 回合生产【${card.icon} ${card.name}】（每8回合可重选）！`);
+          const lvOffset = Math.max(0, (tile.corpLevel || 1) - 1);
+          setLog(`🏭【锻造图纸设定】【${tile.name}】现已设定为每 ${Math.max(3, 6 - lvOffset)} 回合生产【${card.icon} ${card.name}】（每8回合可重选）！`);
         }
         if (typeof onDone === 'function') onDone();
       }
 
       function onPlayerLanded(p, tileIdx, bonusTurn) {
         const t = tiles[tileIdx]; if (!t) { finishTurn(bonusTurn); return; }
+        if (t.type === 'start') {
+          p.cash += 2000; playSound('cash'); renderPlayerCards();
+          setLog(`🏁【抵达起点】${p.name} 领取起点工资 +⚙️2,000！`);
+          scheduleGameplayTimeout(() => finishTurn(bonusTurn), 650);
+          return;
+        }
         if (t.type === 'emp_grid') {
           if (tryConsumeEnergyShield(p, '电子笼网')) {
             const msg = `🛡️【电子护罩抵挡】${p.name} 的电子护罩抵御了【电子笼网】高压电击并消散！`;
@@ -20000,18 +20858,37 @@
             presentPlayerEvent(p, '💥', '坐骑抵挡电击后损毁！', msg, () => finishTurn(bonusTurn));
           } else sendToHospital(p, `⚡ ${p.name} 触发电子笼网高压电击，[[RED:被送进医院住院 3 天！]]`);
         } else if (t.type === 'hospital') {
-          if (isLocalActiveHuman(p) && !p.tempAI) { document.getElementById('tycoon-hosp-cash').innerText = `⚙️ ${p.cash.toLocaleString()}`; document.getElementById('modal-tycoon-hospital').classList.remove('hidden'); playSound('open'); }
-          else if (isRemoteActiveHuman(p)) { setLog(`🏥 ${p.name} 正在赛博医院办理手续...`); }
-          else { setLog(`🏥【赛博医院】${p.name} 体检正常。`); scheduleGameplayTimeout(() => finishTurn(bonusTurn), 800); }
+          if (isLocalActiveHuman(p) && !p.tempAI) {
+            pendingRemoteModalType = 'hospital';
+            document.getElementById('tycoon-hosp-cash').innerText = `⚙️ ${p.cash.toLocaleString()}`;
+            document.getElementById('modal-tycoon-hospital').classList.remove('hidden');
+            playSound('open');
+          } else if (isRemoteActiveHuman(p)) {
+            pendingRemoteModalType = 'hospital';
+            setLog(`🏥 ${p.name} 正在赛博医院办理手续...`);
+            scheduleDrainIncomingNetQueue(30);
+          } else {
+            setLog(`🏥【赛博医院】${p.name} 体检正常。`);
+            scheduleGameplayTimeout(() => finishTurn(bonusTurn), 800);
+          }
         } else if (t.type === 'cage') {
           p.cageDays = 2; playSound('bump'); renderPlayerCards();
           const msg = `🔒 ${p.name} [[RED:被押进监狱，关押 2 天！]]`;
           presentPlayerEvent(p, '🔒', '进入机械囚笼！', msg, () => finishTurn(false));
         } else if (t.type === 'bank') {
           p.cash += 1000; playSound('cash'); renderPlayerCards();
-          if (isLocalActiveHuman(p) && !p.tempAI) openBankModal(p);
-          else if (isRemoteActiveHuman(p)) setLog(`🏦 ${p.name} 抵达中央银行（红利 +⚙️1,000），正在办理存取款...`);
-          else { if (p.cash > 6000) { p.cash -= 2000; p.bankDeposit += 2000; } setLog(`🏦【中央银行】${p.name} 领红利 +⚙️1,000！`); scheduleGameplayTimeout(() => finishTurn(bonusTurn), 900); }
+          if (isLocalActiveHuman(p) && !p.tempAI) {
+            pendingRemoteModalType = 'bank';
+            openBankModal(p);
+          } else if (isRemoteActiveHuman(p)) {
+            pendingRemoteModalType = 'bank';
+            setLog(`🏦 ${p.name} 抵达中央银行（红利 +⚙️1,000），正在办理存取款...`);
+            scheduleDrainIncomingNetQueue(30);
+          } else {
+            if (p.cash > 6000) { p.cash -= 2000; p.bankDeposit += 2000; }
+            setLog(`🏦【中央银行】${p.name} 领红利 +⚙️1,000！`);
+            scheduleGameplayTimeout(() => finishTurn(bonusTurn), 900);
+          }
         } else if (t.type === 'shop') {
           if (!isAutoControlled(p)) openShopModal(p);
           else {
@@ -20348,6 +21225,10 @@
         }
         updateTileBuildingMesh(t, false);
         refreshChainGroupTextures(t);
+        const curSel = tiles[selectedTileIdx];
+        if (curSel && (curSel.index === t.index || (t.chainGroup && curSel.chainGroup === t.chainGroup))) {
+          selectTile(selectedTileIdx);
+        }
       }
 
       function renderLiquidateModal() {
@@ -20541,6 +21422,7 @@
         if (isRemoteActiveHuman(p)) {
           pendingLiquidateState = { p, amount, creditor, msg, doneCb, actor, soldList: [] };
           setLog(`🏷️ 等待 ${p.name} 变卖房产/公司抵债（需 ⚙️${amount.toLocaleString()}）...`);
+          scheduleDrainIncomingNetQueue(30);
           return;
         }
 
@@ -20613,9 +21495,10 @@
 
       function runAiTurnWithCards(cur) {
         if (!cur || cur.isBankrupt || isEditorMode || isTycoonPaused) return;
+        if (!isAutoControlled(cur)) return;
         if (players[activePlayerIdx] !== cur) return;
         if (isMoving || isRollingDice) return;
-        if (isTycoonMultiplayer && !shouldHostDriveTycoonAI() && !cur.tempAI) return;
+        if (isTycoonMultiplayer && !shouldHostDriveTycoonAI()) return;
 
         // 住院/短路睡眠/电子镣铐停留状态直接走 rollDice 结算
         if (cur.hospitalDays > 0 || cur.sleepTurns > 0 || cur.shackledStay) {
@@ -20630,7 +21513,13 @@
           if (bailIdx >= 0) {
             aiCardsUsedThisTurn++;
             applyInstantCardEffect(bailIdx);
-            scheduleGameplayTimeout(() => runAiTurnWithCards(cur), 680);
+            scheduleGameplayTimeout(() => {
+              const viewEl = document.getElementById('view-game-tycoon');
+              if (!viewEl || viewEl.classList.contains('hidden') || isEditorMode || isTycoonPaused) return;
+              if (players[activePlayerIdx] === cur && isAutoControlled(cur) && !cur.isBankrupt && !isMoving && !isRollingDice) {
+                runAiTurnWithCards(cur);
+              }
+            }, 680);
             return;
           }
           aiAutoRolling = true;
@@ -20641,8 +21530,8 @@
         const continueAfterCard = (delay = 650) => {
           scheduleGameplayTimeout(() => {
             const viewEl = document.getElementById('view-game-tycoon');
-            if (!viewEl || viewEl.classList.contains('hidden') || isEditorMode) return;
-            if (players[activePlayerIdx] === cur && !cur.isBankrupt && !isMoving && !isRollingDice) {
+            if (!viewEl || viewEl.classList.contains('hidden') || isEditorMode || isTycoonPaused) return;
+            if (players[activePlayerIdx] === cur && isAutoControlled(cur) && !cur.isBankrupt && !isMoving && !isRollingDice) {
               runAiTurnWithCards(cur);
             }
           }, delay);
@@ -20718,7 +21607,9 @@
               if (bestRival && tiles[bestRival.pos]) {
                 aiCardsUsedThisTurn++;
                 firePulseMissileOnTile(missileIdx, bestRival.pos, () => {
-                  continueAfterCard(500);
+                  if (players[activePlayerIdx] === cur && isAutoControlled(cur) && !cur.isBankrupt && !isTycoonPaused && !isEditorMode) {
+                    continueAfterCard(500);
+                  }
                 });
                 return;
               }
@@ -20870,20 +21761,26 @@
 
       function finishTurn(bonusTurn) {
         isMoving = false;
+        pendingRemoteModalType = null;
         const alive = players.filter(p => !p.isBankrupt);
         if (players.length > 1 && alive.length <= 1) { triggerTycoonVictory(alive[0] || players[0]); return; }
         const cur = players[activePlayerIdx];
         if (bonusTurn && cur && !cur.isBankrupt && cur.hospitalDays === 0 && cur.cageDays === 0) {
           setLog(`🎲【双数奖励】${cur.name} 奖励再投一次！`);
           if (isAutoControlled(cur)) {
-            if (shouldHostDriveTycoonAI() || cur.tempAI) {
+            if (shouldHostDriveTycoonAI()) {
               aiCardsUsedThisTurn = 0;
-              scheduleGameplayTimeout(() => { runAiTurnWithCards(cur); }, 750);
+              scheduleGameplayTimeout(() => {
+                if (players[activePlayerIdx] === cur && isAutoControlled(cur) && !cur.isBankrupt && !isMoving && !isRollingDice && !isTycoonPaused) {
+                  runAiTurnWithCards(cur);
+                }
+              }, 750);
             }
           } else if (isLocalActiveHuman(cur)) {
             setRollButtonUI(false, '再掷一次', 'BONUS');
             startTurnCountdown(TURN_TIMEOUT_SECS, 'normal');
           }
+          scheduleDrainIncomingNetQueue(30);
           return;
         }
         advanceTurn();
@@ -20899,11 +21796,11 @@
 
         myCorps.forEach(t => {
           t.corpTurnCounter = (t.corpTurnCounter || 0) + 1;
-          const lv = t.corpLevel || 0;
+          const lvOffset = Math.max(0, (t.corpLevel || 1) - 1);
 
           if (t.type === 'corp_forge') {
             t.forgeReselectCounter = (t.forgeReselectCounter || 0) + 1;
-            const genPeriod = Math.max(3, 6 - lv); // 基础6回合，每升1级减1回合（6/5/4/3）
+            const genPeriod = Math.max(3, 6 - lvOffset); // Lv.1 基础6回合，Lv.2=5回合，Lv.3=4回合
             if (t.corpTurnCounter >= genPeriod) {
               t.corpTurnCounter = 0;
               const blueprint = getNormalCardCatalog().find(c => c.id === t.forgeCardId) || getNormalCardCatalog()[0];
@@ -20911,17 +21808,17 @@
             }
             if (t.forgeReselectCounter >= 8) {
               t.forgeReselectCounter = 0;
-              if (!cur.isAI) reselectForgeTile = t;
+              if (!isAutoControlled(cur)) reselectForgeTile = t;
               else {
                 const pool = ['pulse_missile', 'landmine', 'hostile_takeover', 'energy_shield', 'equal_tax'];
                 t.forgeCardId = pool[Math.floor(tycoonRand() * pool.length)];
               }
             }
           } else if (t.type === 'corp_tax') {
-            // 每 8 回合对除持有人外所有玩家收取 3% 现金税（不含银行存款），持有人提取其中 0.3% + lv*0.1%（最高0.6%）
+            // 每 8 回合对除持有人外所有玩家收取 3% 现金税（不含银行存款），持有人提取其中 0.3% + (lv-1)*0.1%（Lv.1=0.3%, Lv.2=0.4%, Lv.3=0.5%）
             if (t.corpTurnCounter >= 8) {
               t.corpTurnCounter = 0;
-              const ownerRate = Math.min(0.6, Number((0.3 + lv * 0.1).toFixed(2))) / 100;
+              const ownerRate = Math.min(0.6, Number((0.3 + lvOffset * 0.1).toFixed(2))) / 100;
               let totalTaxed = 0, ownerGain = 0;
               players.forEach(other => {
                 if (other.id !== cur.id && !other.isBankrupt && other.cash > 0) {
@@ -20940,10 +21837,10 @@
               }
             }
           } else if (t.type === 'corp_build') {
-            // 每 7 回合增加自身房产租金 +(0.25 + lv*0.1)%（上限8%），降低他人对自身房屋租金 0.15%（上限8%）
+            // 每 7 回合增加自身房产租金 +(0.25 + (lv-1)*0.1)%（Lv.1=+0.25%, Lv.2=+0.35%, Lv.3=+0.45%，上限8%），降低他人对自身房屋租金 0.15%（上限8%）
             if (t.corpTurnCounter >= 7) {
               t.corpTurnCounter = 0;
-              const incPct = Number((0.25 + lv * 0.1).toFixed(2));
+              const incPct = Number((0.25 + lvOffset * 0.1).toFixed(2));
               cur.buildingRentBonusPct = Math.min(8.0, Number(((cur.buildingRentBonusPct || 0) + incPct).toFixed(2)));
               cur.buildingRentDiscountPct = Math.min(8.0, Number(((cur.buildingRentDiscountPct || 0) + 0.15).toFixed(2)));
               tiles.forEach(pt => {
@@ -20959,7 +21856,7 @@
           renderPlayerCards();
           renderCardHand();
           if (logs.length > 0) setLog(logs.join(' ｜ '));
-          if (reselectForgeTile && !cur.isAI) {
+          if (reselectForgeTile && !isAutoControlled(cur)) {
             openForgePickModal(reselectForgeTile, onReady, true, cur);
             return;
           }
@@ -21021,14 +21918,16 @@
         const startCurrentPlayerTurn = () => {
           aiCardsUsedThisTurn = 0;
           processTurnStartCorporations(cur, () => {
-            if (cur.isAI) {
+            if (isAutoControlled(cur)) {
               stopTurnCountdown();
-              setRollButtonUI(true, 'AI 行动', 'AUTO');
+              setRollButtonUI(true, cur.tempAI ? 'AI 托管' : 'AI 行动', 'AUTO');
               if (shouldHostDriveTycoonAI()) {
                 scheduleGameplayTimeout(() => {
                   const viewEl = document.getElementById('view-game-tycoon');
-                  if (!viewEl || viewEl.classList.contains('hidden') || isEditorMode) return;
-                  runAiTurnWithCards(cur);
+                  if (!viewEl || viewEl.classList.contains('hidden') || isEditorMode || isTycoonPaused) return;
+                  if (players[activePlayerIdx] === cur && isAutoControlled(cur) && !cur.isBankrupt && !isMoving && !isRollingDice) {
+                    runAiTurnWithCards(cur);
+                  }
                 }, 850);
               }
             } else if (isRemoteActiveHuman(cur)) {
@@ -21039,6 +21938,7 @@
             } else {
               beginHumanTurnFlow(cur);
             }
+            scheduleDrainIncomingNetQueue(30);
           });
         };
 
@@ -21070,6 +21970,7 @@
         pendingPropertyAction = { tile, mode, cost, player: p };
         if (isRemoteActiveHuman(p)) {
           setLog(`🏠 等待 ${p.name} 决定是否${(mode === 'buy' || mode === 'buy_corp') ? '购置' : '升级'}【${tile.name}】...`);
+          scheduleDrainIncomingNetQueue(30);
           return;
         }
 
@@ -21093,9 +21994,10 @@
             : `🏢 全息总部升级 (升至 Lv.${nextCorpLv}/3)`;
           if (rentLbl) rentLbl.innerText = '企业周期特效 (免过路费)';
           let previewEffect = '企业运作中';
-          if (tile.type === 'corp_forge') previewEffect = `每 ${Math.max(3, 6 - nextCorpLv)} 回合产卡`;
-          else if (tile.type === 'corp_tax') previewEffect = `每8回合提税 ${(0.3 + nextCorpLv * 0.1).toFixed(1)}%`;
-          else if (tile.type === 'corp_build') previewEffect = `每7回合租 +${(0.25 + nextCorpLv * 0.1).toFixed(2)}%`;
+          const nextLvOffset = Math.max(0, nextCorpLv - 1);
+          if (tile.type === 'corp_forge') previewEffect = `每 ${Math.max(3, 6 - nextLvOffset)} 回合产卡`;
+          else if (tile.type === 'corp_tax') previewEffect = `每8回合提税 ${(0.3 + nextLvOffset * 0.1).toFixed(1)}%`;
+          else if (tile.type === 'corp_build') previewEffect = `每7回合租 +${(0.25 + nextLvOffset * 0.1).toFixed(2)}%`;
           if (rentEl) rentEl.innerText = previewEffect;
           btn.innerText = mode === 'buy_corp'
             ? `✅ 收购公司总部 (⚙️${cost.toLocaleString()})`
@@ -21141,7 +22043,7 @@
             playSound('cash');
             updateTileBuildingMesh(tile); refreshTileTexture(tile); renderPlayerCards(); selectTile(tile.index);
             setLog(`🏢 ${player.name} 收购了公司【${tile.name}】总部（花费 ⚙️${cost.toLocaleString()}）！`);
-            if (tile.type === 'corp_forge' && !player.isAI) {
+            if (tile.type === 'corp_forge' && !isAutoControlled(player)) {
               openForgePickModal(tile, () => finishTurn(false), false, player);
               return;
             }
@@ -21251,8 +22153,10 @@
 
       function openShopModal(p) {
         currentShopInventory = generateRandomShopInventory();
+        pendingRemoteModalType = 'shop';
         if (isRemoteActiveHuman(p)) {
           setLog(`🛠️ ${p.name} 进入了机械黑市道具店选购补给...`);
+          scheduleDrainIncomingNetQueue(30);
           return;
         }
         renderShopInventoryUI(p);
@@ -21310,6 +22214,7 @@
         setLog('⚠️ 当前随机刷新的货架上未上架该商品！');
       }
       function closeShopModal() {
+        pendingRemoteModalType = null;
         document.getElementById('modal-tycoon-shop').classList.add('hidden');
         emitTycoonNet('shop_close', {});
         finishTurn(false);
@@ -21318,8 +22223,10 @@
       function openLotteryModal(p, bonusTurn = false) {
         selectedLotteryNum = null;
         pendingLotteryBonusTurn = !!bonusTurn;
+        pendingRemoteModalType = 'lottery';
         if (isRemoteActiveHuman(p)) {
           setLog(`🎰 ${p.name} 正在赛博幸运彩票店挑选号码...`);
+          scheduleDrainIncomingNetQueue(30);
           return;
         }
         renderLotteryModalUI(p);
@@ -21439,6 +22346,7 @@
       }
 
       function closeLotteryModal() {
+        pendingRemoteModalType = null;
         const modal = document.getElementById('modal-tycoon-lottery');
         if (modal) modal.classList.add('hidden');
         emitTycoonNet('lottery_close', {});
@@ -21473,11 +22381,13 @@
         renderPlayerCards();
       }
       function closeBankModal() {
+        pendingRemoteModalType = null;
         document.getElementById('modal-tycoon-bank').classList.add('hidden');
         emitTycoonNet('bank_close', {});
         finishTurn(false);
       }
       function closeHospitalModal() {
+        pendingRemoteModalType = null;
         document.getElementById('modal-tycoon-hospital').classList.add('hidden');
         emitTycoonNet('hosp_close', {});
         finishTurn(false);
@@ -22415,6 +23325,14 @@
               }
             }
           }
+          if (activePawnMoveAnim && activePawnMoveAnim.active && activePawnMoveAnim.isDrivingMount) {
+            updatePawnDriveAnim(nowMs);
+          }
+          const mountDtSec = lastMountTickMs > 0 ? Math.min(0.05, Math.max(0.001, (nowMs - lastMountTickMs) * 0.001)) : 0.016;
+          lastMountTickMs = nowMs;
+          if (mountExhaustParticles.length > 0) {
+            updateMountExhaustParticles(mountDtSec);
+          }
           for (let i = 0; i < players.length; i++) {
             const pl = players[i];
             if (!pl) continue;
@@ -22424,19 +23342,42 @@
             }
             if (pl.chibiRefs && !pl.isBankrupt) {
               const r = pl.chibiRefs;
+              const isDrivingThisPawn = !!(activePawnMoveAnim && activePawnMoveAnim.active && activePawnMoveAnim.isDrivingMount && activePawnMoveAnim.player === pl);
+              if (isDrivingThisPawn) {
+                // 坐骑贴地驾驶姿态由 updatePawnDriveAnim 逐帧精确驱动
+                continue;
+              }
+              const isRiding = isPlayerRidingMount(pl);
               const isWalking = nowMs < (pl.walkAnimUntil || 0);
-              if (r.hasCustomMountGLB && r.mountSlot) {
+              if (isRiding && r.mountSlot) {
                 const ph = i * 1.37;
-                if (isWalking) {
-                  // 驾驶专属载具行驶：真实车身微颠簸与加速抬头动态
-                  r.mountSlot.position.y = Math.abs(Math.sin(nowMs * 0.032)) * 0.055;
-                  r.mountSlot.rotation.x = -0.045 + Math.sin(nowMs * 0.025) * 0.03;
-                  r.mountSlot.rotation.z = Math.sin(nowMs * 0.028) * 0.045 * (pl.walkStepSign || 1);
+                if (pl.mountBrakeSettleUntil && nowMs < pl.mountBrakeSettleUntil) {
+                  // 刹停回弹阻尼归零：细微点头回正后精确归零
+                  const dur = Math.max(1, pl.mountBrakeSettleDurationMs || 220);
+                  const prog = 1 - Math.max(0, Math.min(1, (pl.mountBrakeSettleUntil - nowMs) / dur));
+                  const damp = Math.exp(-4.2 * prog) * Math.cos(prog * Math.PI * 1.35);
+                  r.mountSlot.rotation.x = (pl.mountBrakeSettleFromPitch || 0) * damp;
+                  r.mountSlot.rotation.z = (pl.mountBrakeSettleFromRoll || 0) * (1 - prog);
+                  r.mountSlot.position.y = Math.sin(prog * Math.PI) * -0.006;
+                  if (!r.hasCustomMountGLB && r.bodyRoot) {
+                    r.bodyRoot.rotation.x = r.mountSlot.rotation.x * 0.45;
+                    r.bodyRoot.rotation.z = r.mountSlot.rotation.z * 0.45;
+                  }
                 } else {
-                  // 引擎怠速轻微呼吸微震
-                  r.mountSlot.position.y = Math.sin(nowMs * 0.018 + ph) * 0.008;
-                  r.mountSlot.rotation.x *= 0.85;
-                  r.mountSlot.rotation.z *= 0.85;
+                  // 停稳后局部俯仰/滚转角精确归零摆正，仅保留极轻怠速微震
+                  if (pl.mountBrakeSettleUntil) {
+                    pl.mountBrakeSettleUntil = 0;
+                    pl.mountBrakeSettleFromPitch = 0;
+                    pl.mountBrakeSettleFromRoll = 0;
+                  }
+                  r.mountSlot.rotation.x = 0;
+                  r.mountSlot.rotation.z = 0;
+                  r.mountSlot.position.y = r.hasCustomMountGLB ? (Math.sin(nowMs * 0.016 + ph) * 0.005) : 0;
+                  if (!r.hasCustomMountGLB && r.bodyRoot) {
+                    r.bodyRoot.rotation.x = 0;
+                    r.bodyRoot.rotation.z = 0;
+                    r.bodyRoot.position.y = 0.08 + Math.sin(nowMs * 0.0030 + ph) * 0.012;
+                  }
                 }
               } else if (r.isCustomGLB) {
                 if (r.mixer) r.mixer.update(0.016);
@@ -22500,6 +23441,8 @@
         isTycoonPaused = false;
         mpRoomSnapshot = null;
         remotePendingEventCb = null;
+        pendingRemoteModalType = null;
+        incomingNetQueue = [];
         syncTycoonPauseBtnUI();
         clearAllGameplayTimers(); stopTurnCountdown(); clearRescueEffects(); cancelCardTargeting(true); closeAllGameplayModals();
         cancelPropArrayDrag();
@@ -22598,7 +23541,7 @@
             avatar: p.avatar,
             isAI: !!p.isAI,
             isTempAI: !!p.isTempAI,
-            tempAI: !!p.tempAI,
+            tempAI: forNetwork ? false : !!p.tempAI,
             isLocalHuman: !!p.isLocalHuman,
             isRemoteHuman: !!p.isRemoteHuman,
             cash: p.cash || 0,
@@ -22642,6 +23585,13 @@
         }
         const snap = buildMatchSnapshot(false);
         const res = await window.GameSaveManager.save('tycoon', snap);
+        if (!res || !res.ok) {
+          playSound('bump');
+          const errMsg = (res && res.error) ? res.error : '本地存储与磁盘接口均写入失败';
+          setLog(`⚠️【存档失败】${errMsg}（请检查浏览器存储空间或磁盘权限）`, true);
+          alert(`⚠️ 存档失败：${errMsg}`);
+          return res || { ok: false, error: errMsg };
+        }
         playSound('cash');
         const lbl = document.getElementById('lbl-tycoon-save');
         if (lbl) {
@@ -22651,6 +23601,17 @@
         pushGameBroadcast(`💾【存档成功】${snap.summary}，已写入本地存档！`, 'gold');
         setLog(`💾【存档成功】${snap.summary}（下次可在主大厅「📂 继续存档对局」原地续玩）`, true);
         return res;
+      }
+
+      function getMapTopologySignature(proj) {
+        if (!proj || !Array.isArray(proj.tiles) || proj.tiles.length === 0) return '';
+        const arr = proj.tiles;
+        const len = arr.length;
+        const picks = [arr[0], arr[Math.floor(len / 2)], arr[len - 1]];
+        const sigParts = picks.map(t => t
+          ? `${t.id || ''}:${Number(t.x || 0).toFixed(1)},${Number(t.y || 0).toFixed(1)},${Number(t.z || 0).toFixed(1)}:${t.type || ''}`
+          : '');
+        return `${len}|${proj.name || ''}|${sigParts.join('|')}`;
       }
 
       function applyMatchSnapshot(snapshot, opts = {}) {
@@ -22663,6 +23624,9 @@
         clearRescueEffects();
         cancelCardTargeting(true);
         closeAllGameplayModals();
+        incomingNetQueue = [];
+        pendingRemoteModalType = null;
+        aiCardsUsedThisTurn = 0;
         isMoving = false;
         isRollingDice = false;
 
@@ -22699,7 +23663,9 @@
         ensureStageInitialized();
 
         const hasSnapProj = !!(snapshot.mapProject && Array.isArray(snapshot.mapProject.tiles) && snapshot.mapProject.tiles.length >= 2);
-        const needBoardRebuild = !tiles || tiles.length === 0 || (hasSnapProj && (!isNetSync || tiles.length !== snapshot.mapProject.tiles.length));
+        const curTopoSig = getMapTopologySignature(mapProject);
+        const snapTopoSig = hasSnapProj ? getMapTopologySignature(snapshot.mapProject) : '';
+        const needBoardRebuild = !tiles || tiles.length === 0 || (hasSnapProj && (!isNetSync || curTopoSig !== snapTopoSig));
         if (hasSnapProj && needBoardRebuild) {
           mapProject = JSON.parse(JSON.stringify(snapshot.mapProject));
           syncUidCounterFromProject(mapProject);
@@ -22771,7 +23737,7 @@
             avatar: sp.avatar || rosterChar.avatar || 'assets/characters/char1_avatar.png',
             isAI,
             isTempAI,
-            tempAI: !!sp.tempAI,
+            tempAI: isNetSync ? false : !!sp.tempAI,
             isLocalHuman,
             isRemoteHuman,
             cash: typeof sp.cash === 'number' ? sp.cash : cfg.startCash,
@@ -22867,16 +23833,15 @@
         } else if (cur && !cur.isBankrupt) {
           if (isLocalActiveHuman(cur)) {
             beginHumanTurnFlow(cur);
-          } else if (cur.isAI || cur.isTempAI) {
+          } else if (isAutoControlled(cur)) {
             stopTurnCountdown();
-            setRollButtonUI(true, cur.isTempAI ? 'AI 代管中' : 'AI 行动', 'AUTO');
+            setRollButtonUI(true, cur.isTempAI ? 'AI 代管中' : (cur.tempAI ? 'AI 托管' : 'AI 行动'), 'AUTO');
             if (shouldHostDriveTycoonAI()) {
               scheduleGameplayTimeout(() => {
                 const viewEl = document.getElementById('view-game-tycoon');
                 if (!viewEl || viewEl.classList.contains('hidden') || isEditorMode || isTycoonPaused) return;
-                if (players[activePlayerIdx] === cur && !isMoving && !isRollingDice) {
-                  aiAutoRolling = true;
-                  rollDice();
+                if (players[activePlayerIdx] === cur && isAutoControlled(cur) && !cur.isBankrupt && !isMoving && !isRollingDice) {
+                  runAiTurnWithCards(cur);
                 }
               }, 850);
             }
@@ -22997,6 +23962,8 @@
         isTycoonPaused = false;
         mpRoomSnapshot = null;
         remotePendingEventCb = null;
+        pendingRemoteModalType = null;
+        incomingNetQueue = [];
         syncTycoonPauseBtnUI();
         const m = document.querySelector('input[name="tycoon-map-size"]:checked');
         const reqSize = m ? (parseInt(m.value) || 64) : 64;
@@ -23044,6 +24011,8 @@
         }
         mpRoomSnapshot = room;
         remotePendingEventCb = null;
+        pendingRemoteModalType = null;
+        incomingNetQueue = [];
         const rules = room.rules || {};
         const reqSize = parseInt(rules.mapSize) || 64;
         cfg.mapSize = reqSize;
@@ -23073,6 +24042,152 @@
           ? `🌐【联机对战开局】已同步 ${tiles.length} 格赛博都市！你作为 1P 率先行动，按 SPACE 启动电子骰屏！`
           : `🌐【联机对战开局】已同步 ${tiles.length} 格赛博都市！正在等待 1P【${cur ? cur.name : ''}】掷骰行动...`
         );
+      }
+
+      const QUEUABLE_TURN_ACTIONS = new Set([
+        'roll', 'card_instant', 'card_target_player', 'card_tile_place', 'card_tile',
+        'card_missile', 'card_remote_roll', 'card_remote_dice', 'card_open_takeover', 'ai_buy_truck'
+      ]);
+
+      function canProcessQueuedNetAction(action) {
+        if (isTycoonPaused || !isTycoonMultiplayer || isEditorMode) return false;
+        if (QUEUABLE_TURN_ACTIONS.has(action)) {
+          return !isMoving && !isRollingDice && !activeRescueAnim;
+        }
+        if (action === 'branch') return !!pendingBranchState;
+        if (action === 'prop_confirm' || action === 'prop_cancel') return !!pendingPropertyAction;
+        if (action === 'takeover') return !!pendingTakeoverState;
+        if (action === 'forge_pick') return !!pendingForgePickState;
+        if (action === 'liquidate_sell' || action === 'liquidate_pay') return !!pendingLiquidateState;
+        if (action === 'card_replace_pick' || action === 'card_replace_cancel') return !!pendingCardReplaceState;
+        if (action === 'shop_buy' || action === 'shop_close') return pendingRemoteModalType === 'shop';
+        if (action === 'bank_act' || action === 'bank_close') return pendingRemoteModalType === 'bank';
+        if (action === 'lottery_buy' || action === 'lottery_close') return pendingRemoteModalType === 'lottery';
+        if (action === 'hosp_close') return pendingRemoteModalType === 'hospital';
+        if (action === 'evt_ack' || action === 'lottery_draw_ack') return !!remotePendingEventCb;
+        if (action === 'monthly_report_ack') return !!pendingMonthlyReportCb;
+        return !isMoving && !isRollingDice && !activeRescueAnim;
+      }
+
+      function scheduleDrainIncomingNetQueue(delayMs = 30) {
+        if (incomingNetQueue.length === 0 || isDrainingNetQueue) return;
+        const epochSnap = gameSessionEpoch;
+        setTimeout(() => {
+          if (epochSnap !== gameSessionEpoch || isTycoonPaused || !isTycoonMultiplayer || isEditorMode) return;
+          drainIncomingNetQueue();
+        }, delayMs);
+      }
+
+      function drainIncomingNetQueue() {
+        if (isDrainingNetQueue || incomingNetQueue.length === 0) return;
+        if (isTycoonPaused || !isTycoonMultiplayer || isEditorMode) return;
+        isDrainingNetQueue = true;
+        try {
+          while (incomingNetQueue.length > 0) {
+            const head = incomingNetQueue[0];
+            if (!head || !canProcessQueuedNetAction(head.action)) break;
+            incomingNetQueue.shift();
+            dispatchTycoonNetAction(head.action, head.data);
+          }
+        } finally {
+          isDrainingNetQueue = false;
+        }
+        if (incomingNetQueue.length > 0 && canProcessQueuedNetAction(incomingNetQueue[0].action)) {
+          scheduleDrainIncomingNetQueue(30);
+        }
+      }
+
+      function dispatchTycoonNetAction(action, data) {
+        mpSuppressNetSend = true;
+        try {
+          if (action === 'roll') {
+            rollDice(data);
+          } else if (action === 'cheat_roll' || action === 'cheat_grant_cards' || action === 'cheat_equip_mount') {
+            console.warn('[AntiCheat] 已拦截联机远程作弊指令:', action);
+            return;
+          } else if (action === 'ai_buy_truck') {
+            const cur = players[activePlayerIdx];
+            if (cur && cur.mountId === 'none' && cur.cash >= 3500) {
+              cur.cash -= 3500; equipMountToPlayer(cur, 'truck'); renderPlayerCards(); syncDiceBoxCount();
+              setLog(`🚛【AI提车】${cur.name} 购置了【幻工重卡】！`);
+            }
+          } else if (action === 'branch') {
+            chooseBranch(data.nextIdx);
+          } else if (action === 'evt_ack') {
+            if (remotePendingEventCb) {
+              const cb = remotePendingEventCb;
+              remotePendingEventCb = null;
+              cb();
+            }
+          } else if (action === 'lottery_draw_ack') {
+            clearEventModalTimer();
+            document.getElementById('modal-tycoon-event')?.classList.add('hidden');
+            if (remotePendingEventCb) {
+              const cb = remotePendingEventCb;
+              remotePendingEventCb = null;
+              cb();
+            }
+          } else if (action === 'monthly_report_ack') {
+            closeMonthlyReport(true);
+          } else if (action === 'prop_confirm') {
+            confirmPropertyAction();
+          } else if (action === 'prop_cancel') {
+            cancelPropertyAction();
+          } else if (action === 'forge_pick') {
+            selectForgeBlueprint(data.cardId);
+          } else if (action === 'card_replace_pick') {
+            confirmCardReplace(data.oldIdx);
+          } else if (action === 'card_replace_cancel') {
+            cancelCardReplace();
+          } else if (action === 'liquidate_sell') {
+            sellTileForLiquidation(data.tileIdx);
+          } else if (action === 'liquidate_pay') {
+            confirmLiquidationPayment();
+          } else if (action === 'card_open_takeover') {
+            const p = players[activePlayerIdx];
+            const curT = p ? tiles[p.pos] : null;
+            if (p && curT && curT.owner && curT.owner.id !== p.id) {
+              const dueRent = curT.type === 'property' ? calculateRent(curT, p) : 0;
+              openHostileTakeoverModal(curT, p, dueRent, false, false, data.idx);
+            }
+          } else if (action === 'takeover') {
+            confirmHostileTakeover(!!data.doTakeover);
+          } else if (action === 'shop_buy') {
+            buyShopItem(data.slotIdx, typeof data.replaceIdx === 'number' ? data.replaceIdx : -1);
+          } else if (action === 'shop_close') {
+            closeShopModal();
+          } else if (action === 'lottery_buy') {
+            confirmBuyLottery(data.num);
+          } else if (action === 'lottery_close') {
+            closeLotteryModal();
+          } else if (action === 'bank_act') {
+            bankAction(data.act, data.amt);
+          } else if (action === 'bank_close') {
+            closeBankModal();
+          } else if (action === 'hosp_close') {
+            closeHospitalModal();
+          } else if (action === 'buy_mount') {
+            buyMount(data.mountId);
+          } else if (action === 'card_instant') {
+            applyInstantCardEffect(data.idx, data.boostR1, data.swapTargetId);
+          } else if (action === 'card_target_player') {
+            selectTargetPlayerForCard(data.targetId, data.cardIdx);
+          } else if (action === 'card_missile') {
+            if (typeof data.tileIdx === 'number') firePulseMissileOnTile(data.cardIdx, data.tileIdx);
+            else firePulseMissile(data.cardIdx, data.targetId);
+          } else if (action === 'card_tile_place' || action === 'card_tile') {
+            executeTargetTilePlacement(data.tileIdx, data.cardIdx, data.trapType);
+          } else if (action === 'card_remote_roll' || action === 'card_remote_dice') {
+            executeRemoteRoll(data.num, data.cardIdx);
+          } else if (action === 'rematch') {
+            incomingNetQueue = [];
+            pendingRemoteModalType = null;
+            closeModal('modal-victory');
+            ensureStageInitialized(); rebuildBoardScene();
+          }
+        } finally {
+          mpSuppressNetSend = false;
+        }
       }
 
       if (window.MultiplayerApp) {
@@ -23116,17 +24231,49 @@
                   }, 120 + idx * 80);
                 }
               });
+              scheduleDrainIncomingNetQueue(60);
               if (!ranQueued && !isMoving && !isRollingDice && !isEditorMode) {
                 const cur = players[activePlayerIdx];
                 if (cur && !cur.isBankrupt) {
-                  if ((cur.isAI || cur.isTempAI) && shouldHostDriveTycoonAI()) {
+                  if (isAutoControlled(cur) && shouldHostDriveTycoonAI()) {
                     scheduleGameplayTimeout(() => {
-                      if (!isTycoonPaused && !isMoving && !isRollingDice && players[activePlayerIdx] === cur && (cur.isAI || cur.isTempAI)) {
+                      if (!isTycoonPaused && !isMoving && !isRollingDice && players[activePlayerIdx] === cur && isAutoControlled(cur)) {
                         runAiTurnWithCards(cur);
                       }
                     }, 550);
-                  } else if (isLocalActiveHuman(cur) && !turnTimerInterval) {
+                  } else if (isLocalActiveHuman(cur) && !isAutoControlled(cur) && !turnTimerInterval) {
                     beginHumanTurnFlow(cur);
+                  }
+                }
+              }
+            }
+            return;
+          }
+          if (action === 'temp_ai_toggle') {
+            const tp = players.find(x => x.id === (data && data.playerId));
+            if (tp) {
+              tp.tempAI = !!(data && data.enabled);
+              syncTempAIButtonUI();
+              renderPlayerCards();
+              const cur = players[activePlayerIdx];
+              if (tp.tempAI) {
+                setLog(`🤖 ${tp.name} 已开启【临时 AI 托管】，将由房主权威自动代打！`);
+                if (cur && cur.id === tp.id && shouldHostDriveTycoonAI() && !isMoving && !isRollingDice && !isTycoonPaused && !isEditorMode && !isPlayerUsingItemOrModal()) {
+                  setRollButtonUI(true, 'AI 托管', 'AUTO');
+                  scheduleGameplayTimeout(() => {
+                    if (players[activePlayerIdx] && players[activePlayerIdx].id === tp.id && isAutoControlled(tp) && !isMoving && !isRollingDice && !isTycoonPaused) {
+                      runAiTurnWithCards(tp);
+                    }
+                  }, 450);
+                }
+              } else {
+                setLog(`🎮 ${tp.name} 已取消临时 AI 托管，恢复手动操作！`);
+                if (cur && cur.id === tp.id && !isMoving && !isRollingDice && !isEditorMode && !isTycoonPaused) {
+                  if (isLocalActiveHuman(cur)) {
+                    beginHumanTurnFlow(cur);
+                  } else {
+                    stopTurnCountdown();
+                    setRollButtonUI(true, '等待对手', 'WAIT');
                   }
                 }
               }
@@ -23149,28 +24296,106 @@
             const hostNote = (data && data.isHostMigrated) ? '（房主已顺位接管，对局不断局）' : '';
             pushGameBroadcast(`🤖【掉线 AI 代管】${dispNick} 暂时掉线，AI 已接管直至重连${hostNote}！`, 'gold');
             setLog(`🤖【掉线代管】${dispNick} 暂时掉线，AI 已接管直至重连${hostNote}！`, true);
-            // 若恰巧卡在该离线玩家的回合中且未暂停，安全释放挂起交互并交由代理房主 AI 继续推进
-            if (activePlayerIdx === seatIdx && !isTycoonPaused) {
-              if (pendingBranchState && shouldHostDriveTycoonAI()) {
-                const choices = getNextIndicesForTile(p.pos);
-                chooseBranch(choices[0] || 0);
-              } else if (pendingPropertyAction && shouldHostDriveTycoonAI()) {
-                cancelPropertyAction();
-              } else if (pendingForgePickState && shouldHostDriveTycoonAI()) {
-                selectForgeBlueprint('pulse_missile');
-              } else if (pendingTakeoverState && shouldHostDriveTycoonAI()) {
-                confirmHostileTakeover(false);
-              } else if (remotePendingEventCb) {
-                const cb = remotePendingEventCb;
-                remotePendingEventCb = null;
-                cb();
-              } else if (!isMoving && !isRollingDice && shouldHostDriveTycoonAI()) {
-                emitTycoonNet('force_ai_resume', {});
-                scheduleGameplayTimeout(() => {
-                  if (!isTycoonPaused && !isMoving && !isRollingDice && activePlayerIdx === seatIdx && (players[seatIdx]?.isAI || players[seatIdx]?.isTempAI)) {
-                    runAiTurnWithCards(players[seatIdx]);
+            if (!isTycoonPaused) {
+              // 0. 若房主在 28 日月报弹窗期掉线并发生顺位迁移，新房主立即接管月报确认权与倒计时，严防死锁
+              if (pendingMonthlyReportCb && shouldHostDriveTycoonAI() && !monthlyReportTimer) {
+                const mBtn = document.getElementById('btn-monthly-report-confirm');
+                if (mBtn) {
+                  mBtn.disabled = false;
+                  mBtn.style.opacity = '1';
+                  let mSec = 15;
+                  mBtn.innerText = `确认并继续对局 (${mSec}s)`;
+                  const mEpoch = gameSessionEpoch;
+                  monthlyReportTimer = setInterval(() => {
+                    if (mEpoch !== gameSessionEpoch || !pendingMonthlyReportCb) { clearMonthlyReportTimer(); return; }
+                    if (isTycoonPaused) return;
+                    mSec--;
+                    if (mBtn) mBtn.innerText = `确认并继续对局 (${Math.max(0, mSec)}s)`;
+                    if (mSec <= 0) {
+                      clearMonthlyReportTimer();
+                      closeMonthlyReport(false);
+                    }
+                  }, 1000);
+                }
+              }
+              // 1. 优先释放该掉线玩家挂起的变卖抵债状态（兼容代付人非当前行动玩家场景！）
+              if (pendingLiquidateState && pendingLiquidateState.p && pendingLiquidateState.p.id === seatIdx) {
+                if (shouldHostDriveTycoonAI()) {
+                  const st = pendingLiquidateState;
+                  const lp = st.p;
+                  const owned = tiles
+                    .filter(t => t.owner && t.owner.id === lp.id && (t.type === 'property' || isCompanyTile(t)))
+                    .sort((a, b) => calcTileHalfSellValue(a) - calcTileHalfSellValue(b));
+                  for (let i = 0; i < owned.length && (lp.cash + lp.bankDeposit) < st.amount; i++) {
+                    sellTileForLiquidation(owned[i].index);
                   }
-                }, 650);
+                  if ((lp.cash + lp.bankDeposit) >= st.amount) {
+                    confirmLiquidationPayment();
+                  } else {
+                    clearLiquidateModalTimer();
+                    document.getElementById('modal-tycoon-liquidate')?.classList.add('hidden');
+                    const doneCb = st.doneCb;
+                    pendingLiquidateState = null;
+                    if (typeof doneCb === 'function') scheduleGameplayTimeout(doneCb, 500);
+                  }
+                }
+                return;
+              }
+              // 2. 释放该掉线玩家挂起的满手牌替换状态（AI 自动评估替换或放弃）
+              if (pendingCardReplaceState && pendingCardReplaceState.p && pendingCardReplaceState.p.id === seatIdx) {
+                if (shouldHostDriveTycoonAI()) {
+                  const cr = pendingCardReplaceState;
+                  const cp = cr.p;
+                  const cObj = cr.cardObj;
+                  const cost = (cr.opts && cr.opts.cost) || 0;
+                  let weakIdx = 0;
+                  let weakScore = Infinity;
+                  (cp.cards || []).forEach((c, idx) => {
+                    const sc = scoreCardForAI(cp, c);
+                    if (sc < weakScore) { weakScore = sc; weakIdx = idx; }
+                  });
+                  const newScore = scoreCardForAI(cp, cObj);
+                  if (newScore > weakScore + 60 && cp.cash >= cost && (cp.cards || []).length > 0) {
+                    confirmCardReplace(weakIdx);
+                  } else {
+                    cancelCardReplace();
+                  }
+                }
+                // 若同时还挂在商店弹窗里则继续往下收尾商店；否则直接返回
+                if (pendingRemoteModalType !== 'shop' || activePlayerIdx !== seatIdx) return;
+              }
+              // 3. 若恰巧卡在该离线玩家的回合中，安全释放全部挂起交互并交由代理房主 AI 继续推进
+              if (activePlayerIdx === seatIdx) {
+                if (pendingBranchState && shouldHostDriveTycoonAI()) {
+                  const choices = getNextIndicesForTile(p.pos);
+                  chooseBranch(choices[0] || 0);
+                } else if (pendingPropertyAction && shouldHostDriveTycoonAI()) {
+                  cancelPropertyAction();
+                } else if (pendingForgePickState && shouldHostDriveTycoonAI()) {
+                  selectForgeBlueprint('pulse_missile');
+                } else if (pendingTakeoverState && shouldHostDriveTycoonAI()) {
+                  confirmHostileTakeover(false);
+                } else if (pendingRemoteModalType === 'shop' && shouldHostDriveTycoonAI()) {
+                  closeShopModal();
+                } else if (pendingRemoteModalType === 'bank' && shouldHostDriveTycoonAI()) {
+                  closeBankModal();
+                } else if (pendingRemoteModalType === 'lottery' && shouldHostDriveTycoonAI()) {
+                  closeLotteryModal();
+                } else if (pendingRemoteModalType === 'hospital' && shouldHostDriveTycoonAI()) {
+                  closeHospitalModal();
+                } else if (remotePendingEventCb && shouldHostDriveTycoonAI()) {
+                  const cb = remotePendingEventCb;
+                  remotePendingEventCb = null;
+                  emitTycoonNet('evt_ack', {});
+                  cb();
+                } else if (!isMoving && !isRollingDice && shouldHostDriveTycoonAI()) {
+                  emitTycoonNet('force_ai_resume', {});
+                  scheduleGameplayTimeout(() => {
+                    if (!isTycoonPaused && !isMoving && !isRollingDice && activePlayerIdx === seatIdx && isAutoControlled(players[seatIdx])) {
+                      runAiTurnWithCards(players[seatIdx]);
+                    }
+                  }, 650);
+                }
               }
             }
             return;
@@ -23206,92 +24431,19 @@
             return;
           }
 
-          mpSuppressNetSend = true;
-          try {
-            if (action === 'roll') {
-              rollDice(data);
-            } else if (action === 'cheat_roll' || action === 'cheat_grant_cards' || action === 'cheat_equip_mount') {
-              console.warn('[AntiCheat] 已拦截联机远程作弊指令:', action);
-              return;
-            } else if (action === 'ai_buy_truck') {
-              const cur = players[activePlayerIdx];
-              if (cur && cur.mountId === 'none' && cur.cash >= 3500) {
-                cur.cash -= 3500; equipMountToPlayer(cur, 'truck'); renderPlayerCards(); syncDiceBoxCount();
-                setLog(`🚛【AI提车】${cur.name} 购置了【幻工重卡】！`);
-              }
-            } else if (action === 'branch') {
-              chooseBranch(data.nextIdx);
-            } else if (action === 'evt_ack') {
-              if (remotePendingEventCb) {
-                const cb = remotePendingEventCb;
-                remotePendingEventCb = null;
-                cb();
-              }
-            } else if (action === 'lottery_draw_ack') {
-              clearEventModalTimer();
-              document.getElementById('modal-tycoon-event')?.classList.add('hidden');
-              if (remotePendingEventCb) {
-                const cb = remotePendingEventCb;
-                remotePendingEventCb = null;
-                cb();
-              }
-            } else if (action === 'prop_confirm') {
-              confirmPropertyAction();
-            } else if (action === 'prop_cancel') {
-              cancelPropertyAction();
-            } else if (action === 'forge_pick') {
-              selectForgeBlueprint(data.cardId);
-            } else if (action === 'card_replace_pick') {
-              confirmCardReplace(data.oldIdx);
-            } else if (action === 'card_replace_cancel') {
-              cancelCardReplace();
-            } else if (action === 'liquidate_sell') {
-              sellTileForLiquidation(data.tileIdx);
-            } else if (action === 'liquidate_pay') {
-              confirmLiquidationPayment();
-            } else if (action === 'card_open_takeover') {
-              const p = players[activePlayerIdx];
-              const curT = p ? tiles[p.pos] : null;
-              if (p && curT && curT.owner && curT.owner.id !== p.id) {
-                const dueRent = curT.type === 'property' ? calculateRent(curT, p) : 0;
-                openHostileTakeoverModal(curT, p, dueRent, false, false, data.idx);
-              }
-            } else if (action === 'takeover') {
-              confirmHostileTakeover(!!data.doTakeover);
-            } else if (action === 'shop_buy') {
-              buyShopItem(data.slotIdx, typeof data.replaceIdx === 'number' ? data.replaceIdx : -1);
-            } else if (action === 'shop_close') {
-              closeShopModal();
-            } else if (action === 'lottery_buy') {
-              confirmBuyLottery(data.num);
-            } else if (action === 'lottery_close') {
-              closeLotteryModal();
-            } else if (action === 'bank_act') {
-              bankAction(data.act, data.amt);
-            } else if (action === 'bank_close') {
-              closeBankModal();
-            } else if (action === 'hosp_close') {
-              closeHospitalModal();
-            } else if (action === 'buy_mount') {
-              buyMount(data.mountId);
-            } else if (action === 'card_instant') {
-              applyInstantCardEffect(data.idx, data.boostR1, data.swapTargetId);
-            } else if (action === 'card_target_player') {
-              selectTargetPlayerForCard(data.targetId, data.cardIdx);
-            } else if (action === 'card_missile') {
-              if (typeof data.tileIdx === 'number') firePulseMissileOnTile(data.cardIdx, data.tileIdx);
-              else firePulseMissile(data.cardIdx, data.targetId);
-            } else if (action === 'card_tile_place') {
-              executeTargetTilePlacement(data.tileIdx, data.cardIdx, data.trapType);
-            } else if (action === 'card_remote_roll') {
-              executeRemoteRoll(data.num, data.cardIdx);
-            } else if (action === 'rematch') {
-              closeModal('modal-victory');
-              ensureStageInitialized(); rebuildBoardScene();
-            }
-          } finally {
-            mpSuppressNetSend = false;
+          if (action === 'rematch' || action === 'cheat_roll' || action === 'cheat_grant_cards' || action === 'cheat_equip_mount') {
+            dispatchTycoonNetAction(action, data);
+            return;
           }
+
+          // 若当前队列非空，或客机/对端正在移动/掷骰/救援动画中且尚未就绪处理此动作，严格按 FIFO 入队缓冲，绝不丢包错位！
+          if (incomingNetQueue.length > 0 || !canProcessQueuedNetAction(action)) {
+            incomingNetQueue.push({ action, data });
+            scheduleDrainIncomingNetQueue(30);
+            return;
+          }
+
+          dispatchTycoonNetAction(action, data);
         });
       }
 
@@ -23300,6 +24452,9 @@
           isTycoonMultiplayer = false;
           isTycoonPaused = false;
           mpRoomSnapshot = null;
+          remotePendingEventCb = null;
+          pendingRemoteModalType = null;
+          incomingNetQueue = [];
           syncTycoonPauseBtnUI();
           if (opts.mapSize) {
             cfg.mapSize = opts.mapSize;
@@ -23429,6 +24584,27 @@
         getProject: () => mapProject,
         getState: () => ({
           mapSize: tiles.length, roundCount, winMode: cfg.winMode, maxRounds: cfg.maxRounds, isPaused: isTycoonPaused,
+          isMoving,
+          hopAnim: activePawnMoveAnim ? {
+            active: !!activePawnMoveAnim.active,
+            playerId: activePawnMoveAnim.player ? activePawnMoveAnim.player.id : null,
+            mountId: activePawnMoveAnim.mountId || 'none',
+            isDrivingMount: !!activePawnMoveAnim.isDrivingMount,
+            hopHeight: activePawnMoveAnim.hopHeight || 0,
+            fromIdx: activePawnMoveAnim.fromIdx,
+            toIdx: activePawnMoveAnim.toIdx,
+            remainingSteps: activePawnMoveAnim.remainingSteps,
+            segmentIndex: activePawnMoveAnim.segmentIndex || 0,
+            totalSteps: activePawnMoveAnim.totalSteps || 0,
+            phase: activePawnMoveAnim.phase || 'idle',
+            progress: Number((activePawnMoveAnim.progress || 0).toFixed(3)),
+            isCurvedRoad: !!activePawnMoveAnim.isCurvedRoad,
+            yaw: Number((activePawnMoveAnim.currentYaw || 0).toFixed(3)),
+            pitch: Number((activePawnMoveAnim.currentPitch || 0).toFixed(4)),
+            roll: Number((activePawnMoveAnim.currentRoll || 0).toFixed(4)),
+            exhaustCount: mountExhaustParticles.length
+          } : null,
+          mountExhaustCount: mountExhaustParticles.length,
           turnTimeoutSecs: TURN_TIMEOUT_SECS, maxPlayerCards: MAX_PLAYER_CARDS,
           lotteryPool, lotteryCurrentBasePool, lotteryTotalBought, lotteryRoundsSinceDraw, lotteryIssueNo,
           cheatDiceEnabled, activePlayerIdx, cameraMode, isEditorMode,
@@ -23457,7 +24633,7 @@
           }))
         }),
         getTiles: () => tiles,
-        _debug: () => ({ players, tiles, camera, mapProject, CARD_CATALOG, MOUNTS, MAX_PLAYER_CARDS, TURN_TIMEOUT_SECS, LOTTERY_BASE_POOL, LOTTERY_MIN_POOL, updatePawnsPlacement, onPlayerLanded, refreshTileTexture, refreshChainGroupTextures, updateTileBuildingMesh, mountSpecialTileBuilding, updateTileTrapMesh, rebuildPropsAndGroundOnly, renderPlayerCards, renderCardHand, updateTurnBadge, deductCashOrBankrupt, tryConsumeMountShield, grantCardWithLimit, runAiTurnWithCards, triggerLotteryDraw, triggerMonthlyInterestSettlement, getPropertyChainInfo })
+        _debug: () => ({ players, tiles, camera, mapProject, CARD_CATALOG, MOUNTS, MAX_PLAYER_CARDS, TURN_TIMEOUT_SECS, LOTTERY_BASE_POOL, LOTTERY_MIN_POOL, hopAnim: activePawnMoveAnim, mountExhaustParticles, MOUNT_DRIVE_PROFILES, isPlayerRidingMount, startPawnHopMovement, updatePawnMountMesh, clearMountDriveEffects, updatePawnsPlacement, onPlayerLanded, refreshTileTexture, refreshChainGroupTextures, updateTileBuildingMesh, mountSpecialTileBuilding, updateTileTrapMesh, rebuildPropsAndGroundOnly, renderPlayerCards, renderCardHand, updateTurnBadge, deductCashOrBankrupt, tryConsumeMountShield, grantCardWithLimit, runAiTurnWithCards, triggerLotteryDraw, triggerMonthlyInterestSettlement, getPropertyChainInfo })
       };
     })();
   </script>

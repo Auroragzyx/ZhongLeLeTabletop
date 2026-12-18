@@ -20,7 +20,7 @@
       stoneWhite: 'assets/models/gomoku/stone_white.glb',
       sunOrb: 'assets/models/gomoku/sun_orb.glb',
       moonOrb: 'assets/models/gomoku/moon_orb.glb',
-      skybox: 'assets/skyboxes/gomoku_cosmos_sky.jpg'
+      skybox: null
     };
 
     const cfg = {
@@ -37,6 +37,8 @@
     let isMultiplayer = false;
     let mpPlayerMeta = null;
     let mpUndoAwaitingRemote = false;
+    let mpUndoAwaitTimeout = null;
+    let mpUndoExpectedMoveCount = null;
     let mpSeatToColor = { 0: 1, 1: 2 };
     const mpOfflineAIColors = new Set();
     let matchPaused = false;
@@ -52,13 +54,17 @@
     let matchGen = 0;
     let lastResCount = { 1: 0, 2: 0 };
 
-    let undoUsed = 0;
+    let undoUsedByColor = { 1: 0, 2: 0 };
+    function getLocalUndoUsed() {
+      return undoUsedByColor[cfg.humanColor] || 0;
+    }
     let undoWindowActive = false;
     let undoWindowSec = 0;
     let undoWindowTimer = null;
     let undoConsentPending = false;
     let undoConsentSec = 0;
     let undoConsentTimer = null;
+    let undoConsentExpectedMoveCount = null;
     let aiUndoTimeout = null;
 
     // 重开二次确认状态
@@ -144,7 +150,7 @@
     let meteorWasDirty = false;
 
     // 渲染循环与 FPS 兜底统计
-    let loopStarted = false, lastTick = performance.now();
+    let loopStarted = false, renderRafId = null, renderLoopObserversBound = false, lastTick = performance.now();
     let fpsFrames = 0, fpsLastSample = performance.now();
 
     // 相机轨道参数（含五连绝杀平缓微推近）
@@ -1775,25 +1781,27 @@
         externalAssets.moonOrb = true;
       });
 
-      // 6. 可选 360° 占星全景天空盒
-      silentLoadSkyboxTexture(EXTERNAL_ASSET_PATHS.skybox).then((tex) => {
-        if (!tex || !scene) return;
-        if (skyboxMesh) {
-          scene.remove(skyboxMesh);
-          safeDispose(skyboxMesh);
-        }
-        const skyGeo = new THREE.SphereGeometry(78, 48, 32);
-        const skyMat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, depthWrite: false });
-        skyboxMesh = new THREE.Mesh(skyGeo, skyMat);
-        skyboxMesh.renderOrder = -10;
-        skyboxMesh.matrixAutoUpdate = false;
-        skyboxMesh.updateMatrix();
-        scene.add(skyboxMesh);
-        applyEnvironmentFromTexture(tex);
-        const bgEl = document.getElementById('gomoku-scenic-bg');
-        if (bgEl) bgEl.classList.add('has-3d-skybox');
-        externalAssets.skybox = true;
-      });
+      // 6. 可选 360° 占星全景天空盒（仅在显式配置路径时加载，默认直走程序化高品质星空，零 404）
+      if (EXTERNAL_ASSET_PATHS.skybox) {
+        silentLoadSkyboxTexture(EXTERNAL_ASSET_PATHS.skybox).then((tex) => {
+          if (!tex || !scene) return;
+          if (skyboxMesh) {
+            scene.remove(skyboxMesh);
+            safeDispose(skyboxMesh);
+          }
+          const skyGeo = new THREE.SphereGeometry(78, 48, 32);
+          const skyMat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, depthWrite: false });
+          skyboxMesh = new THREE.Mesh(skyGeo, skyMat);
+          skyboxMesh.renderOrder = -10;
+          skyboxMesh.matrixAutoUpdate = false;
+          skyboxMesh.updateMatrix();
+          scene.add(skyboxMesh);
+          applyEnvironmentFromTexture(tex);
+          const bgEl = document.getElementById('gomoku-scenic-bg');
+          if (bgEl) bgEl.classList.add('has-3d-skybox');
+          externalAssets.skybox = true;
+        });
+      }
     }
 
     // =========================================================================
@@ -1804,6 +1812,7 @@
       if (!stageEl || typeof THREE === 'undefined') return;
       if (renderer && scene) {
         onResize();
+        startRenderLoop();
         return;
       }
 
@@ -2518,20 +2527,56 @@
       }
     }
 
+    function stopRenderLoop() {
+      if (renderRafId !== null) {
+        cancelAnimationFrame(renderRafId);
+        renderRafId = null;
+      }
+      loopStarted = false;
+    }
+
+    function bindRenderLoopLifecycleObservers() {
+      if (renderLoopObserversBound) return;
+      renderLoopObserversBound = true;
+      const syncLoopVisibility = () => {
+        const gView = document.getElementById('view-game-gomoku');
+        if (!gView || gView.classList.contains('hidden') || document.hidden) {
+          stopRenderLoop();
+        } else if (renderer && scene && camera) {
+          startRenderLoop();
+        }
+      };
+      document.addEventListener('visibilitychange', syncLoopVisibility);
+      const gView = document.getElementById('view-game-gomoku');
+      if (gView && typeof MutationObserver === 'function') {
+        const obs = new MutationObserver(syncLoopVisibility);
+        obs.observe(gView, { attributes: true, attributeFilter: ['class'] });
+      }
+    }
+
     function startRenderLoop() {
+      bindRenderLoopLifecycleObservers();
       if (loopStarted) return;
+      const gViewInit = document.getElementById('view-game-gomoku');
+      if (!gViewInit || gViewInit.classList.contains('hidden') || document.hidden || !renderer || !scene || !camera) {
+        return;
+      }
       loopStarted = true;
       lastTick = performance.now();
+      fpsFrames = 0;
+      fpsLastSample = performance.now();
 
       function frame(now) {
-        requestAnimationFrame(frame);
+        renderRafId = null;
         const gView = document.getElementById('view-game-gomoku');
         if (!gView || gView.classList.contains('hidden') || document.hidden || !renderer || !scene || !camera) {
+          loopStarted = false;
           lastTick = now;
           fpsFrames = 0;
           fpsLastSample = now;
           return;
         }
+        renderRafId = requestAnimationFrame(frame);
 
         const dt = Math.min(0.05, Math.max(0.001, (now - lastTick) / 1000));
         lastTick = now;
@@ -2679,7 +2724,7 @@
         }
         renderer.render(scene, camera);
       }
-      requestAnimationFrame(frame);
+      renderRafId = requestAnimationFrame(frame);
     }
 
     // =========================================================================
@@ -3329,7 +3374,7 @@
 
     function canLocalSingleUndo() {
       if (!cfg.vsAI || !cfg.allowUndo || cfg.maxUndos <= 0) return false;
-      if (undoUsed >= cfg.maxUndos || gameOver || matchPaused || aiThinking || currentTurn !== cfg.humanColor) return false;
+      if (getLocalUndoUsed() >= cfg.maxUndos || gameOver || matchPaused || aiThinking || currentTurn !== cfg.humanColor) return false;
       return moveHistory.some(m => m.color === cfg.humanColor);
     }
 
@@ -3453,7 +3498,7 @@
       const lblUndo = document.getElementById('lbl-gomoku-undo');
       const cntUndo = document.getElementById('cnt-gomoku-undo-remain');
       if (btnUndo) {
-        const remain = Math.max(0, cfg.maxUndos - undoUsed);
+        const remain = Math.max(0, cfg.maxUndos - getLocalUndoUsed());
         const lastIsMine = moveHistory.length > 0 && moveHistory[moveHistory.length - 1].color === cfg.humanColor;
         const canUndo = cfg.vsAI
           ? canLocalSingleUndo()
@@ -3510,14 +3555,24 @@
     // =========================================================================
     // 14. 悔棋机制（单机即时安全回撤人机各一步；联机保留对手同意弹窗协议）
     // =========================================================================
+    function clearMpUndoAwaitTimer() {
+      if (mpUndoAwaitTimeout) {
+        clearTimeout(mpUndoAwaitTimeout);
+        mpUndoAwaitTimeout = null;
+      }
+      mpUndoExpectedMoveCount = null;
+    }
+
     function clearUndoTimers() {
       if (undoWindowTimer) { clearInterval(undoWindowTimer); undoWindowTimer = null; }
       if (undoConsentTimer) { clearInterval(undoConsentTimer); undoConsentTimer = null; }
       if (aiUndoTimeout) { clearTimeout(aiUndoTimeout); aiUndoTimeout = null; }
+      clearMpUndoAwaitTimer();
       undoWindowActive = false;
       undoWindowSec = 0;
       undoConsentPending = false;
       undoConsentSec = 0;
+      undoConsentExpectedMoveCount = null;
       const waitBar = document.getElementById('gomoku-undo-wait-bar');
       if (waitBar) waitBar.classList.add('hidden');
       const consentModal = document.getElementById('modal-gomoku-undo-consent');
@@ -3595,16 +3650,23 @@
       return last;
     }
 
-    function applyAgreedUndo(prefixLabel = '对手', countForLocal = true) {
+    function applyAgreedUndo(prefixLabel = '对手', countForLocal = true, expectedMoveCount = null) {
+      if (moveHistory.length === 0) return false;
+      if (typeof expectedMoveCount === 'number' && moveHistory.length !== expectedMoveCount) {
+        updateHudUI('期间已有新落子，已取消本次悔棋以防错撤新棋', 'gold');
+        return false;
+      }
       if (typeof playSound === 'function') playSound('open');
       if (hintGroup) hintGroup.visible = false;
       const popped = popOneMove();
-      if (countForLocal) undoUsed++;
-      currentTurn = popped ? popped.color : cfg.humanColor;
+      const undoColor = popped ? popped.color : cfg.humanColor;
+      undoUsedByColor[undoColor] = (undoUsedByColor[undoColor] || 0) + 1;
+      currentTurn = undoColor;
       refreshLastMoveRingAfterUndo();
       lastResCount = scanResonanceSegments();
-      const remain = Math.max(0, cfg.maxUndos - undoUsed);
+      const remain = Math.max(0, cfg.maxUndos - (undoUsedByColor[undoColor] || 0));
       updateHudUI(`${prefixLabel}已同意悔棋，撤回上一步${countForLocal ? `（剩余 ${remain}/${cfg.maxUndos} 次）` : ''}`, 'purple');
+      return true;
     }
 
     function renderUndoConsentModal() {
@@ -3614,15 +3676,19 @@
       if (barEl) barEl.style.width = `${Math.max(0, Math.min(100, (undoConsentSec / 10) * 100))}%`;
     }
 
-    function openUndoConsentModal() {
+    function openUndoConsentModal(expectedMoveCount = null) {
       clearUndoTimers();
-      if (moveHistory.length === 0) return;
+      if (moveHistory.length === 0) return false;
+      if (typeof expectedMoveCount === 'number' && moveHistory.length !== expectedMoveCount) {
+        return false;
+      }
       const last = moveHistory[moveHistory.length - 1];
       const coord = coordText(last.r, last.c);
       const sideName = last.color === 1 ? '黑方 · 虚空星核' : '白方 · 月白玉核';
 
       undoConsentPending = true;
       undoConsentSec = 10;
+      undoConsentExpectedMoveCount = typeof expectedMoveCount === 'number' ? expectedMoveCount : moveHistory.length;
       const descEl = document.getElementById('gomoku-undo-consent-desc');
       if (descEl) {
         descEl.innerText = `对手（${sideName}）申请撤销第 ${moveHistory.length} 手（${coord}），请在 10 秒内选择「同意」或「不同意」：`;
@@ -3647,31 +3713,52 @@
           updateHudUI();
         }
       }, 1000);
+      return true;
     }
 
-    function respondUndoConsent(agreed, timedOut = false, fromNet = false) {
+    function respondUndoConsent(agreed, timedOut = false, fromNet = false, expectedMoveCountArg = null) {
       if (!undoConsentPending && !fromNet) return;
       if (undoConsentTimer) { clearInterval(undoConsentTimer); undoConsentTimer = null; }
+      const expectedMoveCount = typeof expectedMoveCountArg === 'number'
+        ? expectedMoveCountArg
+        : (fromNet ? mpUndoExpectedMoveCount : undoConsentExpectedMoveCount);
       undoConsentPending = false;
       undoConsentSec = 0;
+      undoConsentExpectedMoveCount = null;
       const modal = document.getElementById('modal-gomoku-undo-consent');
       if (modal) modal.classList.add('hidden');
 
-      if (isMultiplayer && !fromNet && window.MultiplayerApp) {
-        MultiplayerApp.sendGameCmd('gomoku', 'undo_resp', { agreed, timedOut });
+      let effectiveAgreed = !!agreed;
+      let isStale = false;
+      if (effectiveAgreed && typeof expectedMoveCount === 'number' && moveHistory.length !== expectedMoveCount) {
+        effectiveAgreed = false;
+        isStale = true;
       }
 
-      if (agreed) {
-        applyAgreedUndo(fromNet ? '对手' : '你', fromNet);
+      if (isMultiplayer && !fromNet && window.MultiplayerApp) {
+        MultiplayerApp.sendGameCmd('gomoku', 'undo_resp', {
+          agreed: effectiveAgreed,
+          timedOut: !!timedOut,
+          stale: isStale,
+          expectedMoveCount
+        });
+      }
+
+      if (effectiveAgreed) {
+        applyAgreedUndo(fromNet ? '对手' : '你', fromNet, expectedMoveCount);
       } else {
         if (typeof playSound === 'function') playSound('click');
-        updateHudUI(timedOut ? '10 秒未回应，默认不同意悔棋，对局继续' : '已拒绝悔棋申请，保留当前棋局继续对战');
+        if (isStale) {
+          updateHudUI('期间已有新落子，本次悔棋请求已自动失效', 'gold');
+        } else {
+          updateHudUI(timedOut ? '10 秒未回应，默认不同意悔棋，对局继续' : '已拒绝悔棋申请，保留当前棋局继续对战');
+        }
         maybeTriggerPendingAITurn();
       }
     }
 
     function undoMove() {
-      if (!cfg.allowUndo || undoUsed >= cfg.maxUndos || undoConsentPending || mpUndoAwaitingRemote || aiThinking || gameOver || matchPaused || moveHistory.length === 0) return;
+      if (!cfg.allowUndo || getLocalUndoUsed() >= cfg.maxUndos || undoConsentPending || mpUndoAwaitingRemote || aiThinking || gameOver || matchPaused || moveHistory.length === 0) return;
 
       // 单机人机：直接安全回撤最近人机各一步，扣 1 次悔棋额度
       if (cfg.vsAI) {
@@ -3692,16 +3779,16 @@
           return;
         }
 
-        undoUsed++;
+        undoUsedByColor[cfg.humanColor] = (undoUsedByColor[cfg.humanColor] || 0) + 1;
         currentTurn = cfg.humanColor;
         refreshLastMoveRingAfterUndo();
         lastResCount = scanResonanceSegments();
-        const remain = Math.max(0, cfg.maxUndos - undoUsed);
+        const remain = Math.max(0, cfg.maxUndos - getLocalUndoUsed());
         updateHudUI(`已安全回撤最近 ${poppedCount} 步，轮到你重新落子（剩 ${remain}/${cfg.maxUndos} 次）`, 'purple');
         return;
       }
 
-      // 联机模式：向对手发起悔棋确认
+      // 联机模式：向对手发起悔棋确认（携带 expectedMoveCount 防落子竞态 + 15s 超时保护）
       if (isMultiplayer) {
         if (mpOfflineAIColors.size > 0) {
           showToast('对手当前离线由 AI 临时接管，待重连后再申请悔棋', 'gold');
@@ -3710,16 +3797,27 @@
         const last = moveHistory[moveHistory.length - 1];
         if (!last || last.color !== cfg.humanColor) return;
         if (typeof playSound === 'function') playSound('click');
+        const expectedMoveCount = moveHistory.length;
         mpUndoAwaitingRemote = true;
+        mpUndoExpectedMoveCount = expectedMoveCount;
+        const curGen = matchGen;
+        if (mpUndoAwaitTimeout) clearTimeout(mpUndoAwaitTimeout);
+        mpUndoAwaitTimeout = setTimeout(() => {
+          mpUndoAwaitTimeout = null;
+          if (curGen !== matchGen || !mpUndoAwaitingRemote) return;
+          mpUndoAwaitingRemote = false;
+          mpUndoExpectedMoveCount = null;
+          updateHudUI('对方未响应悔棋请求，已自动解除锁定', 'gold');
+        }, 15000);
         updateHudUI('已向对手发送悔棋申请，等待对手 10 秒内回应', 'purple');
         if (window.MultiplayerApp) {
-          MultiplayerApp.sendGameCmd('gomoku', 'undo_req', {});
+          MultiplayerApp.sendGameCmd('gomoku', 'undo_req', { expectedMoveCount, color: cfg.humanColor });
         }
         return;
       }
 
       if (typeof playSound === 'function') playSound('click');
-      openUndoConsentModal();
+      openUndoConsentModal(moveHistory.length);
     }
 
     // =========================================================================
@@ -3730,7 +3828,7 @@
       cancelScheduledAIMove();
       clearUndoTimers();
       disarmRestartConfirm();
-      undoUsed = 0;
+      undoUsedByColor = { 1: 0, 2: 0 };
       grid = Array.from({ length: GRID_N }, () => Array(GRID_N).fill(0));
       moveHistory = [];
       currentTurn = 1;
@@ -3767,7 +3865,7 @@
       }
       clearResonanceAndWinFX();
 
-      // 清理残留特效对象
+      // 清理残留特效对象（含波纹 shockwaves 与烟花粒子 bursts）
       for (let i = winColumns.length - 1; i >= 0; i--) {
         if (fxGroup) fxGroup.remove(winColumns[i].mesh);
         safeDispose(winColumns[i].mesh);
@@ -3778,6 +3876,20 @@
         safeDispose(radialSparks[i].mesh);
       }
       radialSparks = [];
+      for (let i = shockwaves.length - 1; i >= 0; i--) {
+        if (shockwaves[i] && shockwaves[i].mesh) {
+          if (fxGroup) fxGroup.remove(shockwaves[i].mesh);
+          safeDispose(shockwaves[i].mesh);
+        }
+      }
+      shockwaves = [];
+      while (bursts.length > 0) {
+        const fb = bursts.pop();
+        if (fb && fb.mesh) {
+          if (scene) scene.remove(fb.mesh);
+          safeDispose(fb.mesh);
+        }
+      }
 
       if (lastMoveRing) lastMoveRing.visible = false;
       if (hoverGroup) hoverGroup.visible = false;
@@ -3821,11 +3933,19 @@
           vsAI: cfg.vsAI,
           showNumbers: cfg.showNumbers
         },
-        undoUsed,
+        undoUsed: getLocalUndoUsed(),
+        undoUsedByColor: {
+          1: undoUsedByColor[1] || 0,
+          2: undoUsedByColor[2] || 0
+        },
         gameOver,
         mpMeta: isMultiplayer ? {
           seatToColor: { 0: mpSeatToColor[0], 1: mpSeatToColor[1] },
-          offlineAIColors: Array.from(mpOfflineAIColors)
+          offlineAIColors: Array.from(mpOfflineAIColors),
+          playerMeta: mpPlayerMeta ? {
+            1: mpPlayerMeta[1] ? { ...mpPlayerMeta[1] } : null,
+            2: mpPlayerMeta[2] ? { ...mpPlayerMeta[2] } : null
+          } : null
         } : null
       };
     }
@@ -3852,6 +3972,10 @@
       const snap = (rawSnapshot.data && typeof rawSnapshot.data === 'object' && (Array.isArray(rawSnapshot.data.moves) || Array.isArray(rawSnapshot.data.grid)))
         ? rawSnapshot.data
         : rawSnapshot;
+      if (!Array.isArray(snap.moves) && !Array.isArray(snap.grid)) {
+        showToast('五子棋存档数据无效，无法恢复对局', 'purple');
+        return false;
+      }
       const isNetworkSync = !!options.isNetworkSync;
 
       if (!isNetworkSync) {
@@ -3908,18 +4032,17 @@
             if (mySeatIdx === 0 || mySeatIdx === 1) {
               cfg.humanColor = mpSeatToColor[mySeatIdx];
             }
-            if (!mpPlayerMeta) {
-              const roster = window.GLOBAL_CHIBI_ROSTER || [];
-              const s0 = room.seats[0] || { nickname: '1P', charId: 'char1' };
-              const s1 = room.seats[1] || { nickname: '2P', charId: 'char2' };
-              const ch0 = roster.find(c => c.id === s0.charId) || roster[0] || { name: 'Aurelius', avatar: 'assets/characters/char1_avatar.png' };
-              const ch1 = roster.find(c => c.id === s1.charId) || roster[1] || ch0;
-              const p0Base = `${ch0.name}·${s0.nickname}${mySeatIdx === 0 ? ' (你)' : ''}`;
-              const p1Base = `${ch1.name}·${s1.nickname}${mySeatIdx === 1 ? ' (你)' : ''}`;
-              const p0Meta = { name: p0Base, baseName: p0Base, avatar: ch0.avatar, seatIdx: 0 };
-              const p1Meta = { name: p1Base, baseName: p1Base, avatar: ch1.avatar, seatIdx: 1 };
-              mpPlayerMeta = mpSeatToColor[0] === 1 ? { 1: p0Meta, 2: p1Meta } : { 1: p1Meta, 2: p0Meta };
-            }
+            // 强制按最新快照的 mpSeatToColor 重建 mpPlayerMeta，修复换先后重连头像/昵称反转
+            const roster = window.GLOBAL_CHIBI_ROSTER || [];
+            const s0 = room.seats[0] || { nickname: '1P', charId: 'char1' };
+            const s1 = room.seats[1] || { nickname: '2P', charId: 'char2' };
+            const ch0 = roster.find(c => c.id === s0.charId) || roster[0] || { name: 'Aurelius', avatar: 'assets/characters/char1_avatar.png' };
+            const ch1 = roster.find(c => c.id === s1.charId) || roster[1] || ch0;
+            const p0Base = `${ch0.name}·${s0.nickname}${mySeatIdx === 0 ? ' (你)' : ''}`;
+            const p1Base = `${ch1.name}·${s1.nickname}${mySeatIdx === 1 ? ' (你)' : ''}`;
+            const p0Meta = { name: p0Base, baseName: p0Base, avatar: ch0.avatar, seatIdx: 0 };
+            const p1Meta = { name: p1Base, baseName: p1Base, avatar: ch1.avatar, seatIdx: 1 };
+            mpPlayerMeta = mpSeatToColor[0] === 1 ? { 1: p0Meta, 2: p1Meta } : { 1: p1Meta, 2: p0Meta };
             if (typeof MultiplayerApp.isSeatOfflineAI === 'function') {
               mpOfflineAIColors.clear();
               [0, 1].forEach(idx => {
@@ -3929,13 +4052,29 @@
               });
             }
           }
+        } else if (snap.mpMeta && snap.mpMeta.playerMeta && snap.mpMeta.playerMeta[1] && snap.mpMeta.playerMeta[2]) {
+          mpPlayerMeta = {
+            1: { ...snap.mpMeta.playerMeta[1] },
+            2: { ...snap.mpMeta.playerMeta[2] }
+          };
         }
       }
 
       // 清空旧盘并静默原地重建所有落子（100% 保留定制黑白子 InstancedMesh 与柔影合批）
       clearBoardState();
       mpUndoAwaitingRemote = false;
-      undoUsed = Math.max(0, Number(snap.undoUsed) || 0);
+      if (snap.undoUsedByColor && typeof snap.undoUsedByColor === 'object') {
+        undoUsedByColor = {
+          1: Math.max(0, Number(snap.undoUsedByColor[1]) || 0),
+          2: Math.max(0, Number(snap.undoUsedByColor[2]) || 0)
+        };
+      } else {
+        const legacyUsed = Math.max(0, Number(snap.undoUsed) || 0);
+        undoUsedByColor = {
+          1: cfg.humanColor === 1 ? legacyUsed : 0,
+          2: cfg.humanColor === 2 ? legacyUsed : 0
+        };
+      }
 
       let movesList = [];
       if (Array.isArray(snap.moves) && snap.moves.length > 0) {
@@ -4150,6 +4289,7 @@
       cancelScheduledAIMove();
       clearUndoTimers();
       aiThinking = false;
+      stopRenderLoop();
       const gView = document.getElementById('view-game-gomoku');
       const mView = document.getElementById('view-menu');
       if (gView) gView.classList.add('hidden');
@@ -4197,6 +4337,10 @@
     }
 
     function swapAndRestart(fromNet = false) {
+      if (matchPaused) {
+        if (!fromNet) showToast('对局暂停中，请先恢复对局后再换先重开', 'gold');
+        return;
+      }
       if (typeof playSound === 'function') playSound('open');
       disarmRestartConfirm();
       cfg.humanColor = cfg.humanColor === 1 ? 2 : 1;
@@ -4255,6 +4399,7 @@
             mpOfflineAIColors.add(targetColor);
             if (mpUndoAwaitingRemote) {
               mpUndoAwaitingRemote = false;
+              clearMpUndoAwaitTimer();
             }
             const nick = data.nickname || (targetColor === 1 ? '黑方' : '白方');
             const hostHint = data.isHostMigrated ? '（已自动顺位接管主持）' : '';
@@ -4304,12 +4449,42 @@
           }
 
           if (action === 'place') {
-            placeStone(data.r, data.c, data.color, false);
+            if (matchPaused || gameOver) return;
+            const r = Number(data.r);
+            const c = Number(data.c);
+            const col = data.color === 2 ? 2 : (data.color === 1 ? 1 : 0);
+            if (col !== currentTurn) return;
+            if (!Number.isInteger(r) || !Number.isInteger(c) || r < 0 || r >= GRID_N || c < 0 || c >= GRID_N) return;
+            if (grid[r][c] !== 0) return;
+            placeStone(r, c, col, false);
           } else if (action === 'undo_req') {
-            openUndoConsentModal();
+            const expectedMoveCount = (typeof data.expectedMoveCount === 'number') ? data.expectedMoveCount : null;
+            const reqColor = (data.color === 1 || data.color === 2) ? data.color : null;
+            const last = moveHistory.length > 0 ? moveHistory[moveHistory.length - 1] : null;
+            const isStale = gameOver || matchPaused || !last
+              || (expectedMoveCount !== null && moveHistory.length !== expectedMoveCount)
+              || (reqColor !== null && last.color !== reqColor);
+            if (isStale) {
+              if (window.MultiplayerApp) {
+                MultiplayerApp.sendGameCmd('gomoku', 'undo_resp', {
+                  agreed: false,
+                  timedOut: false,
+                  stale: true,
+                  expectedMoveCount
+                });
+              }
+              return;
+            }
+            openUndoConsentModal(expectedMoveCount !== null ? expectedMoveCount : moveHistory.length);
           } else if (action === 'undo_resp') {
+            const expCnt = (typeof data.expectedMoveCount === 'number') ? data.expectedMoveCount : mpUndoExpectedMoveCount;
             mpUndoAwaitingRemote = false;
-            respondUndoConsent(!!data.agreed, !!data.timedOut, true);
+            clearMpUndoAwaitTimer();
+            if (data.stale) {
+              updateHudUI('期间已有新落子，本次悔棋请求已自动取消', 'gold');
+              return;
+            }
+            respondUndoConsent(!!data.agreed, !!data.timedOut, true, expCnt);
           } else if (action === 'rematch_swap') {
             if (typeof closeModal === 'function') closeModal('modal-victory');
             swapAndRestart(true);
@@ -4358,7 +4533,8 @@
         moves: moveHistory.map(m => ({ r: m.r, c: m.c, color: m.color })),
         currentTurn,
         gameOver,
-        undoUsed,
+        undoUsed: getLocalUndoUsed(),
+        undoUsedByColor: { 1: undoUsedByColor[1] || 0, 2: undoUsedByColor[2] || 0 },
         maxUndos: cfg.maxUndos,
         undoWindowActive,
         undoWindowSec,

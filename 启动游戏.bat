@@ -1,25 +1,28 @@
 @echo off
-title 众乐乐桌游 - PARTY TABLETOP
+chcp 65001 >nul
+setlocal
+title 众乐乐桌游 - 启动器
+
+set "CLIENT_EXE=%~dp0众乐乐桌游客户端.exe"
+if exist "%CLIENT_EXE%" (
+    echo ========================================================
+    echo   正在启动《众乐乐桌游：多元桌游工坊》原生桌面客户端...
+    echo ========================================================
+    start "" "%CLIENT_EXE%"
+    exit /b 0
+)
+
 echo ========================================================
-echo   正在启动《众乐乐桌游：多元桌游工坊》PC客户端...
+echo   [提示] 未找到原生桌面客户端：众乐乐桌游客户端.exe
 echo ========================================================
-
-:: 优先检测并使用 Microsoft Edge 原生独立窗体模式 (无地址栏、无标签页，沉浸式桌面客户端)
-if exist "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" (
-    start "" "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --app="%~dp0index.html" --window-size=1366,820
-    exit /b
-)
-
-if exist "C:\Program Files\Google\Chrome\Application\chrome.exe" (
-    start "" "C:\Program Files\Google\Chrome\Application\chrome.exe" --app="%~dp0index.html" --window-size=1366,820
-    exit /b
-)
-
-if exist "C:\Program Files\Microsoft\Edge\Application\msedge.exe" (
-    start "" "C:\Program Files\Microsoft\Edge\Application\msedge.exe" --app="%~dp0index.html" --window-size=1366,820
-    exit /b
-)
-
-:: 备用：调用系统默认浏览器打开
-start "" "%~dp0index.html"
-exit /b
+echo.
+echo   为避免浏览器直接以 file:// 方式打开 index.html 时因安全策略
+echo   导致 75+ 个 3D 模型与本地磁盘存档/地图库接口无法加载，
+echo   已停用旧版 file:// 直接启动方式。
+echo.
+echo   请通过以下任一方式启动游戏：
+echo   1. 运行 client_src\重新编译客户端.bat 重新生成「众乐乐桌游客户端.exe」后重试；
+echo   2. 或运行「启动局域网主机.bat」启动本地 HTTP 服务，再用浏览器访问 http://127.0.0.1:7777 。
+echo.
+pause
+exit /b 1
