@@ -5,7 +5,13 @@ assets/models_hd/
 *.fbx
 *.mp4
 assets/videos/*.dat
+assets/thumbs/decor/
 
 # 桌面客户端运行期缓存与本地编译产物（外壳源码保留在 client_src/）
 ClientProfile/
 众乐乐桌游客户端.exe
+
+# 本地玩家地图库、对局存档与 3D 模型参考图缓存
+SavedMaps/
+SavedGames/
+docs/model_refs/

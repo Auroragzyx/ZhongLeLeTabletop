@@ -1,0 +1,808 @@
+/* ==========================================================================
+   《星轨五子棋 2.0 (Astral Gomoku 2.0)》商业级专属占星 HUD 样式表
+   设计语言：深空靛曜石玻璃 + 暗香槟金细边 + 星紫流光 + 零彩色 Emoji
+   ========================================================================== */
+
+#view-game-gomoku {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background-color: #060914;
+  color: #F1F5F9;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+}
+
+#view-game-gomoku.hidden {
+  display: none !important;
+}
+
+/* ---------- 背景星空层、暗角与流星画布 ---------- */
+#view-game-gomoku #gomoku-scenic-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-color: #070B19;
+  background-image:
+    radial-gradient(ellipse 80% 60% at 50% 42%, rgba(76, 29, 149, 0.24) 0%, rgba(15, 23, 42, 0.12) 52%, rgba(4, 7, 16, 0.85) 100%),
+    url('bg_gomoku_cosmos.jpg');
+  background-size: cover;
+  background-position: center center;
+  filter: brightness(0.86) contrast(1.08) saturate(1.05);
+  transition: opacity 0.9s ease, filter 0.9s ease;
+}
+
+#view-game-gomoku #gomoku-scenic-bg.has-3d-skybox {
+  opacity: 0.12;
+}
+
+#view-game-gomoku #gomoku-scenic-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(6, 10, 24, 0.02) 28%, rgba(4, 7, 18, 0.72) 100%),
+    linear-gradient(180deg, rgba(4, 7, 18, 0.52) 0%, transparent 18%, transparent 82%, rgba(4, 7, 18, 0.62) 100%);
+}
+
+#view-game-gomoku #gomoku-meteor-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+}
+
+#view-game-gomoku #gomoku-ambient-fireflies {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0.72;
+}
+
+#view-game-gomoku #gomoku-3d-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+#view-game-gomoku #gomoku-3d-stage.is-orbiting {
+  cursor: grabbing !important;
+}
+
+/* ---------- 公共占星玻璃表面与图标约束 ---------- */
+.gm2-glass {
+  background: linear-gradient(145deg, rgba(13, 18, 38, 0.82) 0%, rgba(8, 11, 24, 0.88) 100%);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(212, 175, 112, 0.28);
+  box-shadow:
+    0 10px 30px rgba(2, 6, 20, 0.58),
+    inset 0 1px 0 rgba(255, 243, 214, 0.09);
+}
+
+.gm2-ico {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  display: inline-block;
+  vertical-align: middle;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- 1. 顶栏左右分段（正中完全留空避让全局 FPS 胶囊） ---------- */
+.gm2-topbar {
+  position: fixed;
+  top: 14px;
+  left: 20px;
+  right: 20px;
+  z-index: 24;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  pointer-events: none;
+}
+
+.gm2-topbar-left,
+.gm2-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+  max-width: calc(50% - 140px);
+}
+
+.gm2-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 999px;
+  background: linear-gradient(145deg, rgba(15, 21, 44, 0.84), rgba(9, 13, 28, 0.90));
+  border: 1px solid rgba(212, 175, 112, 0.34);
+  color: #E2E8F0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 6px 18px rgba(2, 6, 20, 0.45), inset 0 1px 0 rgba(255, 248, 225, 0.08);
+  transition: transform 0.16s ease, border-color 0.2s ease, background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  white-space: nowrap;
+}
+
+.gm2-pill-btn:hover {
+  transform: translateY(-1px);
+  border-color: rgba(236, 201, 134, 0.68);
+  color: #FEF3C7;
+  background: linear-gradient(145deg, rgba(28, 33, 66, 0.92), rgba(14, 18, 38, 0.94));
+  box-shadow: 0 8px 22px rgba(2, 6, 20, 0.55), 0 0 14px rgba(212, 175, 112, 0.18);
+}
+
+.gm2-pill-btn:active {
+  transform: translateY(0);
+}
+
+.gm2-pill-btn .gm2-ico {
+  color: #DFBE82;
+}
+
+.gm2-title-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(167, 139, 250, 0.36);
+  background: linear-gradient(135deg, rgba(30, 22, 64, 0.82), rgba(11, 15, 34, 0.88));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 6px 18px rgba(2, 6, 20, 0.42);
+  white-space: nowrap;
+}
+
+.gm2-title-name {
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #F3E8FF;
+}
+
+.gm2-title-sep {
+  width: 1px;
+  height: 12px;
+  background: rgba(212, 175, 112, 0.32);
+}
+
+.gm2-title-sub {
+  font-size: 11px;
+  font-weight: 600;
+  color: #C7B999;
+}
+
+.gm2-turn-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  border: 1px solid rgba(196, 181, 253, 0.45);
+  background: linear-gradient(135deg, rgba(91, 46, 176, 0.86), rgba(45, 24, 96, 0.92));
+  color: #F8FAFC;
+  box-shadow: 0 6px 20px rgba(76, 29, 149, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+  white-space: nowrap;
+}
+
+.gm2-turn-pill.is-white {
+  background: linear-gradient(135deg, rgba(168, 122, 46, 0.86), rgba(92, 62, 18, 0.92));
+  border-color: rgba(246, 214, 145, 0.56);
+  color: #FFFBEB;
+  box-shadow: 0 6px 20px rgba(180, 124, 32, 0.38), inset 0 1px 0 rgba(255, 248, 220, 0.2);
+}
+
+.gm2-turn-pill.is-win {
+  background: linear-gradient(135deg, rgba(16, 128, 96, 0.90), rgba(10, 74, 58, 0.94));
+  border-color: rgba(110, 231, 183, 0.55);
+  color: #ECFDF5;
+  box-shadow: 0 6px 20px rgba(16, 185, 129, 0.36);
+}
+
+.gm2-turn-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #E9D5FF;
+  box-shadow: 0 0 10px #C084FC;
+  animation: gm2PulseDot 1.9s ease-in-out infinite;
+}
+
+.gm2-turn-pill.is-white .gm2-turn-dot {
+  background: #FEF3C7;
+  box-shadow: 0 0 10px #FBBF24;
+}
+
+.gm2-turn-pill.is-win .gm2-turn-dot {
+  background: #6EE7B7;
+  box-shadow: 0 0 10px #34D399;
+}
+
+@keyframes gm2PulseDot {
+  0%, 100% { opacity: 0.65; transform: scale(0.92); }
+  50% { opacity: 1; transform: scale(1.18); }
+}
+
+/* ---------- 2. 左右对称对峙阵营卡（左上黑方 vs 右上白方） ---------- */
+.gm2-duel-layer {
+  position: fixed;
+  top: 64px;
+  left: 20px;
+  right: 20px;
+  z-index: 22;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.gm2-faction-card {
+  position: relative;
+  width: 244px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  pointer-events: auto;
+  overflow: hidden;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.28s ease, box-shadow 0.28s ease;
+}
+
+.gm2-faction-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+.gm2-faction-black {
+  border-color: rgba(167, 139, 250, 0.28);
+}
+
+.gm2-faction-black::before {
+  background: linear-gradient(125deg, rgba(139, 92, 246, 0.16) 0%, transparent 58%);
+}
+
+.gm2-faction-white {
+  border-color: rgba(212, 175, 112, 0.30);
+}
+
+.gm2-faction-white::before {
+  background: linear-gradient(235deg, rgba(234, 188, 102, 0.16) 0%, transparent 58%);
+}
+
+/* 当前回合流光呼吸边框 */
+@keyframes gm2BreathPurple {
+  0%, 100% {
+    border-color: rgba(192, 132, 252, 0.72);
+    box-shadow: 0 10px 30px rgba(2, 6, 20, 0.62), 0 0 0 1px rgba(192, 132, 252, 0.42), 0 0 22px rgba(139, 92, 246, 0.36);
+  }
+  50% {
+    border-color: rgba(221, 214, 254, 0.95);
+    box-shadow: 0 12px 34px rgba(2, 6, 20, 0.66), 0 0 0 1.5px rgba(216, 180, 254, 0.65), 0 0 32px rgba(168, 85, 247, 0.56);
+  }
+}
+
+@keyframes gm2BreathGold {
+  0%, 100% {
+    border-color: rgba(228, 189, 118, 0.76);
+    box-shadow: 0 10px 30px rgba(2, 6, 20, 0.62), 0 0 0 1px rgba(245, 208, 128, 0.44), 0 0 22px rgba(212, 165, 84, 0.34);
+  }
+  50% {
+    border-color: rgba(254, 240, 186, 0.96);
+    box-shadow: 0 12px 34px rgba(2, 6, 20, 0.66), 0 0 0 1.5px rgba(253, 224, 130, 0.68), 0 0 32px rgba(245, 190, 86, 0.52);
+  }
+}
+
+.gm2-faction-black.is-active-turn {
+  transform: translateY(-1px);
+  animation: gm2BreathPurple 2.6s ease-in-out infinite;
+}
+
+.gm2-faction-black.is-active-turn::before {
+  opacity: 1;
+}
+
+.gm2-faction-white.is-active-turn {
+  transform: translateY(-1px);
+  animation: gm2BreathGold 2.6s ease-in-out infinite;
+}
+
+.gm2-faction-white.is-active-turn::before {
+  opacity: 1;
+}
+
+.gm2-faction-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-bottom: 10px;
+}
+
+.gm2-faction-white .gm2-faction-head {
+  flex-direction: row-reverse;
+  text-align: right;
+}
+
+.gm2-avatar-wrap {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+}
+
+.gm2-avatar-img {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1.5px solid rgba(196, 181, 253, 0.72);
+  background: radial-gradient(circle, rgba(91, 33, 182, 0.4), rgba(10, 14, 28, 0.92));
+  box-shadow: 0 4px 12px rgba(2, 6, 20, 0.55);
+}
+
+.gm2-faction-white .gm2-avatar-img {
+  border-color: rgba(232, 195, 125, 0.82);
+  background: radial-gradient(circle, rgba(212, 165, 84, 0.32), rgba(10, 14, 28, 0.92));
+}
+
+.gm2-stone-badge {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+}
+
+.gm2-faction-white .gm2-stone-badge {
+  right: auto;
+  left: -3px;
+}
+
+.gm2-stone-badge.is-black {
+  background: radial-gradient(circle at 35% 32%, #31255A 0%, #0E1022 72%);
+  border: 1.5px solid #C084FC;
+  color: #E9D5FF;
+}
+
+.gm2-stone-badge.is-white {
+  background: radial-gradient(circle at 35% 30%, #FAF6EC 0%, #D9CFBA 76%);
+  border: 1.5px solid #DFBE82;
+  color: #6B4A14;
+}
+
+.gm2-faction-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.gm2-faction-name {
+  font-size: 13px;
+  font-weight: 800;
+  color: #F3E8FF;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  letter-spacing: 0.01em;
+}
+
+.gm2-faction-white .gm2-faction-name {
+  color: #FEF3C7;
+}
+
+.gm2-faction-sub {
+  margin-top: 2px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #A79BBF;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.gm2-faction-white .gm2-faction-sub {
+  justify-content: flex-end;
+  color: #C9B58C;
+}
+
+.gm2-faction-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.gm2-stat-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 9px;
+  border-radius: 9px;
+  background: rgba(6, 10, 24, 0.62);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  font-size: 10.5px;
+  color: #94A3B8;
+}
+
+.gm2-stat-chip strong {
+  font-size: 12px;
+  font-weight: 800;
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  color: #F8FAFC;
+}
+
+.gm2-faction-black .gm2-stat-chip.is-res strong {
+  color: #D8B4FE;
+}
+
+.gm2-faction-white .gm2-stat-chip.is-res strong {
+  color: #F3D08B;
+}
+
+/* 联机悔棋等待条（仅联机等待时展示） */
+.gm2-undo-wait-bar {
+  margin-top: 8px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  background: rgba(91, 33, 182, 0.24);
+  border: 1px solid rgba(196, 181, 253, 0.42);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.gm2-undo-wait-bar.hidden {
+  display: none !important;
+}
+
+.gm2-undo-wait-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #F3D08B;
+}
+
+.gm2-undo-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+  overflow: hidden;
+}
+
+.gm2-undo-fill {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #A855F7, #E5BC70);
+  transition: width 0.25s linear;
+}
+
+.gm2-undo-skip-btn {
+  width: 100%;
+  height: 24px;
+  border-radius: 7px;
+  border: 1px solid rgba(229, 188, 112, 0.45);
+  background: rgba(15, 23, 42, 0.65);
+  color: #FEF3C7;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ---------- 3. 左下极简坐标 & 操作提示微胶囊 ---------- */
+.gm2-corner-coord {
+  position: fixed;
+  left: 20px;
+  bottom: 18px;
+  z-index: 22;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #C7B999;
+  pointer-events: none;
+  opacity: 0.9;
+}
+
+.gm2-corner-coord .gm2-coord-val {
+  color: #F8FAFC;
+  font-family: ui-monospace, Consolas, monospace;
+  letter-spacing: 0.04em;
+}
+
+.gm2-corner-coord .gm2-coord-sep {
+  width: 1px;
+  height: 11px;
+  background: rgba(212, 175, 112, 0.28);
+}
+
+.gm2-corner-coord .gm2-coord-hint {
+  color: #94A3B8;
+  font-weight: 600;
+}
+
+/* ---------- 4. 棋盘正下方极简自动淡出 Toast 战报 ---------- */
+.gm2-toast-anchor {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  z-index: 23;
+  pointer-events: none;
+  max-width: min(520px, calc(100vw - 560px));
+}
+
+.gm2-toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(14, 19, 40, 0.86), rgba(8, 12, 28, 0.92));
+  border: 1px solid rgba(212, 175, 112, 0.38);
+  box-shadow: 0 10px 28px rgba(2, 6, 20, 0.56), 0 0 18px rgba(139, 92, 246, 0.16);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #F1F5F9;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  opacity: 0;
+  transform: translateY(10px) scale(0.98);
+  transition: opacity 0.36s ease, transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.gm2-toast.is-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.gm2-toast.is-accent-purple {
+  border-color: rgba(192, 132, 252, 0.58);
+  box-shadow: 0 10px 28px rgba(2, 6, 20, 0.6), 0 0 22px rgba(168, 85, 247, 0.28);
+}
+
+.gm2-toast.is-accent-gold {
+  border-color: rgba(242, 201, 118, 0.66);
+  box-shadow: 0 10px 28px rgba(2, 6, 20, 0.6), 0 0 22px rgba(217, 165, 68, 0.28);
+}
+
+.gm2-toast-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: #DFBE82;
+  box-shadow: 0 0 8px rgba(223, 190, 130, 0.9);
+}
+
+.gm2-toast.is-accent-purple .gm2-toast-dot {
+  background: #C084FC;
+  box-shadow: 0 0 8px #C084FC;
+}
+
+/* ---------- 5. 右下精简控制胶囊条 ---------- */
+.gm2-control-dock {
+  position: fixed;
+  right: 20px;
+  bottom: 18px;
+  z-index: 24;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 6px;
+  border-radius: 999px;
+  pointer-events: auto;
+}
+
+.gm2-ctrl-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 175, 112, 0.20);
+  background: rgba(19, 25, 50, 0.62);
+  color: #E2E8F0;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease, color 0.2s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+  white-space: nowrap;
+}
+
+.gm2-ctrl-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: rgba(34, 42, 78, 0.88);
+  border-color: rgba(223, 190, 130, 0.56);
+  color: #FEF3C7;
+}
+
+.gm2-ctrl-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.gm2-ctrl-btn:disabled {
+  opacity: 0.36;
+  cursor: not-allowed;
+}
+
+.gm2-ctrl-btn .gm2-ico {
+  width: 14px;
+  height: 14px;
+  color: #D8B77C;
+}
+
+.gm2-ctrl-btn.is-active {
+  border-color: rgba(192, 132, 252, 0.54);
+  background: rgba(88, 42, 165, 0.32);
+  color: #F3E8FF;
+}
+
+.gm2-ctrl-btn.is-active .gm2-ico {
+  color: #D8B4FE;
+}
+
+.gm2-ctrl-btn.is-hint {
+  border-color: rgba(229, 188, 112, 0.38);
+  color: #FDE68A;
+}
+
+.gm2-ctrl-divider {
+  width: 1px;
+  height: 18px;
+  background: rgba(212, 175, 112, 0.22);
+  margin: 0 2px;
+}
+
+/* 「重开」降级为暗色次级按钮 + 二次确认高亮 */
+.gm2-ctrl-btn.is-secondary-danger {
+  background: rgba(10, 14, 28, 0.72);
+  border-color: rgba(148, 163, 184, 0.22);
+  color: #94A3B8;
+}
+
+.gm2-ctrl-btn.is-secondary-danger .gm2-ico {
+  color: #94A3B8;
+}
+
+.gm2-ctrl-btn.is-secondary-danger:hover:not(:disabled) {
+  background: rgba(30, 35, 56, 0.88);
+  border-color: rgba(212, 175, 112, 0.42);
+  color: #E2E8F0;
+}
+
+.gm2-ctrl-btn.is-confirm-armed {
+  background: linear-gradient(135deg, rgba(160, 62, 34, 0.90), rgba(112, 36, 20, 0.94)) !important;
+  border-color: rgba(251, 191, 36, 0.85) !important;
+  color: #FEF3C7 !important;
+  box-shadow: 0 0 16px rgba(234, 88, 12, 0.45);
+}
+
+.gm2-ctrl-btn.is-confirm-armed .gm2-ico {
+  color: #FDE047 !important;
+}
+
+.gm2-badge-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: rgba(212, 175, 112, 0.20);
+  border: 1px solid rgba(212, 175, 112, 0.36);
+  color: #FDE68A;
+  font-size: 10px;
+  font-weight: 800;
+  font-family: ui-monospace, Consolas, monospace;
+}
+
+/* ---------- 6. 联机悔棋确认弹窗暗金占星美学覆写 ---------- */
+#modal-gomoku-undo-consent .modal-card {
+  background: linear-gradient(150deg, rgba(15, 20, 42, 0.95) 0%, rgba(8, 11, 26, 0.97) 100%) !important;
+  border: 1px solid rgba(212, 175, 112, 0.42) !important;
+  color: #F1F5F9 !important;
+  box-shadow: 0 24px 64px rgba(2, 6, 20, 0.78), 0 0 36px rgba(139, 92, 246, 0.22) !important;
+}
+
+#modal-gomoku-undo-consent h2 {
+  color: #FEF3C7 !important;
+}
+
+#modal-gomoku-undo-consent p {
+  color: #CBD5E1 !important;
+}
+
+/* ---------- 响应式适配（窄屏自动紧凑不重叠） ---------- */
+@media (max-width: 1180px) {
+  .gm2-faction-card {
+    width: 212px;
+    padding: 10px 12px;
+  }
+  .gm2-title-sub,
+  .gm2-title-sep {
+    display: none;
+  }
+  .gm2-corner-coord .gm2-coord-hint,
+  .gm2-corner-coord .gm2-coord-sep {
+    display: none;
+  }
+  .gm2-toast-anchor {
+    bottom: 66px;
+    max-width: min(460px, 88vw);
+  }
+}
+
+@media (max-width: 820px) {
+  .gm2-topbar {
+    left: 10px;
+    right: 10px;
+    top: 10px;
+  }
+  .gm2-duel-layer {
+    left: 10px;
+    right: 10px;
+    top: 56px;
+  }
+  .gm2-faction-card {
+    width: 176px;
+  }
+  .gm2-control-dock {
+    right: 10px;
+    bottom: 10px;
+    gap: 3px;
+  }
+  .gm2-ctrl-btn {
+    padding: 0 8px;
+    font-size: 11px;
+  }
+  .gm2-corner-coord {
+    display: none;
+  }
+}

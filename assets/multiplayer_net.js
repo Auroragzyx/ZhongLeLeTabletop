@@ -418,8 +418,26 @@
   let pendingJoinTimer = null;
   const peerLastSeen = new Map();
 
-  // 游戏层注册的事件处理器
+  // 局内不断局 / 暂停 / 快照同步状态
+  let currentMatchSeed = 0;
+  let lastCustomMapProject = null;
+  let matchPaused = false;
+  let pauseInfo = {
+    paused: false,
+    byNickname: '',
+    reason: '',
+    pausedAt: 0,
+    hadOfflineAtPause: false
+  };
+  let offlineBannerCollapsed = false;
+
+  // 游戏层注册的事件处理器与状态快照提供器
   const gameHandlers = {
+    aero: null,
+    gomoku: null,
+    tycoon: null
+  };
+  const snapshotProviders = {
     aero: null,
     gomoku: null,
     tycoon: null
@@ -692,12 +710,12 @@
     });
   }
 
-  // 向房间内除自己以外的所有真人成员广播数据包
+  // 向房间内除自己以外的所有在线真人成员广播数据包
   function broadcastToRoom(payload, excludePeerId = null) {
     if (!currentRoom) return;
     const targets = new Set();
     currentRoom.seats.forEach(s => {
-      if (s.occupied && !s.isAI && s.peerId && s.peerId !== myPeerId && s.peerId !== excludePeerId) {
+      if (s.occupied && !s.isAI && !s.disconnected && !s.aiControlled && s.peerId && s.peerId !== myPeerId && s.peerId !== excludePeerId) {
         targets.add(s.peerId);
       }
     });
@@ -777,7 +795,7 @@
       return;
     }
 
-    // 5) 房主回复加入结果（客机处理）
+    // 5) 房主回复加入结果（客机处理，支持开局前入房与对局中掉线无感重连）
     if (p.type === 'join_ack') {
       if (pendingJoinTimer) { clearTimeout(pendingJoinTimer); pendingJoinTimer = null; }
       pendingJoinCode = null;
@@ -787,12 +805,41 @@
       }
       isHost = false;
       currentRoom = p.room;
+      if (currentRoom && currentRoom.hostPeerId) {
+        peerLastSeen.set(currentRoom.hostPeerId, Date.now());
+      }
       if (mqttClient && currentRoom.roomCode) {
         mqttClient.subscribe(`${TOPIC_PREFIX}/room/${currentRoom.roomCode}`);
       }
       closeModalSafe('modal-online-lobby');
       closeModalSafe('modal-lan-lobby');
       closeModalSafe('modal-wizard');
+
+      if (p.reconnected && currentRoom.status === 'playing') {
+        currentMatchSeed = typeof p.matchSeed === 'number' ? p.matchSeed : 0;
+        lastCustomMapProject = p.customMapProject || null;
+        offlineBannerCollapsed = false;
+        startRoomHeartbeat();
+        launchMultiplayerMatchClient(currentMatchSeed, lastCustomMapProject);
+        if (typeof p.rngState === 'number') {
+          MatchRNG.setState(p.rngState);
+        }
+        if (p.snapshot) {
+          applyIncomingStateSnapshot(p.snapshot, env.from, typeof p.seatIdx === 'number' ? p.seatIdx : (getMySeat()?.seatIdx ?? -1), p.rngState);
+        }
+        if (p.matchPaused) {
+          const pInfo = p.pauseInfo || {};
+          applyMatchPauseState(true, pInfo.byNickname || '房主', pInfo.reason || '等待玩家重连', true, false, !!pInfo.hadOfflineAtPause);
+        } else {
+          applyMatchPauseState(false, '', '', false, true);
+        }
+        updateInGameNetBadge();
+        renderOfflineBanner();
+        renderPauseOverlay();
+        showNetToast(`🔄 重连成功！已为你同步最新对局进度并收回 ${(typeof p.seatIdx === 'number' ? p.seatIdx + 1 : 1)}P 控制权！`);
+        return;
+      }
+
       openWaitingRoomModal();
       startRoomHeartbeat();
       showNetToast(`🎉 成功加入【${currentRoom.roomName}】！可在席位上挑选你的出战角色。`);
@@ -806,14 +853,20 @@
     if (p.type === 'room_state' && p.room) {
       if (!isHost && env.from === currentRoom.hostPeerId) {
         currentRoom = p.room;
-        // 检查自己是否被移出
-        const stillIn = currentRoom.seats.some(s => s.peerId === myPeerId);
-        if (!stillIn) {
-          leaveCurrentRoom(true);
-          showNetToast('⚠️ 你已被房主移出房间。');
-          return;
+        // 仅在等待阶段检查是否被房主移出，对局中绝不误踢
+        if (currentRoom.status === 'waiting') {
+          const stillIn = currentRoom.seats.some(s => s.peerId === myPeerId);
+          if (!stillIn) {
+            leaveCurrentRoom(true);
+            showNetToast('⚠️ 你已被房主移出房间。');
+            return;
+          }
+          renderWaitingRoomModal();
+        } else {
+          updateInGameNetBadge();
+          renderOfflineBanner();
+          renderPauseOverlay();
         }
-        renderWaitingRoomModal();
       }
       return;
     }
@@ -822,7 +875,10 @@
       const seat = currentRoom.seats.find(s => s.peerId === env.from);
       if (!seat) return;
       if (typeof p.ready === 'boolean') seat.ready = p.ready;
-      if (p.nickname) seat.nickname = String(p.nickname).trim().slice(0, 12) || seat.nickname;
+      if (p.nickname) {
+        seat.nickname = String(p.nickname).trim().slice(0, 12) || seat.nickname;
+        seat.lastNickname = seat.nickname;
+      }
       if (p.charId && window.GLOBAL_CHIBI_ROSTER && window.GLOBAL_CHIBI_ROSTER.some(c => c.id === p.charId)) {
         seat.charId = p.charId;
       }
@@ -846,9 +902,13 @@
     if (p.type === 'room_closed') {
       if (!isHost && env.from === currentRoom.hostPeerId) {
         const wasPlaying = (currentRoom.status === 'playing');
+        if (wasPlaying) {
+          // 对局已开始时绝不踢人回大厅：改由房主掉线顺位接管流程无缝延续对局
+          handlePeerDisconnected(env.from);
+          return;
+        }
         leaveCurrentRoom(true);
-        showNetToast(wasPlaying ? '⚠️ 房主已结束并解散本场联机对局。' : '⚠️ 房主已解散该联机房间。');
-        if (wasPlaying) exitAnyGameToMainMenu();
+        showNetToast('⚠️ 房主已解散该联机房间。');
       }
       return;
     }
@@ -857,6 +917,10 @@
     if (p.type === 'match_start' && !isHost && env.from === currentRoom.hostPeerId) {
       currentRoom = p.room;
       currentRoom.status = 'playing';
+      currentMatchSeed = typeof p.matchSeed === 'number' ? p.matchSeed : 0;
+      lastCustomMapProject = p.customMapProject || null;
+      peerLastSeen.set(currentRoom.hostPeerId, Date.now());
+      resetPauseStateSilent();
       launchMultiplayerMatchClient(p.matchSeed, p.customMapProject || null);
       return;
     }
@@ -876,21 +940,193 @@
       return;
     }
 
-    // 9) 席位掉线转为 AI 接管通知
+    // 9) 席位掉线转为 AI 接管通知 / 房主顺位迁移通知
     if (p.type === 'seat_ai_takeover' && typeof p.seatIdx === 'number') {
-      const seat = currentRoom.seats[p.seatIdx];
-      if (seat) {
-        seat.isAI = true;
-        seat.aiTakeover = true;
+      const prevSeat = currentRoom.seats[p.seatIdx];
+      const alreadyOffline = !!(prevSeat && prevSeat.disconnected);
+      if (p.room && Array.isArray(p.room.seats)) {
+        currentRoom = p.room;
+        isHost = (currentRoom.hostPeerId === myPeerId);
+        if (currentRoom.hostPeerId) peerLastSeen.set(currentRoom.hostPeerId, Date.now());
+      } else if (prevSeat) {
+        prevSeat.occupied = true;
+        prevSeat.disconnected = true;
+        prevSeat.aiControlled = true;
+        prevSeat.aiTakeover = true;
+        prevSeat.isAI = true;
+        prevSeat.lastNickname = p.nickname || prevSeat.lastNickname || prevSeat.nickname || `${p.seatIdx + 1}P`;
+        prevSeat.originalPeerId = prevSeat.originalPeerId || prevSeat.peerId;
+        prevSeat.peerId = null;
+        prevSeat.disconnectedAt = Date.now();
       }
-      applyInGameSeatTakeover(p.seatIdx, p.nickname || '离线玩家');
+      if (!alreadyOffline) {
+        applyInGameSeatTakeover(
+          p.seatIdx,
+          p.nickname || '离线玩家',
+          !!p.isHostMigrated,
+          typeof p.newHostSeatIdx === 'number' ? p.newHostSeatIdx : getHostSeatIdx()
+        );
+      } else {
+        updateInGameNetBadge();
+        renderOfflineBanner();
+        renderPauseOverlay();
+      }
+      return;
+    }
+
+    if (p.type === 'host_migrated' && p.room) {
+      const oldIdx = typeof p.oldHostSeatIdx === 'number' ? p.oldHostSeatIdx : 0;
+      const prevSeat = currentRoom.seats[oldIdx];
+      const alreadyOffline = !!(prevSeat && prevSeat.disconnected);
+      currentRoom = p.room;
+      isHost = (currentRoom.hostPeerId === myPeerId);
+      if (currentRoom.hostPeerId) peerLastSeen.set(currentRoom.hostPeerId, Date.now());
+      if (!alreadyOffline) {
+        applyInGameSeatTakeover(
+          oldIdx,
+          p.oldNick || '原房主',
+          true,
+          typeof p.newHostSeatIdx === 'number' ? p.newHostSeatIdx : getHostSeatIdx()
+        );
+      } else {
+        updateInGameNetBadge();
+        renderOfflineBanner();
+        renderPauseOverlay();
+      }
+      return;
+    }
+
+    // 10) 掉线玩家重连归队通知
+    if (p.type === 'seat_reconnected' && typeof p.seatIdx === 'number') {
+      if (p.room && Array.isArray(p.room.seats)) {
+        currentRoom = p.room;
+        isHost = (currentRoom.hostPeerId === myPeerId);
+      } else {
+        const seat = currentRoom.seats[p.seatIdx];
+        if (seat) {
+          seat.occupied = true;
+          seat.disconnected = false;
+          seat.aiControlled = false;
+          seat.aiTakeover = false;
+          seat.isAI = false;
+          seat.peerId = p.peerId || seat.originalPeerId;
+          seat.originalPeerId = seat.peerId;
+          if (p.nickname) {
+            seat.nickname = p.nickname;
+            seat.lastNickname = p.nickname;
+          }
+          seat.disconnectedAt = 0;
+        }
+      }
+      if (p.peerId) peerLastSeen.set(p.peerId, Date.now());
+      applyInGameSeatReconnected(p.seatIdx, p.nickname || '玩家', p.peerId || '');
+      return;
+    }
+
+    // 11) 主持端下发的完整状态快照同步
+    if (p.type === 'state_snapshot_apply' && p.snapshot) {
+      if (p.room && Array.isArray(p.room.seats)) {
+        currentRoom = p.room;
+        isHost = (currentRoom.hostPeerId === myPeerId);
+      }
+      if (typeof p.rngState === 'number') {
+        MatchRNG.setState(p.rngState);
+      }
+      applyIncomingStateSnapshot(p.snapshot, env.from, typeof p.seatIdx === 'number' ? p.seatIdx : (getMySeat()?.seatIdx ?? -1), p.rngState);
+      return;
+    }
+
+    // 12) 全员联机暂停 / 恢复同步协议
+    if (p.type === 'match_pause') {
+      if (isHost) {
+        broadcastToRoom(p, env.from);
+      }
+      applyMatchPauseState(!!p.paused, p.byNickname || '玩家', p.reason || '');
       return;
     }
   }
 
   function handleGuestJoinRequest(guestPeerId, req) {
+    // 情况 A：对局已开始 -> 允许掉线玩家凭房间号无感重连、收回席位并拉取最新状态快照
+    if (currentRoom.status === 'playing') {
+      const reqNick = String(req.nickname || '').trim();
+      const offlineSeats = currentRoom.seats.filter(s => s && s.disconnected);
+      let matchedSeat = null;
+
+      if (offlineSeats.length > 0) {
+        // 优先级：1) 同 originalPeerId；2) 同昵称；3) 认领首个掉线空位
+        matchedSeat = offlineSeats.find(s => s.originalPeerId && s.originalPeerId === guestPeerId)
+          || (reqNick ? offlineSeats.find(s => (s.lastNickname && s.lastNickname.toLowerCase() === reqNick.toLowerCase()) || (s.nickname && s.nickname.toLowerCase() === reqNick.toLowerCase())) : null)
+          || offlineSeats[0];
+      } else {
+        // 兼容静默刷新：心跳尚未超时前同 peerId 直接重连回原席位
+        matchedSeat = currentRoom.seats.find(s => s && s.occupied && !s.isAI && s.peerId === guestPeerId) || null;
+      }
+
+      if (!matchedSeat) {
+        sendSignalingOnly(guestPeerId, { type: 'join_ack', ok: false, reason: '该房间对局已经开始且暂无掉线席位可重连' });
+        return;
+      }
+
+      const restoredNick = reqNick
+        ? reqNick.slice(0, 12)
+        : (matchedSeat.lastNickname || matchedSeat.nickname || `${matchedSeat.seatIdx + 1}P`);
+
+      matchedSeat.occupied = true;
+      matchedSeat.disconnected = false;
+      matchedSeat.aiControlled = false;
+      matchedSeat.aiTakeover = false;
+      matchedSeat.isAI = false;
+      matchedSeat.peerId = guestPeerId;
+      matchedSeat.originalPeerId = guestPeerId;
+      matchedSeat.nickname = restoredNick;
+      matchedSeat.lastNickname = restoredNick;
+      matchedSeat.ready = true;
+      matchedSeat.rttMs = 12;
+      matchedSeat.disconnectedAt = 0;
+
+      // 通过各模式注册的 snapshotProvider 抓取当前最新完整对局快照
+      let snapshot = null;
+      const provider = snapshotProviders[currentRoom.mode];
+      if (typeof provider === 'function') {
+        try {
+          snapshot = provider();
+        } catch (e) {
+          console.warn('[MultiplayerApp] snapshotProvider failed:', e);
+        }
+      }
+
+      peerLastSeen.set(guestPeerId, Date.now());
+      sendSignalingOnly(guestPeerId, {
+        type: 'join_ack',
+        ok: true,
+        reconnected: true,
+        seatIdx: matchedSeat.seatIdx,
+        room: currentRoom,
+        matchSeed: currentMatchSeed,
+        rngState: MatchRNG.getState(),
+        customMapProject: lastCustomMapProject,
+        snapshot,
+        matchPaused,
+        pauseInfo
+      });
+
+      // 建立 WebRTC P2P 直连并通知全员该席位已重连归队
+      initiateWebRtcToPeer(guestPeerId, true);
+      broadcastToRoom({
+        type: 'seat_reconnected',
+        seatIdx: matchedSeat.seatIdx,
+        nickname: restoredNick,
+        peerId: guestPeerId,
+        room: currentRoom
+      }, guestPeerId);
+      applyInGameSeatReconnected(matchedSeat.seatIdx, restoredNick, guestPeerId);
+      return;
+    }
+
+    // 情况 B：等待大厅阶段常规入房
     if (currentRoom.status !== 'waiting') {
-      sendSignalingOnly(guestPeerId, { type: 'join_ack', ok: false, reason: '该房间对局已经开始' });
+      sendSignalingOnly(guestPeerId, { type: 'join_ack', ok: false, reason: '该房间状态不可加入' });
       return;
     }
     let existing = currentRoom.seats.find(s => s.peerId === guestPeerId);
@@ -907,13 +1143,20 @@
         const unused = window.GLOBAL_CHIBI_ROSTER.find(c => !usedChars.has(c.id));
         if (unused) assignedChar = unused.id;
       }
+      const cleanNick = (req.nickname || '玩家').slice(0, 12);
       freeSeat.occupied = true;
       freeSeat.isAI = false;
+      freeSeat.aiTakeover = false;
+      freeSeat.disconnected = false;
+      freeSeat.aiControlled = false;
       freeSeat.peerId = guestPeerId;
-      freeSeat.nickname = (req.nickname || '玩家').slice(0, 12);
+      freeSeat.originalPeerId = guestPeerId;
+      freeSeat.nickname = cleanNick;
+      freeSeat.lastNickname = cleanNick;
       freeSeat.charId = assignedChar;
       freeSeat.ready = true;
       freeSeat.rttMs = 12;
+      freeSeat.disconnectedAt = 0;
       existing = freeSeat;
       appendRoomChatLine('系统', `🎉 【${freeSeat.nickname}】加入了房间（${freeSeat.seatIdx + 1}P 席位）！`);
     }
@@ -926,44 +1169,452 @@
     broadcastRoomAnnouncement();
   }
 
+  function getHostSeatIdx() {
+    if (!currentRoom || !Array.isArray(currentRoom.seats)) return -1;
+    const hs = currentRoom.seats.find(s => s && s.isHost && !s.disconnected)
+      || currentRoom.seats.find(s => s && s.peerId && s.peerId === currentRoom.hostPeerId);
+    return hs ? hs.seatIdx : -1;
+  }
+
+  function handleHostDisconnectedInGame(oldHostPeerId) {
+    if (!currentRoom || currentRoom.status !== 'playing') return;
+    const oldHostSeat = currentRoom.seats.find(s => s && (s.isHost || (oldHostPeerId && (s.peerId === oldHostPeerId || s.originalPeerId === oldHostPeerId))));
+    const oldHostSeatIdx = oldHostSeat ? oldHostSeat.seatIdx : 0;
+    const oldNick = oldHostSeat
+      ? (oldHostSeat.lastNickname || oldHostSeat.nickname || `${oldHostSeatIdx + 1}P`)
+      : '原房主';
+
+    if (oldHostSeat) {
+      if (oldHostSeat.disconnected && oldHostSeat.aiControlled && !oldHostSeat.isHost) {
+        return; // 已完成过迁移，防重复触发
+      }
+      oldHostSeat.occupied = true;
+      oldHostSeat.disconnected = true;
+      oldHostSeat.aiControlled = true;
+      oldHostSeat.aiTakeover = true;
+      oldHostSeat.isAI = true;
+      oldHostSeat.isHost = false;
+      oldHostSeat.lastNickname = oldNick;
+      oldHostSeat.nickname = oldNick;
+      oldHostSeat.originalPeerId = oldHostSeat.originalPeerId || oldHostSeat.peerId || oldHostPeerId || null;
+      oldHostSeat.peerId = null;
+      oldHostSeat.disconnectedAt = Date.now();
+    }
+
+    // 在剩余在线真人玩家中按 seatIdx 顺位选举新代理房主（若只剩本机 1 位在线真人，则本机直接接任代理主持）
+    const onlineHumans = currentRoom.seats
+      .filter(s => s && s.occupied && !s.disconnected && !s.aiControlled && !s.isAI && s.peerId && s.peerId !== oldHostPeerId)
+      .sort((a, b) => a.seatIdx - b.seatIdx);
+
+    let newHostSeat = onlineHumans[0] || getMySeat() || null;
+    if (newHostSeat) {
+      currentRoom.seats.forEach(s => { if (s) s.isHost = (s.seatIdx === newHostSeat.seatIdx); });
+      currentRoom.hostPeerId = newHostSeat.peerId || myPeerId;
+    }
+
+    const newHostSeatIdx = newHostSeat ? newHostSeat.seatIdx : -1;
+    const becameHost = !!(newHostSeat && newHostSeat.peerId === myPeerId);
+    isHost = becameHost;
+
+    if (becameHost) {
+      if (mqttClient && mqttConnected && currentRoom.roomCode) {
+        mqttClient.subscribe(`${TOPIC_PREFIX}/room/${currentRoom.roomCode}`);
+      }
+      onlineHumans.forEach(s => {
+        if (s.peerId && s.peerId !== myPeerId) {
+          peerLastSeen.set(s.peerId, Date.now());
+          initiateWebRtcToPeer(s.peerId, true);
+        }
+      });
+      startRoomHeartbeat();
+      broadcastToRoom({
+        type: 'host_migrated',
+        oldHostSeatIdx,
+        oldNick,
+        newHostSeatIdx,
+        newHostPeerId: myPeerId,
+        room: currentRoom
+      });
+    } else if (newHostSeat && newHostSeat.peerId) {
+      peerLastSeen.set(newHostSeat.peerId, Date.now());
+    }
+
+    applyInGameSeatTakeover(oldHostSeatIdx, oldNick, true, newHostSeatIdx);
+  }
+
   function handlePeerDisconnected(peerId) {
-    if (!currentRoom) return;
+    if (!currentRoom || !peerId) return;
     closeRtcPeer(peerId);
+
+    // 客机检测到房主掉线
     if (!isHost && peerId === currentRoom.hostPeerId) {
-      const wasPlaying = currentRoom.status === 'playing';
+      if (currentRoom.status === 'playing') {
+        // 对局已开始：绝不踢人回大厅！自动顺位选举新代理房主，原房主席位由 AI 临时接管并保留重连名额
+        handleHostDisconnectedInGame(peerId);
+        return;
+      }
+      // 等待大厅阶段房主断开：退回大厅
       leaveCurrentRoom(true);
       showNetToast('⚠️ 与房主的连接已断开。');
-      if (wasPlaying) exitAnyGameToMainMenu();
       return;
     }
+
+    // 房主检测到普通玩家掉线
     if (isHost) {
-      const seat = currentRoom.seats.find(s => s.occupied && s.peerId === peerId);
-      if (!seat) return;
-      const oldNick = seat.nickname;
+      const seat = currentRoom.seats.find(s => s && s.occupied && s.peerId === peerId);
+      if (!seat || seat.disconnected) return;
+      const oldNick = seat.lastNickname || seat.nickname || `${seat.seatIdx + 1}P`;
       if (currentRoom.status === 'waiting') {
         resetSeatToEmptyAI(seat);
         appendRoomChatLine('系统', `👋 【${oldNick}】离开了准备房间。`);
         syncRoomStateToAll();
         broadcastRoomAnnouncement();
       } else {
-        // 对局进行中掉线：无缝切换为房主权威 AI 接管！
-        seat.occupied = false;
-        seat.isAI = true;
+        // 对局进行中掉线：保留该玩家席位与重连名额，标记为临时 AI 接管，绝不判负结束对局！
+        seat.occupied = true;
+        seat.disconnected = true;
+        seat.aiControlled = true;
         seat.aiTakeover = true;
+        seat.isAI = true;
+        seat.lastNickname = oldNick;
+        seat.nickname = oldNick;
+        seat.originalPeerId = seat.originalPeerId || seat.peerId || peerId;
         seat.peerId = null;
-        broadcastToRoom({ type: 'seat_ai_takeover', seatIdx: seat.seatIdx, nickname: oldNick });
-        applyInGameSeatTakeover(seat.seatIdx, oldNick);
+        seat.disconnectedAt = Date.now();
+
+        const hostSeatIdx = getHostSeatIdx();
+        broadcastToRoom({
+          type: 'seat_ai_takeover',
+          seatIdx: seat.seatIdx,
+          nickname: oldNick,
+          isHostMigrated: false,
+          newHostSeatIdx: hostSeatIdx,
+          room: currentRoom
+        });
+        applyInGameSeatTakeover(seat.seatIdx, oldNick, false, hostSeatIdx);
       }
     }
   }
 
-  function applyInGameSeatTakeover(seatIdx, oldNick) {
-    showNetToast(`🤖 【${oldNick}】已离线，该席位由 AI 无缝自动接管！`);
+  function applyInGameSeatTakeover(seatIdx, oldNick, isHostMigrated = false, newHostSeatIdx = -1) {
     if (!currentRoom) return;
+    offlineBannerCollapsed = false;
+    if (isHostMigrated) {
+      const mySeat = getMySeat();
+      const iAmNewHost = !!(mySeat && mySeat.seatIdx === newHostSeatIdx);
+      const newHostSeat = currentRoom.seats[newHostSeatIdx];
+      showNetToast(iAmNewHost
+        ? `👑 原房主【${oldNick}】已掉线，已自动由你（${newHostSeatIdx + 1}P）接管代理主持，原席位暂由 AI 代打直至重连！`
+        : `👑 原房主【${oldNick}】已掉线，已顺位由 ${newHostSeatIdx + 1}P【${newHostSeat ? newHostSeat.nickname : '代理房主'}】接管主持，原席位暂由 AI 代打！`
+      );
+    } else {
+      showNetToast(`🤖 【${oldNick}】已掉线，当前由 AI 临时接管直至重连！`);
+    }
+
+    const payload = {
+      seatIdx,
+      nickname: oldNick,
+      isHostMigrated: !!isHostMigrated
+    };
+    if (isHostMigrated) {
+      payload.newHostSeatIdx = newHostSeatIdx;
+    }
+
     const handler = gameHandlers[currentRoom.mode];
     if (typeof handler === 'function') {
-      handler('__seat_takeover__', { seatIdx, nickname: oldNick }, 'system');
+      try {
+        handler('__seat_ai_takeover__', payload, 'system');
+      } catch (e) {
+        console.warn('[MultiplayerApp] __seat_ai_takeover__ handler error:', e);
+      }
     }
+    updateInGameNetBadge();
+    renderOfflineBanner();
+    renderPauseOverlay();
+  }
+
+  function applyInGameSeatReconnected(seatIdx, nickname, peerId) {
+    if (!currentRoom) return;
+    showNetToast(`🎉 【${nickname}】已重连归队，收回 ${seatIdx + 1}P 控制权！`);
+    const handler = gameHandlers[currentRoom.mode];
+    if (typeof handler === 'function') {
+      try {
+        handler('__seat_reconnected__', { seatIdx, nickname, peerId }, 'system');
+      } catch (e) {
+        console.warn('[MultiplayerApp] __seat_reconnected__ handler error:', e);
+      }
+    }
+    updateInGameNetBadge();
+    renderOfflineBanner();
+    renderPauseOverlay();
+  }
+
+  function applyIncomingStateSnapshot(snapshot, fromPeerId, seatIdx, rngState) {
+    if (!currentRoom || !snapshot) return;
+    const handler = gameHandlers[currentRoom.mode];
+    if (typeof handler !== 'function') return;
+    const payload = (typeof snapshot === 'object' && !Array.isArray(snapshot))
+      ? Object.assign({}, snapshot, { snapshot, room: currentRoom, seatIdx, rngState })
+      : { snapshot, room: currentRoom, seatIdx, rngState };
+    try {
+      handler('__state_snapshot_apply__', payload, fromPeerId || 'system');
+    } catch (e) {
+      console.warn('[MultiplayerApp] __state_snapshot_apply__ handler error:', e);
+    }
+  }
+
+  function resetPauseStateSilent() {
+    matchPaused = false;
+    pauseInfo = { paused: false, byNickname: '', reason: '', pausedAt: 0, hadOfflineAtPause: false };
+    offlineBannerCollapsed = false;
+    renderOfflineBanner();
+    renderPauseOverlay();
+  }
+
+  function applyMatchPauseState(paused, byNickname, reason, forceDispatch = false, silentToast = false, hadOfflineHint = false) {
+    const nextPaused = !!paused;
+    const changed = (matchPaused !== nextPaused);
+    matchPaused = nextPaused;
+    if (nextPaused) {
+      pauseInfo = {
+        paused: true,
+        byNickname: byNickname || '玩家',
+        reason: reason || '玩家发起暂停',
+        pausedAt: Date.now(),
+        hadOfflineAtPause: hadOfflineHint || getOfflineSeats().length > 0
+      };
+    } else {
+      pauseInfo = {
+        paused: false,
+        byNickname: byNickname || '',
+        reason: reason || '',
+        pausedAt: 0,
+        hadOfflineAtPause: false
+      };
+    }
+
+    if ((changed || forceDispatch) && currentRoom && currentRoom.status === 'playing') {
+      const handler = gameHandlers[currentRoom.mode];
+      if (typeof handler === 'function') {
+        try {
+          handler('__match_paused__', {
+            paused: nextPaused,
+            byNickname: byNickname || '玩家',
+            reason: reason || ''
+          }, 'system');
+        } catch (e) {
+          console.warn('[MultiplayerApp] __match_paused__ handler error:', e);
+        }
+      }
+      if (!silentToast) {
+        showNetToast(nextPaused
+          ? `⏸️ 【${byNickname || '玩家'}】暂停了联机对局${reason ? '（' + reason + '）' : ''}`
+          : `▶️ 【${byNickname || '玩家'}】恢复了联机对局，继续战斗！`
+        );
+      }
+    }
+
+    updateInGameNetBadge();
+    renderOfflineBanner();
+    renderPauseOverlay();
+  }
+
+  function requestPause(paused, reason = '') {
+    if (!currentRoom || currentRoom.status !== 'playing') return false;
+    const nextPaused = !!paused;
+    const mySeat = getMySeat();
+    const byNick = (mySeat && mySeat.nickname) || myNickname || '玩家';
+    const finalReason = reason || (nextPaused
+      ? (getOfflineSeats().length > 0 ? '等待掉线玩家重连' : '玩家发起暂停')
+      : '玩家恢复对局');
+    const pkt = {
+      type: 'match_pause',
+      paused: nextPaused,
+      byNickname: byNick,
+      reason: finalReason,
+      ts: Date.now()
+    };
+    applyMatchPauseState(nextPaused, byNick, finalReason);
+    sendToHostOrBroadcast(pkt);
+    return true;
+  }
+
+  function isMatchPaused() {
+    return !!(currentRoom && currentRoom.status === 'playing' && matchPaused);
+  }
+
+  function isSeatOfflineAI(seatIdx) {
+    if (!currentRoom || !Array.isArray(currentRoom.seats)) return false;
+    const s = currentRoom.seats[seatIdx];
+    return !!(s && s.disconnected && s.aiControlled);
+  }
+
+  function getOfflineSeats() {
+    if (!currentRoom || !Array.isArray(currentRoom.seats)) return [];
+    return currentRoom.seats
+      .filter(s => s && s.disconnected)
+      .map(s => ({
+        seatIdx: s.seatIdx,
+        nickname: s.lastNickname || s.nickname || `${s.seatIdx + 1}P`,
+        lastNickname: s.lastNickname || s.nickname || `${s.seatIdx + 1}P`,
+        charId: s.charId,
+        originalPeerId: s.originalPeerId || null,
+        aiControlled: !!s.aiControlled,
+        disconnectedAt: s.disconnectedAt || 0
+      }));
+  }
+
+  function simulatePeerDisconnectForTest(seatIdx) {
+    if (!currentRoom || currentRoom.status !== 'playing') {
+      return { ok: false, reason: 'not_in_multiplayer_match' };
+    }
+    let targetSeat = null;
+    if (typeof seatIdx === 'number' && currentRoom.seats[seatIdx]) {
+      targetSeat = currentRoom.seats[seatIdx];
+    } else {
+      targetSeat = currentRoom.seats.find(s => s && s.occupied && !s.disconnected && s.peerId && s.peerId !== myPeerId)
+        || currentRoom.seats.find(s => s && !s.disconnected && s.seatIdx !== (getMySeat()?.seatIdx ?? -1))
+        || currentRoom.seats[0];
+    }
+    if (!targetSeat) return { ok: false, reason: 'invalid_seat' };
+
+    const targetIdx = targetSeat.seatIdx;
+    const targetNick = targetSeat.lastNickname || targetSeat.nickname || `${targetIdx + 1}P`;
+    const wasHostSeat = !!targetSeat.isHost;
+
+    if (wasHostSeat) {
+      if (!isHost) {
+        handleHostDisconnectedInGame(targetSeat.peerId || currentRoom.hostPeerId);
+      } else {
+        // 本机即是房主时模拟房主掉线：若有其他在线真人则顺位迁移；否则保持本机代理权限并标记席位掉线 AI 接管
+        const otherOnline = currentRoom.seats
+          .filter(s => s && s.occupied && !s.disconnected && !s.isAI && s.peerId && s.peerId !== myPeerId)
+          .sort((a, b) => a.seatIdx - b.seatIdx);
+        targetSeat.occupied = true;
+        targetSeat.disconnected = true;
+        targetSeat.aiControlled = true;
+        targetSeat.aiTakeover = true;
+        targetSeat.isAI = true;
+        targetSeat.lastNickname = targetNick;
+        targetSeat.nickname = targetNick;
+        targetSeat.originalPeerId = targetSeat.originalPeerId || targetSeat.peerId || myPeerId;
+        targetSeat.peerId = null;
+        targetSeat.disconnectedAt = Date.now();
+
+        let newHostSeatIdx = targetIdx;
+        if (otherOnline.length > 0) {
+          targetSeat.isHost = false;
+          otherOnline[0].isHost = true;
+          currentRoom.hostPeerId = otherOnline[0].peerId;
+          newHostSeatIdx = otherOnline[0].seatIdx;
+          isHost = false;
+          broadcastToRoom({
+            type: 'host_migrated',
+            oldHostSeatIdx: targetIdx,
+            oldNick: targetNick,
+            newHostSeatIdx,
+            newHostPeerId: otherOnline[0].peerId,
+            room: currentRoom
+          });
+        }
+        applyInGameSeatTakeover(targetIdx, targetNick, true, newHostSeatIdx);
+      }
+      return {
+        ok: true,
+        seatIdx: targetIdx,
+        nickname: targetNick,
+        isHostMigrated: true,
+        newHostSeatIdx: getHostSeatIdx(),
+        offlineSeats: getOfflineSeats()
+      };
+    }
+
+    targetSeat.occupied = true;
+    targetSeat.disconnected = true;
+    targetSeat.aiControlled = true;
+    targetSeat.aiTakeover = true;
+    targetSeat.isAI = true;
+    targetSeat.lastNickname = targetNick;
+    targetSeat.nickname = targetNick;
+    targetSeat.originalPeerId = targetSeat.originalPeerId || targetSeat.peerId || `sim_peer_${targetIdx}`;
+    targetSeat.peerId = null;
+    targetSeat.disconnectedAt = Date.now();
+
+    const hostSeatIdx = getHostSeatIdx();
+    if (isHost) {
+      broadcastToRoom({
+        type: 'seat_ai_takeover',
+        seatIdx: targetIdx,
+        nickname: targetNick,
+        isHostMigrated: false,
+        newHostSeatIdx: hostSeatIdx,
+        room: currentRoom
+      });
+    }
+    applyInGameSeatTakeover(targetIdx, targetNick, false, hostSeatIdx);
+    return {
+      ok: true,
+      seatIdx: targetIdx,
+      nickname: targetNick,
+      isHostMigrated: false,
+      newHostSeatIdx: hostSeatIdx,
+      offlineSeats: getOfflineSeats()
+    };
+  }
+
+  function simulatePeerReconnectForTest(seatIdx) {
+    if (!currentRoom || currentRoom.status !== 'playing') {
+      return { ok: false, reason: 'not_in_multiplayer_match' };
+    }
+    const targetSeat = (typeof seatIdx === 'number' && currentRoom.seats[seatIdx])
+      ? currentRoom.seats[seatIdx]
+      : currentRoom.seats.find(s => s && s.disconnected);
+    if (!targetSeat || !targetSeat.disconnected) {
+      return { ok: false, reason: 'seat_not_disconnected' };
+    }
+
+    const restoredPeerId = targetSeat.originalPeerId || `sim_peer_${targetSeat.seatIdx}`;
+    const restoredNick = targetSeat.lastNickname || targetSeat.nickname || `${targetSeat.seatIdx + 1}P`;
+    targetSeat.occupied = true;
+    targetSeat.disconnected = false;
+    targetSeat.aiControlled = false;
+    targetSeat.aiTakeover = false;
+    targetSeat.isAI = false;
+    targetSeat.peerId = restoredPeerId;
+    targetSeat.originalPeerId = restoredPeerId;
+    targetSeat.nickname = restoredNick;
+    targetSeat.lastNickname = restoredNick;
+    targetSeat.disconnectedAt = 0;
+
+    let snapshot = null;
+    const provider = snapshotProviders[currentRoom.mode];
+    if (typeof provider === 'function') {
+      try { snapshot = provider(); } catch (e) {}
+    }
+
+    if (isHost) {
+      broadcastToRoom({
+        type: 'seat_reconnected',
+        seatIdx: targetSeat.seatIdx,
+        nickname: restoredNick,
+        peerId: restoredPeerId,
+        room: currentRoom
+      });
+    }
+    applyInGameSeatReconnected(targetSeat.seatIdx, restoredNick, restoredPeerId);
+    if (restoredPeerId === myPeerId && snapshot) {
+      applyIncomingStateSnapshot(snapshot, currentRoom.hostPeerId || 'system', targetSeat.seatIdx, MatchRNG.getState());
+    }
+
+    return {
+      ok: true,
+      seatIdx: targetSeat.seatIdx,
+      nickname: restoredNick,
+      peerId: restoredPeerId,
+      snapshotCaptured: !!snapshot,
+      snapshot,
+      offlineSeats: getOfflineSeats()
+    };
   }
 
   function resetSeatToEmptyAI(seat) {
@@ -972,7 +1623,12 @@
     seat.occupied = false;
     seat.isAI = true;
     seat.aiTakeover = false;
+    seat.disconnected = false;
+    seat.aiControlled = false;
     seat.peerId = null;
+    seat.originalPeerId = null;
+    seat.lastNickname = '';
+    seat.disconnectedAt = 0;
     seat.nickname = 'AI 智能补位';
     seat.charId = fallbackChar;
     seat.ready = true;
@@ -1082,7 +1738,7 @@
       const now = Date.now();
       if (isHost) {
         currentRoom.seats.forEach(s => {
-          if (s.occupied && !s.isAI && s.peerId && s.peerId !== myPeerId) {
+          if (s.occupied && !s.isAI && !s.disconnected && !s.aiControlled && s.peerId && s.peerId !== myPeerId) {
             sendToPeer(s.peerId, { type: 'net_ping', sentTs: now });
             const last = peerLastSeen.get(s.peerId) || now;
             if (now - last > 18000) {
@@ -1092,6 +1748,10 @@
         });
       } else if (currentRoom.hostPeerId) {
         sendToPeer(currentRoom.hostPeerId, { type: 'net_ping', sentTs: now });
+        const lastHost = peerLastSeen.get(currentRoom.hostPeerId) || now;
+        if (now - lastHost > 18000) {
+          handlePeerDisconnected(currentRoom.hostPeerId);
+        }
       }
     }, 3500);
   }
@@ -1126,10 +1786,15 @@
       const mapSize = parseInt(document.querySelector('input[name="tycoon-map-size"]:checked')?.value || '64', 10) || 64;
       const pCount = parseInt(document.getElementById('sel-tycoon-player-count')?.value || '5', 10) || 5;
       const startCash = parseInt(document.getElementById('sel-tycoon-start-cash')?.value || '15000', 10) || 15000;
+      const winModeVal = document.querySelector('input[name="tycoon-win-mode"]:checked')?.value || 'bankrupt';
+      const tycoonWinMode = winModeVal === 'fixed_rounds' ? 'fixed_rounds' : 'bankrupt';
+      const rawMaxRounds = parseInt(document.getElementById('sel-tycoon-max-rounds')?.value || '30', 10);
+      const tycoonMaxRounds = [20, 30, 50, 80].includes(rawMaxRounds) ? rawMaxRounds : 30;
+      const winDesc = tycoonWinMode === 'fixed_rounds' ? `固定${tycoonMaxRounds}轮资产排名` : '经典破产淘汰';
       return {
         maxSeats: Math.max(2, Math.min(6, pCount)),
-        ruleSummary: `${mapSize}格赛博都市 • ${pCount}人局 • 初始启动金 ⚙️${startCash.toLocaleString()}`,
-        rules: { mapSize, playerCount: pCount, startCash }
+        ruleSummary: `${mapSize}格赛博都市 • ${pCount}人局 • ${winDesc} • 初始启动金 ⚙️${startCash.toLocaleString()}`,
+        rules: { mapSize, playerCount: pCount, startCash, tycoonWinMode, tycoonMaxRounds }
       };
     }
     // aero
@@ -1183,8 +1848,13 @@
           occupied: true,
           isAI: false,
           aiTakeover: false,
+          disconnected: false,
+          aiControlled: false,
           peerId: myPeerId,
+          originalPeerId: myPeerId,
           nickname: myNickname,
+          lastNickname: myNickname,
+          disconnectedAt: 0,
           charId: hero.id,
           ready: true,
           isHost: true,
@@ -1197,8 +1867,13 @@
           occupied: false,
           isAI: true,
           aiTakeover: false,
+          disconnected: false,
+          aiControlled: false,
           peerId: null,
+          originalPeerId: null,
           nickname: mode === 'gomoku' ? '等待玩家加入...' : 'AI 智能补位 (可加入)',
+          lastNickname: '',
+          disconnectedAt: 0,
           charId: aiCh.id,
           ready: true,
           isHost: false,
@@ -1284,7 +1959,7 @@
     pendingJoinTimer = setTimeout(() => {
       if (pendingJoinCode === code && !currentRoom) {
         pendingJoinCode = null;
-        showNetToast(`⚠️ 未能连入房间 #${code}，请确认房间号正确且房主仍在等待大厅中。`);
+        showNetToast(`⚠️ 未能连入房间 #${code}，请确认房间号正确且房间仍在线（等待中或有掉线可重连席位）。`);
       }
     }, 6500);
   }
@@ -1294,9 +1969,16 @@
     if (currentRoom) {
       const oldCode = currentRoom.roomCode;
       const oldNet = currentRoom.netType;
+      const inGame = (currentRoom.status === 'playing');
       if (isHost) {
-        broadcastToRoom({ type: 'room_closed', roomCode: oldCode });
-        broadcastRoomDown(oldCode, oldNet);
+        if (inGame) {
+          // 对局中房主离席：不解散房间，通知在线真人触发顺位接管并保留重连席位
+          const mySeat = getMySeat();
+          broadcastToRoom({ type: 'peer_leave_room', isHostLeaving: true, seatIdx: mySeat ? mySeat.seatIdx : 0 });
+        } else {
+          broadcastToRoom({ type: 'room_closed', roomCode: oldCode });
+          broadcastRoomDown(oldCode, oldNet);
+        }
       } else if (currentRoom.hostPeerId) {
         sendToPeer(currentRoom.hostPeerId, { type: 'peer_leave_room' });
       }
@@ -1304,7 +1986,10 @@
     closeAllRtcPeers();
     currentRoom = null;
     isHost = false;
+    currentMatchSeed = 0;
+    lastCustomMapProject = null;
     MatchRNG.disable();
+    resetPauseStateSilent();
     closeModalSafe('modal-multiplayer-room');
     updateInGameNetBadge();
     if (!silent) showNetToast('已退出联机房间。');
@@ -1323,6 +2008,7 @@
       const mySeat = getMySeat();
       if (mySeat) {
         mySeat.nickname = myNickname;
+        mySeat.lastNickname = myNickname;
         if (isHost) {
           syncRoomStateToAll();
           broadcastRoomAnnouncement();
@@ -1403,24 +2089,38 @@
     currentRoom.seats.forEach(s => {
       if (!s.occupied) {
         s.isAI = true;
+        s.disconnected = false;
+        s.aiControlled = false;
         s.nickname = 'AI';
+        s.lastNickname = '';
+        s.originalPeerId = null;
         if (remainingChars.length > 0) {
           s.charId = remainingChars[remCursor % remainingChars.length].id;
           remCursor++;
         }
+      } else {
+        s.disconnected = false;
+        s.aiControlled = false;
+        s.aiTakeover = false;
+        s.originalPeerId = s.peerId || s.originalPeerId;
+        s.lastNickname = s.nickname || s.lastNickname;
+        s.disconnectedAt = 0;
       }
     });
 
     currentRoom.status = 'playing';
     broadcastRoomDown(currentRoom.roomCode, currentRoom.netType);
+    resetPauseStateSilent();
 
     const matchSeed = ((Date.now() & 0x7FFFFFFF) ^ Math.floor(Math.random() * 0x7FFFFFFF)) >>> 0;
+    currentMatchSeed = matchSeed;
     let customMapProject = null;
     if (currentRoom.mode === 'tycoon' && window.TycoonApp && typeof TycoonApp.exportCleanProjectForSync === 'function') {
       try {
         customMapProject = await TycoonApp.exportCleanProjectForSync(currentRoom.rules.mapSize);
       } catch (e) {}
     }
+    lastCustomMapProject = customMapProject;
 
     broadcastToRoom({
       type: 'match_start',
@@ -1436,6 +2136,8 @@
     closeModalSafe('modal-multiplayer-room');
     MatchRNG.setSeed(matchSeed);
     updateInGameNetBadge();
+    renderOfflineBanner();
+    renderPauseOverlay();
 
     if (!currentRoom) return;
     const mode = currentRoom.mode;
@@ -1462,7 +2164,7 @@
 
   function getMySeat() {
     if (!currentRoom) return null;
-    return currentRoom.seats.find(s => s.occupied && s.peerId === myPeerId) || null;
+    return currentRoom.seats.find(s => s.occupied && !s.disconnected && s.peerId === myPeerId) || null;
   }
 
   function isActiveMultiplayer(mode = null) {
@@ -1755,19 +2457,165 @@
     if (!pill) {
       pill = document.createElement('div');
       pill.id = 'zll-ingame-net-pill';
-      pill.style.cssText = 'position:fixed; bottom:12px; left:14px; z-index:45; background:rgba(15,23,42,0.88); color:#E2E8F0; border:1px solid rgba(56,189,248,0.45); border-radius:999px; padding:4px 12px; font-size:11px; font-weight:800; display:flex; align-items:center; gap:8px; pointer-events:none; backdrop-filter:blur(8px);';
+      pill.style.cssText = 'position:fixed; bottom:12px; left:14px; z-index:900; background:rgba(15,23,42,0.88); color:#E2E8F0; border:1px solid rgba(245,158,11,0.45); border-radius:999px; padding:4px 8px 4px 12px; font-size:11px; font-weight:800; display:flex; align-items:center; gap:8px; pointer-events:auto; backdrop-filter:blur(12px); box-shadow:0 8px 24px rgba(0,0,0,0.42);';
       document.body.appendChild(pill);
     }
     pill.classList.remove('hidden');
     const mySeat = getMySeat();
     const p2pCnt = Array.from(rtcPeers.values()).filter(x => x.connected).length;
     const rtt = isHost
-      ? (currentRoom.seats.find(s => s.occupied && !s.isHost)?.rttMs || 2)
+      ? (currentRoom.seats.find(s => s.occupied && !s.isHost && !s.disconnected)?.rttMs || 2)
       : (currentRoom.myRttMs || 8);
     const chanTag = currentRoom.netType === 'lan'
       ? (lanWsConnected ? 'LAN直连' : '同网直连')
       : (p2pCnt > 0 ? 'WebRTC P2P' : '云信令直通');
-    pill.innerHTML = `<span style="color:#34D399;">● 联机中 #${escapeHtml(currentRoom.roomCode)}</span><span>${mySeat ? (mySeat.seatIdx + 1) + 'P' : '观战'}</span><span style="color:#38BDF8;">${chanTag} · ${rtt}ms</span>`;
+    const offlineList = getOfflineSeats();
+    const offlineTag = offlineList.length > 0
+      ? `<button type="button" id="zll-pill-offline-expand" title="点击展开掉线提示条" style="border:1px solid rgba(251,191,36,0.5); background:rgba(245,158,11,0.2); color:#FDE68A; border-radius:999px; padding:2px 8px; font-size:10px; font-weight:900; cursor:pointer;">🤖 ${offlineList.length}人AI代管</button>`
+      : '';
+    const pauseBtnStyle = matchPaused
+      ? 'border:1px solid rgba(52,211,153,0.65); background:linear-gradient(135deg,rgba(16,185,129,0.9),rgba(5,150,105,0.9)); color:#FFFFFF;'
+      : 'border:1px solid rgba(251,191,36,0.55); background:rgba(245,158,11,0.18); color:#FDE047;';
+    const pauseBtnLabel = matchPaused ? '▶️ 恢复' : '⏸️ 暂停';
+    const seatLabel = mySeat ? `${mySeat.seatIdx + 1}P${isHost ? '·主持' : ''}` : '观战';
+
+    pill.innerHTML =
+      `<span style="color:${matchPaused ? '#FBBF24' : '#34D399'};">● ${matchPaused ? '已暂停' : '联机中'} #${escapeHtml(currentRoom.roomCode)}</span>` +
+      `<span>${escapeHtml(seatLabel)}</span>` +
+      `<span style="color:#38BDF8;">${chanTag} · ${rtt}ms</span>` +
+      offlineTag +
+      `<button type="button" id="zll-ingame-pause-btn" style="${pauseBtnStyle} border-radius:999px; padding:3px 10px; font-size:11px; font-weight:900; cursor:pointer; transition:transform 0.12s ease;">${pauseBtnLabel}</button>`;
+
+    const pauseBtn = document.getElementById('zll-ingame-pause-btn');
+    if (pauseBtn) {
+      pauseBtn.onclick = () => {
+        requestPause(!matchPaused, matchPaused ? '玩家恢复对局' : '玩家发起暂停');
+      };
+    }
+    const expBtn = document.getElementById('zll-pill-offline-expand');
+    if (expBtn) {
+      expBtn.onclick = () => {
+        offlineBannerCollapsed = false;
+        renderOfflineBanner();
+      };
+    }
+  }
+
+  function renderOfflineBanner() {
+    let banner = document.getElementById('zll-offline-banner');
+    const offlineList = getOfflineSeats();
+    if (!currentRoom || currentRoom.status !== 'playing' || matchPaused || offlineList.length === 0 || offlineBannerCollapsed) {
+      if (banner) banner.style.display = 'none';
+      return;
+    }
+    if (!banner) {
+      banner = document.createElement('div');
+      banner.id = 'zll-offline-banner';
+      banner.style.cssText = 'position:fixed; top:68px; left:50%; transform:translateX(-50%); z-index:9100; max-width:min(92vw, 720px); background:linear-gradient(135deg, rgba(15,23,42,0.92), rgba(30,27,20,0.92)); color:#F8FAFC; border:1.5px solid rgba(245,158,11,0.62); border-radius:14px; padding:9px 14px; box-shadow:0 14px 36px rgba(0,0,0,0.48), 0 0 0 1px rgba(253,224,71,0.12) inset; backdrop-filter:blur(14px); display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap; font-size:12px; font-weight:800;';
+      document.body.appendChild(banner);
+    }
+    banner.style.display = 'flex';
+    const names = offlineList.map(s => s.nickname).join('、');
+    banner.innerHTML =
+      `<span style="display:inline-flex; align-items:center; gap:7px;">` +
+      `<span style="width:8px; height:8px; border-radius:50%; background:#F59E0B; box-shadow:0 0 10px #F59E0B; flex-shrink:0;"></span>` +
+      `<span><strong style="color:#FDE047;">${escapeHtml(names)}</strong> 已掉线，当前由 AI 临时接管</span>` +
+      `</span>` +
+      `<span style="display:inline-flex; align-items:center; gap:6px;">` +
+      `<button type="button" id="zll-banner-pause-btn" style="border:1px solid rgba(253,224,71,0.7); background:linear-gradient(135deg,#F59E0B,#D97706); color:#1C1917; border-radius:999px; padding:4px 12px; font-size:11px; font-weight:900; cursor:pointer; white-space:nowrap;">⏸️ 发起暂停等待重连</button>` +
+      `<button type="button" id="zll-banner-collapse-btn" style="border:1px solid rgba(148,163,184,0.35); background:rgba(255,255,255,0.08); color:#CBD5E1; border-radius:999px; padding:4px 10px; font-size:11px; font-weight:800; cursor:pointer; white-space:nowrap;">收起</button>` +
+      `</span>`;
+
+    const pauseBtn = document.getElementById('zll-banner-pause-btn');
+    if (pauseBtn) {
+      pauseBtn.onclick = () => {
+        requestPause(true, `等待【${names}】重连`);
+      };
+    }
+    const collapseBtn = document.getElementById('zll-banner-collapse-btn');
+    if (collapseBtn) {
+      collapseBtn.onclick = () => {
+        offlineBannerCollapsed = true;
+        renderOfflineBanner();
+      };
+    }
+  }
+
+  function renderPauseOverlay() {
+    let overlay = document.getElementById('zll-match-pause-overlay');
+    if (!currentRoom || currentRoom.status !== 'playing' || !matchPaused) {
+      if (overlay) overlay.style.display = 'none';
+      return;
+    }
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.id = 'zll-match-pause-overlay';
+      overlay.style.cssText = 'position:fixed; inset:0; z-index:9600; background:rgba(6,10,22,0.74); backdrop-filter:blur(10px); display:flex; align-items:center; justify-content:center; padding:16px;';
+      document.body.appendChild(overlay);
+    }
+    overlay.style.display = 'flex';
+
+    const offlineList = getOfflineSeats();
+    const allReconnected = !!(pauseInfo.hadOfflineAtPause && offlineList.length === 0);
+    const seatRowsHtml = (currentRoom.seats || []).map(s => {
+      const isMe = (s.occupied && !s.disconnected && s.peerId === myPeerId);
+      let badgeBg = 'rgba(148,163,184,0.18)';
+      let badgeColor = '#94A3B8';
+      let badgeText = '🤖 AI 席位';
+      if (s.disconnected) {
+        badgeBg = 'rgba(245,158,11,0.22)';
+        badgeColor = '#FBBF24';
+        badgeText = '🟠 已掉线 · 等待重连 (AI待接管)';
+      } else if (s.occupied && !s.isAI) {
+        if (s.isHost) {
+          badgeBg = 'rgba(234,179,8,0.22)';
+          badgeColor = '#FDE047';
+          badgeText = '👑 在线 · 当前主持';
+        } else {
+          badgeBg = 'rgba(16,185,129,0.2)';
+          badgeColor = '#34D399';
+          badgeText = '🟢 在线';
+        }
+      }
+      const dispNick = s.disconnected ? (s.lastNickname || s.nickname || `${s.seatIdx + 1}P`) : (s.nickname || `${s.seatIdx + 1}P`);
+      return `<div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 12px; border-radius:10px; background:rgba(255,255,255,0.04); border:1px solid ${s.disconnected ? 'rgba(245,158,11,0.42)' : 'rgba(148,163,184,0.16)'};">` +
+        `<div style="display:flex; align-items:center; gap:8px; min-width:0;">` +
+        `<span style="font-size:11px; font-weight:900; color:#F59E0B;">${s.seatIdx + 1}P</span>` +
+        `<span style="font-size:13px; font-weight:800; color:#F8FAFC; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(dispNick)}${isMe ? ' (你)' : ''}</span>` +
+        `</div>` +
+        `<span style="font-size:11px; font-weight:800; padding:2px 9px; border-radius:999px; background:${badgeBg}; color:${badgeColor}; white-space:nowrap;">${badgeText}</span>` +
+        `</div>`;
+    }).join('');
+
+    const reconnectedTipHtml = allReconnected
+      ? `<div style="margin-bottom:14px; padding:9px 12px; border-radius:10px; background:rgba(16,185,129,0.18); border:1px solid rgba(52,211,153,0.45); color:#6EE7B7; font-size:12px; font-weight:800; text-align:center;">✨ 掉线玩家已全部重连归队，点击下方按钮即可一键恢复对局！</div>`
+      : '';
+
+    overlay.innerHTML =
+      `<div style="width:min(92vw, 520px); background:linear-gradient(155deg, rgba(17,24,39,0.97), rgba(32,26,18,0.95)); border:1.5px solid rgba(245,158,11,0.58); border-radius:22px; box-shadow:0 26px 68px rgba(0,0,0,0.68), 0 0 0 1px rgba(253,224,71,0.14) inset; padding:24px 26px; color:#F8FAFC;">` +
+      `<div style="text-align:center; margin-bottom:16px;">` +
+      `<div style="font-size:30px; line-height:1; margin-bottom:8px;">⏸️</div>` +
+      `<div style="font-size:20px; font-weight:900; letter-spacing:0.5px; color:#FDE047;">联机对局已暂停</div>` +
+      `<div style="font-size:12px; color:#CBD5E1; margin-top:6px;">${escapeHtml(pauseInfo.reason || '玩家发起暂停')} · 发起人：<strong style="color:#FBBF24;">${escapeHtml(pauseInfo.byNickname || '玩家')}</strong></div>` +
+      `</div>` +
+      `<div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 14px; border-radius:12px; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.35); margin-bottom:14px;">` +
+      `<div>` +
+      `<div style="font-size:11px; color:#FDE68A; font-weight:700;">重连房间号（掉线好友凭号入房即可原地续战）</div>` +
+      `<div style="font-size:18px; font-family:monospace; font-weight:900; color:#FEF08A; letter-spacing:2px; margin-top:2px;">#${escapeHtml(currentRoom.roomCode)}</div>` +
+      `</div>` +
+      `<button type="button" id="zll-pause-copy-code-btn" style="border:1px solid rgba(253,224,71,0.55); background:rgba(245,158,11,0.22); color:#FEF08A; border-radius:10px; padding:6px 12px; font-size:12px; font-weight:900; cursor:pointer; white-space:nowrap;">📋 复制房号</button>` +
+      `</div>` +
+      reconnectedTipHtml +
+      `<div style="display:flex; flex-direction:column; gap:7px; margin-bottom:18px; max-height:220px; overflow-y:auto;">${seatRowsHtml}</div>` +
+      `<div style="display:flex; justify-content:center;">` +
+      `<button type="button" id="zll-pause-resume-btn" style="width:100%; border:1.5px solid #FDE047; background:linear-gradient(135deg,#F59E0B,#D97706); color:#1C1917; border-radius:12px; padding:11px 18px; font-size:14px; font-weight:900; cursor:pointer; box-shadow:0 8px 24px rgba(245,158,11,0.35);">▶️ 恢复对局</button>` +
+      `</div>` +
+      `</div>`;
+
+    const copyBtn = document.getElementById('zll-pause-copy-code-btn');
+    if (copyBtn) copyBtn.onclick = () => copyRoomCode();
+    const resumeBtn = document.getElementById('zll-pause-resume-btn');
+    if (resumeBtn) resumeBtn.onclick = () => requestPause(false, '玩家恢复对局');
   }
 
   function exitAnyGameToMainMenu() {
@@ -1798,6 +2646,24 @@
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     }[c]));
   }
+
+  // 页面关闭/刷新时尽量即时通知同机或局域网对端，加快掉线 AI 接管与代理主持切换速度
+  window.addEventListener('beforeunload', () => {
+    if (!currentRoom) return;
+    try {
+      if (currentRoom.status === 'playing') {
+        const mySeat = getMySeat();
+        const pkt = { type: 'peer_leave_room', isHostLeaving: isHost, seatIdx: mySeat ? mySeat.seatIdx : -1 };
+        if (isHost) broadcastToRoom(pkt);
+        else if (currentRoom.hostPeerId) sendToPeer(currentRoom.hostPeerId, pkt);
+      } else if (isHost) {
+        broadcastToRoom({ type: 'room_closed', roomCode: currentRoom.roomCode });
+        broadcastRoomDown(currentRoom.roomCode, currentRoom.netType);
+      } else if (currentRoom.hostPeerId) {
+        sendToPeer(currentRoom.hostPeerId, { type: 'peer_leave_room' });
+      }
+    } catch (e) {}
+  });
 
   // 启动时初始化同机通道并填充默认昵称
   window.addEventListener('DOMContentLoaded', () => {
@@ -1833,6 +2699,13 @@
     saveCustomBrokerSetting,
     sendGameCmd,
     registerGameHandler: (mode, fn) => { gameHandlers[mode] = fn; },
+    registerSnapshotProvider: (mode, fn) => { snapshotProviders[mode] = fn; },
+    isMatchPaused,
+    requestPause,
+    isSeatOfflineAI,
+    getOfflineSeats,
+    simulatePeerDisconnectForTest,
+    simulatePeerReconnectForTest,
     showNetToast
   };
 })();

@@ -1,0 +1,205 @@
+    <!-- 《星轨五子棋 2.0》商业级 3D 占星星盘舞台与专属 HUD（不含外层 #view-game-gomoku） -->
+    <div id="gomoku-scenic-bg" class="astral-atmosphere"></div>
+    <div id="gomoku-scenic-vignette"></div>
+    <canvas id="gomoku-meteor-canvas"></canvas>
+    <div id="gomoku-ambient-fireflies"></div>
+
+    <!-- 全屏 3D 占星台棋盘 -->
+    <div id="gomoku-3d-stage"></div>
+
+    <!-- 1. 顶栏左右分段（正中彻底留空避让全局 FPS 胶囊，零彩色 Emoji） -->
+    <header class="gm2-topbar">
+      <div class="gm2-topbar-left">
+        <button type="button" onclick="GomokuApp.exitToMenu()" class="gm2-pill-btn" title="返回主大厅">
+          <svg class="gm2-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+          <span>返回大厅</span>
+        </button>
+
+        <div class="gm2-title-chip">
+          <svg class="gm2-ico" viewBox="0 0 24 24" fill="none" stroke="#DFBE82" stroke-width="1.8">
+            <circle cx="12" cy="12" r="8"></circle>
+            <ellipse cx="12" cy="12" rx="11" ry="4.2" transform="rotate(-24 12 12)"></ellipse>
+            <circle cx="12" cy="12" r="1.8" fill="#DFBE82"></circle>
+          </svg>
+          <span class="gm2-title-name">星轨五子棋</span>
+          <span class="gm2-title-sep"></span>
+          <span id="gomoku-move-counter" class="gm2-title-sub">第 0 手 · 15×15 占星台</span>
+          <span id="gomoku-mode-label" class="hidden">星轨共鸣模式</span>
+        </div>
+      </div>
+
+      <div class="gm2-topbar-right">
+        <div id="lbl-gomoku-turn" class="gm2-turn-pill">
+          <span class="gm2-turn-dot"></span>
+          <span id="lbl-gomoku-turn-text">轮到黑方落子</span>
+        </div>
+
+        <button type="button" onclick="openModal('modal-settings')" class="gm2-pill-btn" title="画面与音频设置">
+          <svg class="gm2-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          <span>设置</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 2. 左右对称对峙阵营卡（左上黑方 vs 右上白方） -->
+    <div class="gm2-duel-layer">
+      <!-- 左上：黑方阵营（虚空星核） -->
+      <section id="card-gomoku-black" class="gm2-glass gm2-faction-card gm2-faction-black is-active-turn">
+        <div class="gm2-faction-head">
+          <div class="gm2-avatar-wrap">
+            <img id="hud-gomoku-avatar-black" class="gm2-avatar-img" src="assets/characters/char1_avatar.png" alt="黑方头像">
+            <span class="gm2-stone-badge is-black" aria-hidden="true">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" style="width:10px;height:10px;">
+                <path d="M10.8 3.6A4.8 4.8 0 1 0 12.4 10.6A3.7 3.7 0 1 1 10.8 3.6Z"></path>
+              </svg>
+            </span>
+          </div>
+          <div class="gm2-faction-meta">
+            <div id="gomoku-black-role" class="gm2-faction-name">黑方 · Echo (你)</div>
+            <div class="gm2-faction-sub">
+              <span>虚空星核 · 先手</span>
+            </div>
+          </div>
+        </div>
+        <div class="gm2-faction-stats">
+          <div class="gm2-stat-chip">
+            <span>落子</span>
+            <strong id="cnt-gomoku-black">0</strong>
+          </div>
+          <div class="gm2-stat-chip is-res">
+            <span>共鸣</span>
+            <strong id="res-gomoku-black">0</strong>
+          </div>
+        </div>
+        <!-- 联机模式可选等待窗（人机模式不触发） -->
+        <div id="gomoku-undo-wait-bar" class="gm2-undo-wait-bar hidden">
+          <div class="gm2-undo-wait-row">
+            <span>悔棋确认窗</span>
+            <span id="gomoku-undo-wait-sec" style="font-family: ui-monospace, Consolas, monospace;">6s</span>
+          </div>
+          <div class="gm2-undo-track">
+            <div id="gomoku-undo-wait-progress" class="gm2-undo-fill"></div>
+          </div>
+          <button id="btn-gomoku-skip-wait" type="button" onclick="GomokuApp.skipUndoWait()" class="gm2-undo-skip-btn">
+            确认落子
+          </button>
+        </div>
+      </section>
+
+      <!-- 右上：白方阵营（月白玉核） -->
+      <section id="card-gomoku-white" class="gm2-glass gm2-faction-card gm2-faction-white">
+        <div class="gm2-faction-head">
+          <div class="gm2-avatar-wrap">
+            <img id="hud-gomoku-avatar-white" class="gm2-avatar-img" src="assets/characters/char2_avatar.png" alt="白方头像">
+            <span class="gm2-stone-badge is-white" aria-hidden="true">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" style="width:10px;height:10px;">
+                <circle cx="8" cy="8" r="2.7"></circle>
+                <line x1="8" y1="1.8" x2="8" y2="3.4"></line>
+                <line x1="8" y1="12.6" x2="8" y2="14.2"></line>
+                <line x1="1.8" y1="8" x2="3.4" y2="8"></line>
+                <line x1="12.6" y1="8" x2="14.2" y2="8"></line>
+              </svg>
+            </span>
+          </div>
+          <div class="gm2-faction-meta">
+            <div id="gomoku-white-role" class="gm2-faction-name">白方 · Crimson (AI)</div>
+            <div id="gomoku-ai-badge" class="gm2-faction-sub">难度 · 观星宗师</div>
+          </div>
+        </div>
+        <div class="gm2-faction-stats">
+          <div class="gm2-stat-chip">
+            <span>落子</span>
+            <strong id="cnt-gomoku-white">0</strong>
+          </div>
+          <div class="gm2-stat-chip is-res">
+            <span>共鸣</span>
+            <strong id="res-gomoku-white">0</strong>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 3. 左下极简坐标 & 操作引导微胶囊 -->
+    <div class="gm2-glass gm2-corner-coord">
+      <svg class="gm2-ico" viewBox="0 0 24 24" fill="none" stroke="#DFBE82" stroke-width="1.8">
+        <circle cx="12" cy="12" r="3"></circle>
+        <line x1="12" y1="2" x2="12" y2="6"></line>
+        <line x1="12" y1="18" x2="12" y2="22"></line>
+        <line x1="2" y1="12" x2="6" y2="12"></line>
+        <line x1="18" y1="12" x2="22" y2="12"></line>
+      </svg>
+      <span id="gomoku-last-coord" class="gm2-coord-val">待落子 · H8</span>
+      <span class="gm2-coord-sep"></span>
+      <span class="gm2-coord-hint">左键落子 · 右键旋景 · 滚轮缩放</span>
+    </div>
+
+    <!-- 4. 棋盘正下方极简自动淡出 Toast 战报 -->
+    <div class="gm2-toast-anchor">
+      <div id="gomoku-toast-box" class="gm2-toast">
+        <span class="gm2-toast-dot"></span>
+        <span id="gomoku-event-log">星盘就绪，请执黑先手落子</span>
+      </div>
+    </div>
+
+    <!-- 5. 右下精简控制胶囊条（悔棋 / 推演 / 标号 / 视角 / 换先 / 暗色次级重开二次确认） -->
+    <nav class="gm2-glass gm2-control-dock" aria-label="对局控制栏">
+      <button id="btn-gomoku-undo" type="button" onclick="GomokuApp.undoMove()" class="gm2-ctrl-btn" title="悔棋">
+        <svg class="gm2-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="9 14 4 9 9 4"></polyline>
+          <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
+        </svg>
+        <span id="lbl-gomoku-undo">悔棋</span>
+        <span id="cnt-gomoku-undo-remain" class="gm2-badge-count">3</span>
+      </button>
+
+      <button id="btn-gomoku-hint" type="button" onclick="GomokuApp.showHint()" class="gm2-ctrl-btn is-hint" title="星象推演最佳落点">
+        <svg class="gm2-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+          <polygon points="12 2 14.9 9.1 22 12 14.9 14.9 12 22 9.1 14.9 2 12 9.1 9.1 12 2"></polygon>
+        </svg>
+        <span>推演</span>
+      </button>
+
+      <button id="btn-gomoku-num" type="button" onclick="GomokuApp.toggleMoveNumbers()" class="gm2-ctrl-btn is-active" title="显示或隐藏棋子步数标号">
+        <svg class="gm2-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="4" y1="9" x2="20" y2="9"></line>
+          <line x1="4" y1="15" x2="20" y2="15"></line>
+          <line x1="10" y1="3" x2="8" y2="21"></line>
+          <line x1="16" y1="3" x2="14" y2="21"></line>
+        </svg>
+        <span id="lbl-gomoku-num">标号</span>
+      </button>
+
+      <button id="btn-gomoku-cam" type="button" onclick="GomokuApp.toggleCamera()" class="gm2-ctrl-btn" title="切换 3D 立体视角与垂直俯视">
+        <svg class="gm2-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+          <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"></path>
+          <circle cx="12" cy="12" r="3"></circle>
+        </svg>
+        <span id="lbl-gomoku-cam">3D 视角</span>
+      </button>
+
+      <span class="gm2-ctrl-divider" aria-hidden="true"></span>
+
+      <button id="btn-gomoku-swap" type="button" onclick="GomokuApp.swapAndRestart()" class="gm2-ctrl-btn" title="互换黑白先后手并开新局">
+        <svg class="gm2-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="17 1 21 5 17 9"></polyline>
+          <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+          <polyline points="7 23 3 19 7 15"></polyline>
+          <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+        </svg>
+        <span>换先</span>
+      </button>
+
+      <button id="btn-gomoku-restart" type="button" onclick="GomokuApp.requestRestartConfirm()" class="gm2-ctrl-btn is-secondary-danger" title="点击两次确认重新开局">
+        <svg class="gm2-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="23 4 23 10 17 10"></polyline>
+          <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+        </svg>
+        <span id="lbl-gomoku-restart">重开</span>
+      </button>
+    </nav>

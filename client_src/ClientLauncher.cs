@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
+using System.Globalization;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
@@ -16,6 +17,18 @@ namespace ZhongLeLeClient
     static class Program
     {
         private static string _rootDir;
+        private static string _rootDirPrefix;
+        private static string _savedMapsDir;
+        private static string _savedMapsDirPrefix;
+        private static string _activeMapPath;
+        private static string _savedGamesDir;
+        private static string _savedGamesDirPrefix;
+        private static readonly object _mapFileLock = new object();
+        private static readonly object _saveFileLock = new object();
+        private const int MaxMapBodyBytes = 32 * 1024 * 1024;
+        private static readonly Regex SaveKeyRegex = new Regex(@"^[a-zA-Z0-9_-]{1,40}\z", RegexOptions.Compiled);
+        private static readonly Regex MapSlotKeyRegex = new Regex(@"^[a-zA-Z0-9_-]{1,48}\z", RegexOptions.Compiled);
+        private static readonly Regex AllowedOriginRegex = new Regex(@"^http://(127\.0\.0\.1|localhost)(:(\d{1,5}))?\z", RegexOptions.IgnoreCase | RegexOptions.Compiled);
         private static string _profileDir;
         private static string _winConfigPath;
         private static TcpListener _listener;
@@ -167,7 +180,19 @@ namespace ZhongLeLeClient
         static void Main(string[] args)
         {
             Application.EnableVisualStyles();
-            _rootDir = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\', '/');
+            _rootDir = Path.GetFullPath(AppDomain.CurrentDomain.BaseDirectory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            _rootDirPrefix = _rootDir.EndsWith(Path.DirectorySeparatorChar.ToString(), StringComparison.Ordinal)
+                ? _rootDir
+                : _rootDir + Path.DirectorySeparatorChar;
+            _savedMapsDir = Path.GetFullPath(Path.Combine(_rootDir, "SavedMaps"));
+            _savedMapsDirPrefix = _savedMapsDir.EndsWith(Path.DirectorySeparatorChar.ToString(), StringComparison.Ordinal)
+                ? _savedMapsDir
+                : _savedMapsDir + Path.DirectorySeparatorChar;
+            _activeMapPath = Path.Combine(_savedMapsDir, "active_map.json");
+            _savedGamesDir = Path.GetFullPath(Path.Combine(_rootDir, "SavedGames"));
+            _savedGamesDirPrefix = _savedGamesDir.EndsWith(Path.DirectorySeparatorChar.ToString(), StringComparison.Ordinal)
+                ? _savedGamesDir
+                : _savedGamesDir + Path.DirectorySeparatorChar;
             string indexPath = Path.Combine(_rootDir, "index.html");
             if (!File.Exists(indexPath))
             {
@@ -540,27 +565,914 @@ namespace ZhongLeLeClient
             }
         }
 
+        private static bool IsPathUnderRoot(string fullPath)
+        {
+            if (string.IsNullOrEmpty(fullPath) || string.IsNullOrEmpty(_rootDir)) return false;
+            string normalized = Path.GetFullPath(fullPath);
+            return normalized.Equals(_rootDir, StringComparison.OrdinalIgnoreCase) ||
+                   normalized.StartsWith(_rootDirPrefix, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool IsAllowedOrigin(string origin)
+        {
+            if (string.IsNullOrEmpty(origin)) return false;
+            Match m = AllowedOriginRegex.Match(origin);
+            if (!m.Success) return false;
+            if (m.Groups[3].Success)
+            {
+                int port;
+                if (!int.TryParse(m.Groups[3].Value, out port) || port < 1 || port > 65535) return false;
+            }
+            return true;
+        }
+
+        private static string BuildCorsHeaders(string origin, bool includeMethods)
+        {
+            if (!IsAllowedOrigin(origin)) return "";
+            string hdr = "Access-Control-Allow-Origin: " + origin + "\r\nVary: Origin\r\n";
+            if (includeMethods)
+            {
+                hdr += "Access-Control-Allow-Methods: GET, POST, DELETE, OPTIONS\r\n" +
+                       "Access-Control-Allow-Headers: Content-Type\r\n";
+            }
+            return hdr;
+        }
+
+        private static string GetHttpReason(int code)
+        {
+            switch (code)
+            {
+                case 200: return "OK";
+                case 400: return "Bad Request";
+                case 403: return "Forbidden";
+                case 404: return "Not Found";
+                case 405: return "Method Not Allowed";
+                case 413: return "Payload Too Large";
+                case 500: return "Internal Server Error";
+                default: return "OK";
+            }
+        }
+
+        private static bool ReadHttpHeader(NetworkStream ns, out byte[] headerBytes, out byte[] extraBodyBytes)
+        {
+            headerBytes = null;
+            extraBodyBytes = null;
+            const int maxHeaderBytes = 32768;
+            byte[] chunk = new byte[4096];
+            using (var ms = new MemoryStream())
+            {
+                while (ms.Length < maxHeaderBytes)
+                {
+                    int toRead = (int)Math.Min(chunk.Length, maxHeaderBytes - ms.Length);
+                    int n = ns.Read(chunk, 0, toRead);
+                    if (n <= 0) return false;
+                    int prevLen = (int)ms.Length;
+                    ms.Write(chunk, 0, n);
+
+                    byte[] buf = ms.GetBuffer();
+                    int totalLen = (int)ms.Length;
+                    int searchStart = Math.Max(0, prevLen - 3);
+                    for (int i = searchStart; i <= totalLen - 4; i++)
+                    {
+                        if (buf[i] == '\r' && buf[i + 1] == '\n' && buf[i + 2] == '\r' && buf[i + 3] == '\n')
+                        {
+                            headerBytes = new byte[i];
+                            Buffer.BlockCopy(buf, 0, headerBytes, 0, i);
+                            int bodyOffset = i + 4;
+                            int extraLen = totalLen - bodyOffset;
+                            extraBodyBytes = new byte[extraLen];
+                            if (extraLen > 0) Buffer.BlockCopy(buf, bodyOffset, extraBodyBytes, 0, extraLen);
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
+        private static byte[] ReadRequestBody(NetworkStream ns, byte[] extraBodyBytes, int contentLength, out bool complete)
+        {
+            complete = false;
+            if (contentLength <= 0)
+            {
+                complete = true;
+                return new byte[0];
+            }
+            byte[] body = new byte[contentLength];
+            int read = 0;
+            if (extraBodyBytes != null && extraBodyBytes.Length > 0)
+            {
+                int initial = Math.Min(extraBodyBytes.Length, contentLength);
+                Buffer.BlockCopy(extraBodyBytes, 0, body, 0, initial);
+                read = initial;
+            }
+            while (read < contentLength)
+            {
+                int n = ns.Read(body, read, contentLength - read);
+                if (n <= 0) break;
+                read += n;
+            }
+            complete = (read == contentLength);
+            if (read < contentLength)
+            {
+                byte[] partial = new byte[read];
+                Buffer.BlockCopy(body, 0, partial, 0, read);
+                return partial;
+            }
+            return body;
+        }
+
+        private static void HandleActiveMapApi(NetworkStream ns, string method, byte[] extraBodyBytes, long contentLength, bool expect100Continue, string origin)
+        {
+            if (method == "GET" || method == "HEAD")
+            {
+                try
+                {
+                    byte[] fileBytes = null;
+                    lock (_mapFileLock)
+                    {
+                        if (File.Exists(_activeMapPath))
+                        {
+                            fileBytes = File.ReadAllBytes(_activeMapPath);
+                        }
+                    }
+                    if (fileBytes == null || fileBytes.Length == 0)
+                    {
+                        WriteJsonResponse(ns, 200, "{\"exists\":false,\"project\":null}", origin, method == "HEAD");
+                        return;
+                    }
+                    WriteJsonBytesResponse(ns, 200, fileBytes, origin, method == "HEAD");
+                }
+                catch
+                {
+                    WriteJsonResponse(ns, 500, "{\"ok\":false,\"error\":\"read_failed\"}", origin, method == "HEAD");
+                }
+                return;
+            }
+
+            if (method == "POST")
+            {
+                if (contentLength <= 0)
+                {
+                    WriteJsonResponse(ns, 400, "{\"ok\":false,\"error\":\"empty_body\"}", origin);
+                    return;
+                }
+                if (contentLength > MaxMapBodyBytes)
+                {
+                    WriteJsonResponse(ns, 413, "{\"ok\":false,\"error\":\"payload_too_large\",\"maxBytes\":33554432}", origin);
+                    return;
+                }
+                if (expect100Continue && (extraBodyBytes == null || extraBodyBytes.Length == 0))
+                {
+                    byte[] cont = Encoding.ASCII.GetBytes("HTTP/1.1 100 Continue\r\n\r\n");
+                    ns.Write(cont, 0, cont.Length);
+                    ns.Flush();
+                }
+
+                bool complete;
+                byte[] rawBody = ReadRequestBody(ns, extraBodyBytes, (int)contentLength, out complete);
+                if (!complete || rawBody.Length == 0)
+                {
+                    WriteJsonResponse(ns, 400, "{\"ok\":false,\"error\":\"incomplete_body\"}", origin);
+                    return;
+                }
+
+                int bomOffset = (rawBody.Length >= 3 && rawBody[0] == 0xEF && rawBody[1] == 0xBB && rawBody[2] == 0xBF) ? 3 : 0;
+                byte[] cleanBytes;
+                if (bomOffset > 0)
+                {
+                    cleanBytes = new byte[rawBody.Length - bomOffset];
+                    Buffer.BlockCopy(rawBody, bomOffset, cleanBytes, 0, cleanBytes.Length);
+                }
+                else
+                {
+                    cleanBytes = rawBody;
+                }
+
+                string text;
+                try
+                {
+                    text = new UTF8Encoding(false, true).GetString(cleanBytes);
+                }
+                catch (DecoderFallbackException)
+                {
+                    WriteJsonResponse(ns, 400, "{\"ok\":false,\"error\":\"invalid_utf8\"}", origin);
+                    return;
+                }
+
+                string trimmed = text.Trim();
+                if (trimmed.Length < 2 || !((trimmed[0] == '{' && trimmed[trimmed.Length - 1] == '}') || (trimmed[0] == '[' && trimmed[trimmed.Length - 1] == ']')))
+                {
+                    WriteJsonResponse(ns, 400, "{\"ok\":false,\"error\":\"invalid_json\"}", origin);
+                    return;
+                }
+
+                try
+                {
+                    lock (_mapFileLock)
+                    {
+                        Directory.CreateDirectory(_savedMapsDir);
+                        string tmpPath = _activeMapPath + ".tmp";
+                        using (var fs = new FileStream(tmpPath, FileMode.Create, FileAccess.Write, FileShare.None, 65536))
+                        {
+                            fs.Write(cleanBytes, 0, cleanBytes.Length);
+                            fs.Flush(true);
+                        }
+                        if (File.Exists(_activeMapPath))
+                        {
+                            try
+                            {
+                                File.Replace(tmpPath, _activeMapPath, null, true);
+                            }
+                            catch
+                            {
+                                Thread.Sleep(50);
+                                File.Replace(tmpPath, _activeMapPath, null, true);
+                            }
+                        }
+                        else
+                        {
+                            File.Move(tmpPath, _activeMapPath);
+                        }
+                    }
+                    WriteJsonResponse(ns, 200, "{\"ok\":true,\"bytes\":" + cleanBytes.Length + "}", origin);
+                }
+                catch
+                {
+                    try
+                    {
+                        string tmpPath = _activeMapPath + ".tmp";
+                        if (File.Exists(tmpPath)) File.Delete(tmpPath);
+                    }
+                    catch { }
+                    WriteJsonResponse(ns, 500, "{\"ok\":false,\"error\":\"write_failed\"}", origin);
+                }
+                return;
+            }
+
+            WriteSimpleResponse(ns, 405, "Method Not Allowed", "Method Not Allowed", origin);
+        }
+
+        private struct MapSlotMeta
+        {
+            public string Key;
+            public long Bytes;
+            public DateTime LastWriteUtc;
+            public string UpdatedAt;
+        }
+
+        private static bool IsValidJsonContainer(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return false;
+            int pos = 0;
+            SkipJsonWhitespace(s, ref pos);
+            if (pos >= s.Length) return false;
+            char first = s[pos];
+            if (first != '{' && first != '[') return false;
+            if (!ParseJsonValue(s, ref pos, 0)) return false;
+            SkipJsonWhitespace(s, ref pos);
+            return pos == s.Length;
+        }
+
+        private static void SkipJsonWhitespace(string s, ref int pos)
+        {
+            int len = s.Length;
+            while (pos < len)
+            {
+                char c = s[pos];
+                if (c == ' ' || c == '\t' || c == '\r' || c == '\n') pos++;
+                else break;
+            }
+        }
+
+        private static bool IsHexDigit(char c)
+        {
+            return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+        }
+
+        private static bool ParseJsonString(string s, ref int pos)
+        {
+            int len = s.Length;
+            if (pos >= len || s[pos] != '"') return false;
+            pos++;
+            while (pos < len)
+            {
+                char c = s[pos++];
+                if (c == '"') return true;
+                if (c < 0x20) return false;
+                if (c == '\\')
+                {
+                    if (pos >= len) return false;
+                    char esc = s[pos++];
+                    switch (esc)
+                    {
+                        case '"':
+                        case '\\':
+                        case '/':
+                        case 'b':
+                        case 'f':
+                        case 'n':
+                        case 'r':
+                        case 't':
+                            break;
+                        case 'u':
+                            if (pos + 4 > len) return false;
+                            if (!IsHexDigit(s[pos]) || !IsHexDigit(s[pos + 1]) || !IsHexDigit(s[pos + 2]) || !IsHexDigit(s[pos + 3]))
+                                return false;
+                            pos += 4;
+                            break;
+                        default:
+                            return false;
+                    }
+                }
+            }
+            return false;
+        }
+
+        private static bool ParseJsonNumber(string s, ref int pos)
+        {
+            int len = s.Length;
+            if (pos < len && s[pos] == '-') pos++;
+            if (pos >= len) return false;
+            if (s[pos] == '0')
+            {
+                pos++;
+            }
+            else if (s[pos] >= '1' && s[pos] <= '9')
+            {
+                pos++;
+                while (pos < len && s[pos] >= '0' && s[pos] <= '9') pos++;
+            }
+            else
+            {
+                return false;
+            }
+            if (pos < len && s[pos] == '.')
+            {
+                pos++;
+                if (pos >= len || s[pos] < '0' || s[pos] > '9') return false;
+                while (pos < len && s[pos] >= '0' && s[pos] <= '9') pos++;
+            }
+            if (pos < len && (s[pos] == 'e' || s[pos] == 'E'))
+            {
+                pos++;
+                if (pos < len && (s[pos] == '+' || s[pos] == '-')) pos++;
+                if (pos >= len || s[pos] < '0' || s[pos] > '9') return false;
+                while (pos < len && s[pos] >= '0' && s[pos] <= '9') pos++;
+            }
+            return true;
+        }
+
+        private static bool ParseJsonValue(string s, ref int pos, int depth)
+        {
+            if (depth > 256) return false;
+            SkipJsonWhitespace(s, ref pos);
+            int len = s.Length;
+            if (pos >= len) return false;
+            char c = s[pos];
+            if (c == '{')
+            {
+                pos++;
+                SkipJsonWhitespace(s, ref pos);
+                if (pos < len && s[pos] == '}')
+                {
+                    pos++;
+                    return true;
+                }
+                while (true)
+                {
+                    SkipJsonWhitespace(s, ref pos);
+                    if (!ParseJsonString(s, ref pos)) return false;
+                    SkipJsonWhitespace(s, ref pos);
+                    if (pos >= len || s[pos] != ':') return false;
+                    pos++;
+                    if (!ParseJsonValue(s, ref pos, depth + 1)) return false;
+                    SkipJsonWhitespace(s, ref pos);
+                    if (pos >= len) return false;
+                    if (s[pos] == ',')
+                    {
+                        pos++;
+                        continue;
+                    }
+                    if (s[pos] == '}')
+                    {
+                        pos++;
+                        return true;
+                    }
+                    return false;
+                }
+            }
+            if (c == '[')
+            {
+                pos++;
+                SkipJsonWhitespace(s, ref pos);
+                if (pos < len && s[pos] == ']')
+                {
+                    pos++;
+                    return true;
+                }
+                while (true)
+                {
+                    if (!ParseJsonValue(s, ref pos, depth + 1)) return false;
+                    SkipJsonWhitespace(s, ref pos);
+                    if (pos >= len) return false;
+                    if (s[pos] == ',')
+                    {
+                        pos++;
+                        continue;
+                    }
+                    if (s[pos] == ']')
+                    {
+                        pos++;
+                        return true;
+                    }
+                    return false;
+                }
+            }
+            if (c == '"') return ParseJsonString(s, ref pos);
+            if (c == 't')
+            {
+                if (pos + 4 <= len && s[pos + 1] == 'r' && s[pos + 2] == 'u' && s[pos + 3] == 'e')
+                {
+                    pos += 4;
+                    return true;
+                }
+                return false;
+            }
+            if (c == 'f')
+            {
+                if (pos + 5 <= len && s[pos + 1] == 'a' && s[pos + 2] == 'l' && s[pos + 3] == 's' && s[pos + 4] == 'e')
+                {
+                    pos += 5;
+                    return true;
+                }
+                return false;
+            }
+            if (c == 'n')
+            {
+                if (pos + 4 <= len && s[pos + 1] == 'u' && s[pos + 2] == 'l' && s[pos + 3] == 'l')
+                {
+                    pos += 4;
+                    return true;
+                }
+                return false;
+            }
+            if (c == '-' || (c >= '0' && c <= '9')) return ParseJsonNumber(s, ref pos);
+            return false;
+        }
+
+        private static void HandleMapListApi(NetworkStream ns, string method, string origin)
+        {
+            if (method != "GET" && method != "HEAD")
+            {
+                WriteSimpleResponse(ns, 405, "Method Not Allowed", "Method Not Allowed", origin);
+                return;
+            }
+
+            try
+            {
+                var items = new List<MapSlotMeta>();
+                lock (_mapFileLock)
+                {
+                    if (Directory.Exists(_savedMapsDir))
+                    {
+                        string[] files = Directory.GetFiles(_savedMapsDir, "slot_*.json", SearchOption.TopDirectoryOnly);
+                        for (int i = 0; i < files.Length; i++)
+                        {
+                            string fullPath;
+                            try
+                            {
+                                fullPath = Path.GetFullPath(files[i]);
+                            }
+                            catch
+                            {
+                                continue;
+                            }
+                            if (!IsPathUnderRoot(fullPath) || !fullPath.StartsWith(_savedMapsDirPrefix, StringComparison.OrdinalIgnoreCase))
+                            {
+                                continue;
+                            }
+                            string fileName = Path.GetFileName(fullPath);
+                            if (string.IsNullOrEmpty(fileName) ||
+                                fileName.Length <= 10 ||
+                                !fileName.StartsWith("slot_", StringComparison.OrdinalIgnoreCase) ||
+                                !fileName.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+                            {
+                                continue;
+                            }
+                            string key = fileName.Substring(5, fileName.Length - 10);
+                            if (!MapSlotKeyRegex.IsMatch(key))
+                            {
+                                continue;
+                            }
+                            try
+                            {
+                                var fi = new FileInfo(fullPath);
+                                if (!fi.Exists) continue;
+                                items.Add(new MapSlotMeta
+                                {
+                                    Key = key,
+                                    Bytes = fi.Length,
+                                    LastWriteUtc = fi.LastWriteTimeUtc,
+                                    UpdatedAt = fi.LastWriteTime.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)
+                                });
+                            }
+                            catch { }
+                        }
+                    }
+                }
+
+                items.Sort((a, b) =>
+                {
+                    int cmp = b.LastWriteUtc.CompareTo(a.LastWriteUtc);
+                    if (cmp != 0) return cmp;
+                    return string.Compare(a.Key, b.Key, StringComparison.Ordinal);
+                });
+
+                var sb = new StringBuilder();
+                sb.Append("{\"ok\":true,\"maps\":[");
+                for (int i = 0; i < items.Count; i++)
+                {
+                    if (i > 0) sb.Append(',');
+                    sb.Append("{\"key\":\"");
+                    sb.Append(items[i].Key);
+                    sb.Append("\",\"bytes\":");
+                    sb.Append(items[i].Bytes);
+                    sb.Append(",\"updatedAt\":\"");
+                    sb.Append(items[i].UpdatedAt);
+                    sb.Append("\"}");
+                }
+                sb.Append("]}");
+
+                WriteJsonResponse(ns, 200, sb.ToString(), origin, method == "HEAD");
+            }
+            catch
+            {
+                WriteJsonResponse(ns, 500, "{\"ok\":false,\"error\":\"list_failed\"}", origin, method == "HEAD");
+            }
+        }
+
+        private static void HandleMapSlotApi(NetworkStream ns, string method, string rawKey, byte[] extraBodyBytes, long contentLength, bool expect100Continue, string origin)
+        {
+            if (string.IsNullOrEmpty(rawKey) || !MapSlotKeyRegex.IsMatch(rawKey))
+            {
+                WriteJsonResponse(ns, 400, "{\"ok\":false,\"error\":\"invalid_key\"}", origin, method == "HEAD");
+                return;
+            }
+
+            string slotPath;
+            try
+            {
+                slotPath = Path.GetFullPath(Path.Combine(_savedMapsDir, "slot_" + rawKey + ".json"));
+            }
+            catch
+            {
+                WriteJsonResponse(ns, 400, "{\"ok\":false,\"error\":\"invalid_key\"}", origin, method == "HEAD");
+                return;
+            }
+
+            if (!IsPathUnderRoot(slotPath) || !slotPath.StartsWith(_savedMapsDirPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                WriteJsonResponse(ns, 400, "{\"ok\":false,\"error\":\"invalid_key\"}", origin, method == "HEAD");
+                return;
+            }
+
+            if (method == "GET" || method == "HEAD")
+            {
+                try
+                {
+                    byte[] fileBytes = null;
+                    lock (_mapFileLock)
+                    {
+                        if (File.Exists(slotPath))
+                        {
+                            fileBytes = File.ReadAllBytes(slotPath);
+                        }
+                    }
+                    if (fileBytes == null || fileBytes.Length == 0)
+                    {
+                        WriteJsonResponse(ns, 200, "{\"exists\":false,\"project\":null}", origin, method == "HEAD");
+                        return;
+                    }
+                    WriteJsonBytesResponse(ns, 200, fileBytes, origin, method == "HEAD");
+                }
+                catch
+                {
+                    WriteJsonResponse(ns, 500, "{\"ok\":false,\"error\":\"read_failed\"}", origin, method == "HEAD");
+                }
+                return;
+            }
+
+            if (method == "POST")
+            {
+                if (contentLength <= 0)
+                {
+                    WriteJsonResponse(ns, 400, "{\"ok\":false,\"error\":\"empty_body\"}", origin);
+                    return;
+                }
+                if (contentLength > MaxMapBodyBytes)
+                {
+                    WriteJsonResponse(ns, 413, "{\"ok\":false,\"error\":\"payload_too_large\",\"maxBytes\":33554432}", origin);
+                    return;
+                }
+                if (expect100Continue && (extraBodyBytes == null || extraBodyBytes.Length == 0))
+                {
+                    byte[] cont = Encoding.ASCII.GetBytes("HTTP/1.1 100 Continue\r\n\r\n");
+                    ns.Write(cont, 0, cont.Length);
+                    ns.Flush();
+                }
+
+                bool complete;
+                byte[] rawBody = ReadRequestBody(ns, extraBodyBytes, (int)contentLength, out complete);
+                if (!complete || rawBody.Length == 0)
+                {
+                    WriteJsonResponse(ns, 400, "{\"ok\":false,\"error\":\"incomplete_body\"}", origin);
+                    return;
+                }
+
+                int bomOffset = (rawBody.Length >= 3 && rawBody[0] == 0xEF && rawBody[1] == 0xBB && rawBody[2] == 0xBF) ? 3 : 0;
+                byte[] cleanBytes;
+                if (bomOffset > 0)
+                {
+                    cleanBytes = new byte[rawBody.Length - bomOffset];
+                    Buffer.BlockCopy(rawBody, bomOffset, cleanBytes, 0, cleanBytes.Length);
+                }
+                else
+                {
+                    cleanBytes = rawBody;
+                }
+
+                string text;
+                try
+                {
+                    text = new UTF8Encoding(false, true).GetString(cleanBytes);
+                }
+                catch (DecoderFallbackException)
+                {
+                    WriteJsonResponse(ns, 400, "{\"ok\":false,\"error\":\"invalid_utf8\"}", origin);
+                    return;
+                }
+
+                if (!IsValidJsonContainer(text))
+                {
+                    WriteJsonResponse(ns, 400, "{\"ok\":false,\"error\":\"invalid_json\"}", origin);
+                    return;
+                }
+
+                string tmpPath = slotPath + ".tmp";
+                try
+                {
+                    lock (_mapFileLock)
+                    {
+                        Directory.CreateDirectory(_savedMapsDir);
+                        using (var fs = new FileStream(tmpPath, FileMode.Create, FileAccess.Write, FileShare.None, 65536))
+                        {
+                            fs.Write(cleanBytes, 0, cleanBytes.Length);
+                            fs.Flush(true);
+                        }
+                        if (File.Exists(slotPath))
+                        {
+                            try
+                            {
+                                File.Replace(tmpPath, slotPath, null, true);
+                            }
+                            catch
+                            {
+                                Thread.Sleep(50);
+                                File.Replace(tmpPath, slotPath, null, true);
+                            }
+                        }
+                        else
+                        {
+                            File.Move(tmpPath, slotPath);
+                        }
+                    }
+                    WriteJsonResponse(ns, 200, "{\"ok\":true,\"key\":\"" + rawKey + "\",\"bytes\":" + cleanBytes.Length + "}", origin);
+                }
+                catch
+                {
+                    try
+                    {
+                        if (File.Exists(tmpPath)) File.Delete(tmpPath);
+                    }
+                    catch { }
+                    WriteJsonResponse(ns, 500, "{\"ok\":false,\"error\":\"write_failed\"}", origin);
+                }
+                return;
+            }
+
+            if (method == "DELETE")
+            {
+                try
+                {
+                    lock (_mapFileLock)
+                    {
+                        if (File.Exists(slotPath))
+                        {
+                            File.Delete(slotPath);
+                        }
+                    }
+                    WriteJsonResponse(ns, 200, "{\"ok\":true}", origin);
+                }
+                catch
+                {
+                    WriteJsonResponse(ns, 500, "{\"ok\":false,\"error\":\"delete_failed\"}", origin);
+                }
+                return;
+            }
+
+            WriteSimpleResponse(ns, 405, "Method Not Allowed", "Method Not Allowed", origin);
+        }
+
+        private static void HandleGameSaveApi(NetworkStream ns, string method, string rawKey, byte[] extraBodyBytes, long contentLength, bool expect100Continue, string origin)
+        {
+            if (string.IsNullOrEmpty(rawKey) || !SaveKeyRegex.IsMatch(rawKey))
+            {
+                WriteJsonResponse(ns, 400, "{\"ok\":false,\"error\":\"invalid_key\"}", origin, method == "HEAD");
+                return;
+            }
+
+            string savePath;
+            try
+            {
+                savePath = Path.GetFullPath(Path.Combine(_savedGamesDir, rawKey + ".json"));
+            }
+            catch
+            {
+                WriteJsonResponse(ns, 400, "{\"ok\":false,\"error\":\"invalid_key\"}", origin, method == "HEAD");
+                return;
+            }
+
+            if (!IsPathUnderRoot(savePath) || !savePath.StartsWith(_savedGamesDirPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                WriteJsonResponse(ns, 400, "{\"ok\":false,\"error\":\"invalid_key\"}", origin, method == "HEAD");
+                return;
+            }
+
+            if (method == "GET" || method == "HEAD")
+            {
+                try
+                {
+                    byte[] fileBytes = null;
+                    lock (_saveFileLock)
+                    {
+                        if (File.Exists(savePath))
+                        {
+                            fileBytes = File.ReadAllBytes(savePath);
+                        }
+                    }
+                    if (fileBytes == null || fileBytes.Length == 0)
+                    {
+                        WriteJsonResponse(ns, 200, "{\"exists\":false,\"data\":null}", origin, method == "HEAD");
+                        return;
+                    }
+                    WriteJsonBytesResponse(ns, 200, fileBytes, origin, method == "HEAD");
+                }
+                catch
+                {
+                    WriteJsonResponse(ns, 500, "{\"ok\":false,\"error\":\"read_failed\"}", origin, method == "HEAD");
+                }
+                return;
+            }
+
+            if (method == "POST")
+            {
+                if (contentLength <= 0)
+                {
+                    WriteJsonResponse(ns, 400, "{\"ok\":false,\"error\":\"empty_body\"}", origin);
+                    return;
+                }
+                if (contentLength > MaxMapBodyBytes)
+                {
+                    WriteJsonResponse(ns, 413, "{\"ok\":false,\"error\":\"payload_too_large\",\"maxBytes\":33554432}", origin);
+                    return;
+                }
+                if (expect100Continue && (extraBodyBytes == null || extraBodyBytes.Length == 0))
+                {
+                    byte[] cont = Encoding.ASCII.GetBytes("HTTP/1.1 100 Continue\r\n\r\n");
+                    ns.Write(cont, 0, cont.Length);
+                    ns.Flush();
+                }
+
+                bool complete;
+                byte[] rawBody = ReadRequestBody(ns, extraBodyBytes, (int)contentLength, out complete);
+                if (!complete || rawBody.Length == 0)
+                {
+                    WriteJsonResponse(ns, 400, "{\"ok\":false,\"error\":\"incomplete_body\"}", origin);
+                    return;
+                }
+
+                int bomOffset = (rawBody.Length >= 3 && rawBody[0] == 0xEF && rawBody[1] == 0xBB && rawBody[2] == 0xBF) ? 3 : 0;
+                byte[] cleanBytes;
+                if (bomOffset > 0)
+                {
+                    cleanBytes = new byte[rawBody.Length - bomOffset];
+                    Buffer.BlockCopy(rawBody, bomOffset, cleanBytes, 0, cleanBytes.Length);
+                }
+                else
+                {
+                    cleanBytes = rawBody;
+                }
+
+                string text;
+                try
+                {
+                    text = new UTF8Encoding(false, true).GetString(cleanBytes);
+                }
+                catch (DecoderFallbackException)
+                {
+                    WriteJsonResponse(ns, 400, "{\"ok\":false,\"error\":\"invalid_utf8\"}", origin);
+                    return;
+                }
+
+                string trimmed = text.Trim();
+                if (trimmed.Length < 2 || !((trimmed[0] == '{' && trimmed[trimmed.Length - 1] == '}') || (trimmed[0] == '[' && trimmed[trimmed.Length - 1] == ']')))
+                {
+                    WriteJsonResponse(ns, 400, "{\"ok\":false,\"error\":\"invalid_json\"}", origin);
+                    return;
+                }
+
+                string tmpPath = savePath + ".tmp";
+                try
+                {
+                    lock (_saveFileLock)
+                    {
+                        Directory.CreateDirectory(_savedGamesDir);
+                        using (var fs = new FileStream(tmpPath, FileMode.Create, FileAccess.Write, FileShare.None, 65536))
+                        {
+                            fs.Write(cleanBytes, 0, cleanBytes.Length);
+                            fs.Flush(true);
+                        }
+                        if (File.Exists(savePath))
+                        {
+                            try
+                            {
+                                File.Replace(tmpPath, savePath, null, true);
+                            }
+                            catch
+                            {
+                                Thread.Sleep(50);
+                                File.Replace(tmpPath, savePath, null, true);
+                            }
+                        }
+                        else
+                        {
+                            File.Move(tmpPath, savePath);
+                        }
+                    }
+                    WriteJsonResponse(ns, 200, "{\"ok\":true,\"bytes\":" + cleanBytes.Length + "}", origin);
+                }
+                catch
+                {
+                    try
+                    {
+                        if (File.Exists(tmpPath)) File.Delete(tmpPath);
+                    }
+                    catch { }
+                    WriteJsonResponse(ns, 500, "{\"ok\":false,\"error\":\"write_failed\"}", origin);
+                }
+                return;
+            }
+
+            if (method == "DELETE")
+            {
+                try
+                {
+                    lock (_saveFileLock)
+                    {
+                        if (File.Exists(savePath))
+                        {
+                            File.Delete(savePath);
+                        }
+                    }
+                    WriteJsonResponse(ns, 200, "{\"ok\":true}", origin);
+                }
+                catch
+                {
+                    WriteJsonResponse(ns, 500, "{\"ok\":false,\"error\":\"delete_failed\"}", origin);
+                }
+                return;
+            }
+
+            WriteSimpleResponse(ns, 405, "Method Not Allowed", "Method Not Allowed", origin);
+        }
+
         private static void HandleClient(TcpClient client)
         {
             using (client)
             {
                 try
                 {
-                    client.ReceiveTimeout = 5000;
+                    client.ReceiveTimeout = 10000;
                     client.SendTimeout = 15000;
                     using (NetworkStream ns = client.GetStream())
                     {
-                        // 逐行读取 HTTP 头以安全支持 GET / HEAD / POST body
-                        var headerBuf = new MemoryStream();
-                        int prev3 = 0, prev2 = 0, prev1 = 0, cur = 0;
-                        while ((cur = ns.ReadByte()) != -1)
-                        {
-                            headerBuf.WriteByte((byte)cur);
-                            if (prev3 == '\r' && prev2 == '\n' && prev1 == '\r' && cur == '\n') break;
-                            if (headerBuf.Length > 32768) return;
-                            prev3 = prev2; prev2 = prev1; prev1 = cur;
-                        }
-                        string headerStr = Encoding.ASCII.GetString(headerBuf.ToArray());
+                        // 块缓冲读取 HTTP 请求头并保留已预读的 Body 片段，提升吞吐并完整支持 GET / HEAD / POST
+                        byte[] headerBytes;
+                        byte[] extraBodyBytes;
+                        if (!ReadHttpHeader(ns, out headerBytes, out extraBodyBytes)) return;
+
+                        string headerStr = Encoding.ASCII.GetString(headerBytes);
                         string[] lines = headerStr.Split(new string[] { "\r\n" }, StringSplitOptions.None);
                         if (lines.Length == 0 || string.IsNullOrEmpty(lines[0])) return;
                         string[] parts = lines[0].Split(' ');
@@ -568,28 +1480,76 @@ namespace ZhongLeLeClient
                         string method = parts[0].ToUpperInvariant();
                         string rawUrl = parts[1];
 
-                        int contentLength = 0;
+                        long contentLength = 0;
                         string rangeHeader = null;
+                        string originHeader = null;
+                        bool expect100Continue = false;
                         for (int i = 1; i < lines.Length; i++)
                         {
-                            if (lines[i].StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase))
+                            string line = lines[i];
+                            if (line.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase))
                             {
-                                int.TryParse(lines[i].Substring(15).Trim(), out contentLength);
+                                long parsedLen;
+                                if (long.TryParse(line.Substring(15).Trim(), out parsedLen) && parsedLen >= 0)
+                                {
+                                    contentLength = parsedLen;
+                                }
                             }
-                            else if (lines[i].StartsWith("Range:", StringComparison.OrdinalIgnoreCase))
+                            else if (line.StartsWith("Range:", StringComparison.OrdinalIgnoreCase))
                             {
-                                rangeHeader = lines[i].Substring(6).Trim();
+                                rangeHeader = line.Substring(6).Trim();
+                            }
+                            else if (line.StartsWith("Origin:", StringComparison.OrdinalIgnoreCase))
+                            {
+                                originHeader = line.Substring(7).Trim();
+                            }
+                            else if (line.StartsWith("Expect:", StringComparison.OrdinalIgnoreCase))
+                            {
+                                if (line.Substring(7).IndexOf("100-continue", StringComparison.OrdinalIgnoreCase) >= 0)
+                                {
+                                    expect100Continue = true;
+                                }
                             }
                         }
 
                         if (method == "OPTIONS")
                         {
-                            WriteJsonResponse(ns, 200, "{\"ok\":true}");
+                            WriteJsonResponse(ns, 200, "{\"ok\":true}", originHeader);
                             return;
                         }
 
                         int qIdx = rawUrl.IndexOf('?');
                         string pathOnly = (qIdx >= 0) ? rawUrl.Substring(0, qIdx) : rawUrl;
+
+                        // 独立磁盘地图落盘 API：彻底解决换端口或清缓存丢失自定义地图
+                        if (pathOnly.Equals("/api/maps/active", StringComparison.OrdinalIgnoreCase))
+                        {
+                            HandleActiveMapApi(ns, method, extraBodyBytes, contentLength, expect100Continue, originHeader);
+                            return;
+                        }
+
+                        // 多地图库磁盘 API（SavedMaps/slot_{key}.json，严格校验 key 防路径穿越）
+                        if (pathOnly.Equals("/api/maps/list", StringComparison.OrdinalIgnoreCase))
+                        {
+                            HandleMapListApi(ns, method, originHeader);
+                            return;
+                        }
+                        if (pathOnly.StartsWith("/api/maps/slot/", StringComparison.OrdinalIgnoreCase) ||
+                            pathOnly.Equals("/api/maps/slot", StringComparison.OrdinalIgnoreCase))
+                        {
+                            string rawKey = pathOnly.Length > 15 ? pathOnly.Substring(15) : "";
+                            HandleMapSlotApi(ns, method, rawKey, extraBodyBytes, contentLength, expect100Continue, originHeader);
+                            return;
+                        }
+
+                        // 通用对局存档磁盘 API（SavedGames/{key}.json，严格校验 key 防路径穿越）
+                        if (pathOnly.StartsWith("/api/saves/", StringComparison.OrdinalIgnoreCase) ||
+                            pathOnly.Equals("/api/saves", StringComparison.OrdinalIgnoreCase))
+                        {
+                            string rawKey = pathOnly.Length > 11 ? pathOnly.Substring(11) : "";
+                            HandleGameSaveApi(ns, method, rawKey, extraBodyBytes, contentLength, expect100Continue, originHeader);
+                            return;
+                        }
 
                         // 原生 Win32 窗口模式 & 分辨率控制 API
                         if (pathOnly.Equals("/api/window", StringComparison.OrdinalIgnoreCase))
@@ -601,15 +1561,15 @@ namespace ZhongLeLeClient
                                 string body = "";
                                 if (contentLength > 0 && contentLength < 65536)
                                 {
-                                    byte[] buf = new byte[contentLength];
-                                    int read = 0;
-                                    while (read < contentLength)
+                                    if (expect100Continue && (extraBodyBytes == null || extraBodyBytes.Length == 0))
                                     {
-                                        int n = ns.Read(buf, read, contentLength - read);
-                                        if (n <= 0) break;
-                                        read += n;
+                                        byte[] cont = Encoding.ASCII.GetBytes("HTTP/1.1 100 Continue\r\n\r\n");
+                                        ns.Write(cont, 0, cont.Length);
+                                        ns.Flush();
                                     }
-                                    body = Encoding.UTF8.GetString(buf, 0, read);
+                                    bool complete;
+                                    byte[] buf = ReadRequestBody(ns, extraBodyBytes, (int)contentLength, out complete);
+                                    body = Encoding.UTF8.GetString(buf, 0, buf.Length);
                                 }
                                 var mMode = Regex.Match(body, "\"mode\"\\s*:\\s*\"([^\"]+)\"");
                                 var mW = Regex.Match(body, "\"width\"\\s*:\\s*(\\d+)");
@@ -621,7 +1581,7 @@ namespace ZhongLeLeClient
                                 string respJson = string.Format(
                                     "{{\"ok\":{0},\"clientNative\":true,\"mode\":\"{1}\",\"width\":{2},\"height\":{3},\"screenW\":{4},\"screenH\":{5}}}",
                                     applied ? "true" : "false", _curMode, _curWidth, _curHeight, screenW, screenH);
-                                WriteJsonResponse(ns, 200, respJson);
+                                WriteJsonResponse(ns, 200, respJson, originHeader);
                                 return;
                             }
                             else
@@ -629,25 +1589,51 @@ namespace ZhongLeLeClient
                                 string respJson = string.Format(
                                     "{{\"ok\":true,\"clientNative\":true,\"mode\":\"{0}\",\"width\":{1},\"height\":{2},\"screenW\":{3},\"screenH\":{4}}}",
                                     _curMode, _curWidth, _curHeight, screenW, screenH);
-                                WriteJsonResponse(ns, 200, respJson);
+                                WriteJsonResponse(ns, 200, respJson, originHeader);
                                 return;
                             }
                         }
 
                         if (method != "GET" && method != "HEAD")
                         {
-                            WriteSimpleResponse(ns, 405, "Method Not Allowed", "Method Not Allowed");
+                            WriteSimpleResponse(ns, 405, "Method Not Allowed", "Method Not Allowed", originHeader);
                             return;
                         }
 
-                        string relPath = Uri.UnescapeDataString(pathOnly).TrimStart('/');
+                        string unescapedPath;
+                        try
+                        {
+                            unescapedPath = Uri.UnescapeDataString(pathOnly);
+                        }
+                        catch
+                        {
+                            WriteSimpleResponse(ns, 400, "Bad Request", "Bad Request", originHeader);
+                            return;
+                        }
+                        if (unescapedPath.IndexOf('\0') >= 0)
+                        {
+                            WriteSimpleResponse(ns, 404, "Not Found", "Not Found", originHeader);
+                            return;
+                        }
+
+                        string relPath = unescapedPath.TrimStart('/', '\\');
                         if (string.IsNullOrEmpty(relPath)) relPath = "index.html";
                         relPath = relPath.Replace('/', Path.DirectorySeparatorChar);
 
-                        string fullPath = Path.GetFullPath(Path.Combine(_rootDir, relPath));
-                        if (!fullPath.StartsWith(_rootDir, StringComparison.OrdinalIgnoreCase) || !File.Exists(fullPath))
+                        string fullPath;
+                        try
                         {
-                            WriteSimpleResponse(ns, 404, "Not Found", "Not Found");
+                            fullPath = Path.GetFullPath(Path.Combine(_rootDir, relPath));
+                        }
+                        catch
+                        {
+                            WriteSimpleResponse(ns, 404, "Not Found", "Not Found", originHeader);
+                            return;
+                        }
+
+                        if (!IsPathUnderRoot(fullPath) || !File.Exists(fullPath))
+                        {
+                            WriteSimpleResponse(ns, 404, "Not Found", "Not Found", originHeader);
                             return;
                         }
 
@@ -657,8 +1643,14 @@ namespace ZhongLeLeClient
 
                         var fi = new FileInfo(fullPath);
                         long totalLen = fi.Length;
-                        bool isHtml = ext.Equals(".html", StringComparison.OrdinalIgnoreCase);
-                        string cacheHeader = isHtml ? "no-cache" : "public, max-age=86400";
+                        bool isNoCache =
+                            ext.Equals(".html", StringComparison.OrdinalIgnoreCase) ||
+                            ext.Equals(".htm", StringComparison.OrdinalIgnoreCase) ||
+                            ext.Equals(".js", StringComparison.OrdinalIgnoreCase) ||
+                            ext.Equals(".css", StringComparison.OrdinalIgnoreCase) ||
+                            ext.Equals(".json", StringComparison.OrdinalIgnoreCase);
+                        string cacheHeader = isNoCache ? "no-cache" : "public, max-age=86400";
+                        string corsHeader = BuildCorsHeaders(originHeader, false);
 
                         // 支持 HTTP Range 206 Partial Content，保证 1080p 60fps MP4 视频秒开丝滑流式播放！
                         if (!string.IsNullOrEmpty(rangeHeader) && rangeHeader.StartsWith("bytes=", StringComparison.OrdinalIgnoreCase) && totalLen > 0)
@@ -684,7 +1676,7 @@ namespace ZhongLeLeClient
                                 "Content-Range: bytes " + start + "-" + end + "/" + totalLen + "\r\n" +
                                 "Content-Length: " + partLen + "\r\n" +
                                 "Cache-Control: " + cacheHeader + "\r\n" +
-                                "Access-Control-Allow-Origin: *\r\n" +
+                                corsHeader +
                                 "Connection: close\r\n\r\n";
                             byte[] hdr206Bytes = Encoding.ASCII.GetBytes(hdr206);
                             ns.Write(hdr206Bytes, 0, hdr206Bytes.Length);
@@ -715,7 +1707,7 @@ namespace ZhongLeLeClient
                             "Accept-Ranges: bytes\r\n" +
                             "Content-Length: " + totalLen + "\r\n" +
                             "Cache-Control: " + cacheHeader + "\r\n" +
-                            "Access-Control-Allow-Origin: *\r\n" +
+                            corsHeader +
                             "Connection: close\r\n\r\n";
                         byte[] hdrBytes = Encoding.ASCII.GetBytes(hdr);
                         ns.Write(hdrBytes, 0, hdrBytes.Length);
@@ -734,27 +1726,38 @@ namespace ZhongLeLeClient
             }
         }
 
-        private static void WriteJsonResponse(NetworkStream ns, int code, string json)
+        private static void WriteJsonResponse(NetworkStream ns, int code, string json, string origin = null, bool headOnly = false)
         {
-            byte[] b = Encoding.UTF8.GetBytes(json);
+            WriteJsonBytesResponse(ns, code, Encoding.UTF8.GetBytes(json), origin, headOnly);
+        }
+
+        private static void WriteJsonBytesResponse(NetworkStream ns, int code, byte[] bodyBytes, string origin = null, bool headOnly = false)
+        {
             string hdr =
-                "HTTP/1.1 " + code + " OK\r\n" +
+                "HTTP/1.1 " + code + " " + GetHttpReason(code) + "\r\n" +
                 "Content-Type: application/json; charset=utf-8\r\n" +
-                "Content-Length: " + b.Length + "\r\n" +
-                "Access-Control-Allow-Origin: *\r\n" +
-                "Access-Control-Allow-Methods: GET, POST, OPTIONS\r\n" +
-                "Access-Control-Allow-Headers: Content-Type\r\n" +
+                "Content-Length: " + bodyBytes.Length + "\r\n" +
+                "Cache-Control: no-store\r\n" +
+                BuildCorsHeaders(origin, true) +
                 "Connection: close\r\n\r\n";
             byte[] h = Encoding.ASCII.GetBytes(hdr);
             ns.Write(h, 0, h.Length);
-            ns.Write(b, 0, b.Length);
+            if (!headOnly && bodyBytes.Length > 0)
+            {
+                ns.Write(bodyBytes, 0, bodyBytes.Length);
+            }
             ns.Flush();
         }
 
-        private static void WriteSimpleResponse(NetworkStream ns, int code, string reason, string body)
+        private static void WriteSimpleResponse(NetworkStream ns, int code, string reason, string body, string origin = null)
         {
             byte[] b = Encoding.UTF8.GetBytes(body);
-            string hdr = "HTTP/1.1 " + code + " " + reason + "\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: " + b.Length + "\r\nAccess-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n";
+            string hdr =
+                "HTTP/1.1 " + code + " " + reason + "\r\n" +
+                "Content-Type: text/plain; charset=utf-8\r\n" +
+                "Content-Length: " + b.Length + "\r\n" +
+                BuildCorsHeaders(origin, false) +
+                "Connection: close\r\n\r\n";
             byte[] h = Encoding.ASCII.GetBytes(hdr);
             ns.Write(h, 0, h.Length);
             ns.Write(b, 0, b.Length);

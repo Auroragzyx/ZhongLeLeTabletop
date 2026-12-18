@@ -1,0 +1,300 @@
+    <!-- ==================== 《日夜飞行棋 2.0》星湖秘境商业级 3D 对局界面 ==================== -->
+    <!-- 真·昼夜双图层交叉淡入背景（白昼晴空云海湖景 vs 极夜星月湖畔，彻底告别白天挂月亮） -->
+    <div id="aero-scenic-bg" class="day-atmosphere" aria-hidden="true">
+      <div id="aero-bg-day" class="aero-bg-layer aero-bg-day"></div>
+      <div id="aero-bg-night" class="aero-bg-layer aero-bg-night"></div>
+    </div>
+    <div id="aero-scenic-vignette" class="day-atmosphere" aria-hidden="true"></div>
+    <div id="aero-ambient-fireflies" aria-hidden="true"></div>
+
+    <!-- 昼夜交替全屏扫光层（晨曦金辉 / 月蚀星芒 1.0s 转场） -->
+    <div id="aero-daynight-sweep" class="aero-daynight-sweep" aria-hidden="true"></div>
+
+    <!-- 昼夜交替中央优雅横幅 -->
+    <div id="aero-daynight-banner" class="aero-daynight-banner hidden" aria-live="polite">
+      <div class="aero-dn-banner-inner">
+        <div id="aero-dn-banner-icon" class="aero-dn-banner-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4.5"></circle>
+            <line x1="12" y1="2.2" x2="12" y2="4.6"></line>
+            <line x1="12" y1="19.4" x2="12" y2="21.8"></line>
+            <line x1="4.93" y1="4.93" x2="6.63" y2="6.63"></line>
+            <line x1="17.37" y1="17.37" x2="19.07" y2="19.07"></line>
+            <line x1="2.2" y1="12" x2="4.6" y2="12"></line>
+            <line x1="19.4" y1="12" x2="21.8" y2="12"></line>
+            <line x1="4.93" y1="19.07" x2="6.63" y2="17.37"></line>
+            <line x1="17.37" y1="6.63" x2="19.07" y2="4.93"></line>
+          </svg>
+        </div>
+        <div class="aero-dn-banner-copy">
+          <div id="aero-dn-banner-kicker" class="aero-dn-banner-kicker">DAYBREAK SHIFT</div>
+          <div id="aero-dn-banner-title" class="aero-dn-banner-title">白昼晴空 · 顺风气流</div>
+          <div id="aero-dn-banner-sub" class="aero-dn-banner-sub">晴光映湖，顺风突击与逆风气流机制已就绪</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 派对爽感浮空艺术字横幅（星轨飞跃 / 踩爆回城 / 凯旋加冕） -->
+    <div id="aero-action-banner" class="aero-action-banner hidden" aria-live="polite">
+      <div class="aero-action-banner-plate">
+        <span id="aero-action-banner-tag" class="aero-action-banner-tag">STARLIGHT SURGE</span>
+        <span id="aero-action-banner-text" class="aero-action-banner-text">星轨飞跃！</span>
+      </div>
+    </div>
+
+    <!-- 全屏 3D Three.js WebGL 星湖棋盘舞台 -->
+    <div id="aero-3d-stage"></div>
+
+    <!-- ==================== 1. 顶栏左右分段悬浮玻璃导航（中间彻底留空避让全局 FPS 胶囊） ==================== -->
+    <header id="aero-top-bar" class="aero-top-bar">
+      <!-- 左段：返回大厅 + 昼夜天象核心状态胶囊 -->
+      <div class="aero-top-group aero-top-left">
+        <button type="button" onclick="returnToMainMenu()" class="aero-pill-btn aero-btn-back" title="返回主大厅">
+          <svg class="aero-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+          <span>返回大厅</span>
+        </button>
+
+        <div id="aero-daynight-pill" class="aero-daynight-pill is-day" title="当前星湖昼夜天象与轮换进度">
+          <span id="game-daynight-icon" class="aero-dn-icon-wrap" aria-hidden="true">
+            <svg class="aero-svg-icon aero-svg-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4.5"></circle>
+              <line x1="12" y1="2.2" x2="12" y2="4.5"></line>
+              <line x1="12" y1="19.5" x2="12" y2="21.8"></line>
+              <line x1="4.9" y1="4.9" x2="6.6" y2="6.6"></line>
+              <line x1="17.4" y1="17.4" x2="19.1" y2="19.1"></line>
+              <line x1="2.2" y1="12" x2="4.5" y2="12"></line>
+              <line x1="19.5" y1="12" x2="21.8" y2="12"></line>
+              <line x1="4.9" y1="19.1" x2="6.6" y2="17.4"></line>
+              <line x1="17.4" y1="6.6" x2="19.1" y2="4.9"></line>
+            </svg>
+          </span>
+          <div class="aero-dn-text">
+            <div id="game-daynight-status" class="aero-dn-title">白昼晴空 · 顺风气流</div>
+            <div id="game-round-counter" class="aero-dn-sub">昼夜轮换: 第 1 / 4 大回合</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右段：1x/2x 局内加速 + 视角 + 设置 + 当前行动者 -->
+      <div class="aero-top-group aero-top-right">
+        <button type="button" onclick="toggleGameSpeed()" id="btn-aero-speed" class="aero-pill-btn aero-btn-speed" title="切换单机局内行棋节奏 (1× / 2×)">
+          <svg class="aero-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="13 19 22 12 13 5 13 19"></polygon>
+            <polygon points="2 19 11 12 2 5 2 19"></polygon>
+          </svg>
+          <span id="lbl-aero-speed">1× 常规</span>
+        </button>
+
+        <button type="button" onclick="toggleCameraMode()" id="btn-cam-mode" class="aero-pill-btn" title="切换 3D 立体视角与垂直俯视棋盘">
+          <svg class="aero-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+            <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+            <line x1="12" y1="22.08" x2="12" y2="12"></line>
+          </svg>
+          <span id="lbl-cam-mode">3D立体</span>
+        </button>
+
+        <button type="button" onclick="openModal('modal-settings')" id="btn-ingame-settings" class="aero-pill-btn" title="局内调节画面亮度、音量与界面模式">
+          <svg class="aero-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          <span>设置</span>
+        </button>
+
+        <div id="aero-turn-chip" class="aero-turn-chip" title="当前回合行动阵营">
+          <span id="aero-turn-dot" class="aero-turn-dot"></span>
+          <span id="lbl-active-player" class="aero-turn-label">1P 蓝羽夜鸮 (你)</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== 2. 主次分离浮空 HUD 层（对标《机械大亨》视觉语言） ==================== -->
+    <div id="aero-hud-layer" class="aero-hud-layer">
+
+      <!-- 左上角：3 位对手紧凑精致对手条（自动根据本地阵营排列，杜绝折行！） -->
+      <aside id="aero-rivals-stack" class="aero-rivals-stack" aria-label="对手席位">
+        <!-- 2P 曜金黄 -->
+        <div id="card-player-yellow" class="aero-seat-card is-rival-seat" data-color="yellow">
+          <div class="aero-seat-accent"></div>
+          <div class="aero-seat-avatar-wrap">
+            <img id="hud-portrait-yellow" class="aero-seat-avatar" src="assets/characters/char2_avatar.png" alt="2P 头像">
+            <span class="aero-seat-color-pip"></span>
+          </div>
+          <div class="aero-seat-main">
+            <div class="aero-seat-head">
+              <span id="lbl-aero-name-yellow" class="aero-seat-name">2P Crimson</span>
+              <span id="seat-status-yellow" class="aero-seat-status">(AI)</span>
+              <span id="seat-order-yellow" class="aero-seat-order"></span>
+            </div>
+            <div class="aero-seat-stats">
+              <span class="aero-stat-chip">停坪 <strong id="cnt-yellow-home">4</strong></span>
+              <span class="aero-stat-chip">航道 <strong id="cnt-yellow-active">0</strong></span>
+              <span class="aero-stat-chip aero-stat-crown">
+                <svg class="aero-mini-crown" viewBox="0 0 24 24" fill="currentColor"><path d="M3 18h18v2H3v-2zm0-2l2-10 5 4 2-6 2 6 5-4 2 10H3z"/></svg>
+                <strong id="cnt-yellow-done">0</strong>/4
+              </span>
+            </div>
+            <div class="aero-crown-pips" id="pips-yellow-done" aria-hidden="true">
+              <i></i><i></i><i></i><i></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3P 幻梦紫 -->
+        <div id="card-player-purple" class="aero-seat-card is-rival-seat" data-color="purple">
+          <div class="aero-seat-accent"></div>
+          <div class="aero-seat-avatar-wrap">
+            <img id="hud-portrait-purple" class="aero-seat-avatar" src="assets/characters/char3_avatar.png" alt="3P 头像">
+            <span class="aero-seat-color-pip"></span>
+          </div>
+          <div class="aero-seat-main">
+            <div class="aero-seat-head">
+              <span id="lbl-aero-name-purple" class="aero-seat-name">3P Aurelius</span>
+              <span id="seat-status-purple" class="aero-seat-status">(AI)</span>
+              <span id="seat-order-purple" class="aero-seat-order"></span>
+            </div>
+            <div class="aero-seat-stats">
+              <span class="aero-stat-chip">停坪 <strong id="cnt-purple-home">4</strong></span>
+              <span class="aero-stat-chip">航道 <strong id="cnt-purple-active">0</strong></span>
+              <span class="aero-stat-chip aero-stat-crown">
+                <svg class="aero-mini-crown" viewBox="0 0 24 24" fill="currentColor"><path d="M3 18h18v2H3v-2zm0-2l2-10 5 4 2-6 2 6 5-4 2 10H3z"/></svg>
+                <strong id="cnt-purple-done">0</strong>/4
+              </span>
+            </div>
+            <div class="aero-crown-pips" id="pips-purple-done" aria-hidden="true">
+              <i></i><i></i><i></i><i></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4P 绯樱粉 -->
+        <div id="card-player-pink" class="aero-seat-card is-rival-seat" data-color="pink">
+          <div class="aero-seat-accent"></div>
+          <div class="aero-seat-avatar-wrap">
+            <img id="hud-portrait-pink" class="aero-seat-avatar" src="assets/characters/char4_avatar.png" alt="4P 头像">
+            <span class="aero-seat-color-pip"></span>
+          </div>
+          <div class="aero-seat-main">
+            <div class="aero-seat-head">
+              <span id="lbl-aero-name-pink" class="aero-seat-name">4P Ice</span>
+              <span id="seat-status-pink" class="aero-seat-status">(AI)</span>
+              <span id="seat-order-pink" class="aero-seat-order"></span>
+            </div>
+            <div class="aero-seat-stats">
+              <span class="aero-stat-chip">停坪 <strong id="cnt-pink-home">4</strong></span>
+              <span class="aero-stat-chip">航道 <strong id="cnt-pink-active">0</strong></span>
+              <span class="aero-stat-chip aero-stat-crown">
+                <svg class="aero-mini-crown" viewBox="0 0 24 24" fill="currentColor"><path d="M3 18h18v2H3v-2zm0-2l2-10 5 4 2-6 2 6 5-4 2 10H3z"/></svg>
+                <strong id="cnt-pink-done">0</strong>/4
+              </span>
+            </div>
+            <div class="aero-crown-pips" id="pips-pink-done" aria-hidden="true">
+              <i></i><i></i><i></i><i></i>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- 左下角：轻透明战报流 + 本地玩家放大主控卡 -->
+      <section class="aero-hero-zone" aria-label="己方主控信息">
+        <div class="aero-event-toast">
+          <span class="aero-event-pulse" aria-hidden="true"></span>
+          <span id="game-event-log" class="aero-event-text">【开局就绪】左键拖拽旋转可全角度欣赏星湖 3D 棋盘，请先定出先手顺序！</span>
+        </div>
+
+        <div id="aero-hero-dock" class="aero-hero-dock">
+          <!-- 1P 星海青（默认本机主角放大主卡；联机若为其他颜色将自动切换至此锚点） -->
+          <div id="card-player-blue" class="aero-seat-card is-hero-seat active-turn-card" data-color="blue">
+            <div class="aero-seat-accent"></div>
+            <div class="aero-seat-avatar-wrap">
+              <img id="hud-portrait-blue" class="aero-seat-avatar" src="assets/characters/char1_avatar.png" alt="1P 头像">
+              <span class="aero-seat-color-pip"></span>
+            </div>
+            <div class="aero-seat-main">
+              <div class="aero-seat-head">
+                <span id="lbl-aero-name-blue" class="aero-seat-name">1P Echo</span>
+                <span id="seat-status-blue" class="aero-seat-status">(你)</span>
+                <span id="seat-order-blue" class="aero-seat-order"></span>
+              </div>
+              <div class="aero-seat-stats">
+                <span class="aero-stat-chip">停坪 <strong id="cnt-blue-home">4</strong></span>
+                <span class="aero-stat-chip">航道 <strong id="cnt-blue-active">0</strong></span>
+                <span class="aero-stat-chip aero-stat-crown">
+                  <svg class="aero-mini-crown" viewBox="0 0 24 24" fill="currentColor"><path d="M3 18h18v2H3v-2zm0-2l2-10 5 4 2-6 2 6 5-4 2 10H3z"/></svg>
+                  <strong id="cnt-blue-done">0</strong>/4
+                </span>
+              </div>
+              <div class="aero-crown-pips" id="pips-blue-done" aria-hidden="true">
+                <i></i><i></i><i></i><i></i>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 右下角：大亨同款 3D 发光晶透立体骰子 + 鎏金星环主行动按钮 -->
+      <section id="aero-action-hub" class="aero-action-hub" aria-label="掷骰与行棋控制">
+        <!-- 悬停落点战术提示胶囊（选择棋子时自动浮现） -->
+        <div id="aero-preview-pill" class="aero-preview-pill hidden">
+          <span class="aero-preview-dot"></span>
+          <span id="aero-preview-text">悬停发光灵禽预览落点弧线</span>
+        </div>
+
+        <!-- 玩家选子辅助操作条 -->
+        <div id="action-hint-box" class="aero-choice-dock hidden">
+          <button type="button" onclick="autoPickMove()" class="aero-choice-btn">
+            <svg class="aero-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+            <span>智能推荐走法 / 点选 3D 棋子</span>
+          </button>
+        </div>
+
+        <!-- 完赛玩家观众席观战面板 -->
+        <div id="aero-spectator-box" class="aero-spectator-card hidden">
+          <div class="aero-spectator-head">
+            <svg class="aero-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+            <span id="spectator-rank-title">观众席 · 第 1 名完赛</span>
+          </div>
+          <div class="aero-spectator-sub">你已全员加冕，正观战其余选手角逐</div>
+          <button id="btn-spectator-speed" type="button" onclick="toggleSpectatorSpeed()" class="aero-spectator-speed-btn">
+            观战倍速: 1× (正常)
+          </button>
+        </div>
+
+        <!-- 主行动排：3D 晶透立体骰子 + 鎏金星环掷骰主钮 -->
+        <div class="aero-action-row">
+          <div class="aero-dice-cluster">
+            <div class="aero-crystal-dice-scene" onclick="playerRollDice()" title="点击或按 SPACE 投掷星晶骰子">
+              <div id="dice-cube" class="aero-crystal-cube" data-face="6" role="button" tabindex="0" aria-label="3D 发光晶透骰子">
+                <div class="aero-cube-face face-1"><span class="pip c"></span></div>
+                <div class="aero-cube-face face-2"><span class="pip tl"></span><span class="pip br"></span></div>
+                <div class="aero-cube-face face-3"><span class="pip tl"></span><span class="pip c"></span><span class="pip br"></span></div>
+                <div class="aero-cube-face face-4"><span class="pip tl"></span><span class="pip tr"></span><span class="pip bl"></span><span class="pip br"></span></div>
+                <div class="aero-cube-face face-5"><span class="pip tl"></span><span class="pip tr"></span><span class="pip c"></span><span class="pip bl"></span><span class="pip br"></span></div>
+                <div class="aero-cube-face face-6"><span class="pip tl"></span><span class="pip tr"></span><span class="pip ml"></span><span class="pip mr"></span><span class="pip bl"></span><span class="pip br"></span></div>
+              </div>
+            </div>
+            <div class="aero-dice-readout">
+              <div class="aero-dice-kicker">STARLIGHT DIE</div>
+              <div id="dice-result-text" class="aero-dice-result">待命 · 按 SPACE</div>
+            </div>
+          </div>
+
+          <div id="aero-roll-shell" class="aero-roll-shell">
+            <div class="aero-roll-ring" aria-hidden="true"></div>
+            <button id="btn-roll-dice" type="button" onclick="playerRollDice()" class="aero-roll-btn">
+              <span id="aero-roll-btn-title" class="aero-roll-title">掷骰行棋</span>
+              <span id="aero-roll-btn-sub" class="aero-roll-keycap">SPACE</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>

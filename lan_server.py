@@ -217,6 +217,16 @@ def read_ws_frame(conn):
     return opcode, payload
 
 
+def is_path_under_root(target_path, root_dir=ROOT_DIR):
+    try:
+        root_real = os.path.normcase(os.path.realpath(root_dir))
+        target_real = os.path.normcase(os.path.realpath(target_path))
+        root_prefix = root_real if root_real.endswith(os.sep) else (root_real + os.sep)
+        return target_real == root_real or target_real.startswith(root_prefix)
+    except Exception:
+        return False
+
+
 def serve_http_request(conn, method, raw_path, hub):
     parsed = urllib.parse.urlparse(raw_path)
     path = urllib.parse.unquote(parsed.path or "/")
@@ -241,9 +251,16 @@ def serve_http_request(conn, method, raw_path, hub):
     if path == "/" or path == "":
         path = "/index.html"
 
+    if "\x00" in path:
+        msg = b"404 Not Found"
+        conn.sendall(
+            b"HTTP/1.1 404 Not Found\r\nContent-Length: 13\r\nConnection: close\r\n\r\n" + msg
+        )
+        return
+
     safe_rel = os.path.normpath(path.lstrip("/\\"))
     full_path = os.path.abspath(os.path.join(ROOT_DIR, safe_rel))
-    if not full_path.startswith(os.path.abspath(ROOT_DIR)) or not os.path.isfile(full_path):
+    if not is_path_under_root(full_path, ROOT_DIR) or not os.path.isfile(full_path):
         msg = b"404 Not Found"
         conn.sendall(
             b"HTTP/1.1 404 Not Found\r\nContent-Length: 13\r\nConnection: close\r\n\r\n" + msg
